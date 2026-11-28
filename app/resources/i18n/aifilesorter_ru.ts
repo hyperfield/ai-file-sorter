@@ -1477,6 +1477,18 @@ Select a more specific destination folder or reorganize this branch.</source>
     <context>
         <name>LLMSelectionDialog</name>
         <message>
+            <source>Set up local backends...</source>
+            <translation>Настроить локальные бэкенды...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Локальные бэкенды не установлены.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Закройте приложение и запустите Install-LocalBackends.ps1 с соответствующим пакетом бэкендов, затем перезапустите приложение.</translation>
+        </message>
+        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
             <translation>Выберите режим LLM</translation>
@@ -4669,6 +4681,84 @@ Please update to continue. If you choose to quit, the application will close.</s
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Список по умолчанию нельзя удалить.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Бэкенды локальных моделей</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Установите бэкенд для запуска локальных текстовых и визуальных моделей на этом компьютере. Файлы моделей загружаются отдельно.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Только CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Проверка совместимости системы...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Скачать и установить</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Установить из ZIP...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Работает на CPU. Наименьший размер загрузки.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Использует выбранный GPU-бэкенд и включает отдельный CPU-бэкенд для резервного режима.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Размер после установки %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Бэкенд установлен. Перезапустите AI File Sorter для использования локальных моделей.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Используйте HTTPS-источник или установите соответствующий ZIP-пакет.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>Загружено %1</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Перезапустите AI File Sorter перед изменением установленных бэкендов.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Проверка и установка...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>Перезапустить AI File Sorter</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Перезапустить позже</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Не удалось сохранить настройки выбранной модели. Приложение останется открытым.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>Не удалось перезапустить AI File Sorter. Закройте и снова откройте приложение вручную.</translation>
         </message>
     </context>
 </TS>

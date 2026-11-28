@@ -32,6 +32,7 @@ class ArchPackageTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="aifs-arch-package-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name)
+        self.output_root = self.root / 'release-artifacts'
         for name in (
             "LICENSE", "app/scripts/package_arch.sh", "app/scripts/gen_run_wrapper.py",
             "app/scripts/run_aifilesorter.sh.in", "app/resources/linux/aifilesorter.desktop",
@@ -52,6 +53,8 @@ class ArchPackageTests(unittest.TestCase):
         destination = self.root / name
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(ROOT / name, destination)
+        if destination.suffix == '.desktop':
+            destination.write_text(destination.read_text())
 
     def runtime(self, variant):
         directory = self.root / "app/lib/precompiled" / variant / "bin"
@@ -68,12 +71,12 @@ class ArchPackageTests(unittest.TestCase):
             ["bash", str(self.root / "app/scripts/package_arch.sh"), *arguments],
             env={**os.environ, "PKGREL": "1", "PKG_ARCH": "x86_64",
                  "PACKAGER": "AI File Sorter Team <info@filesorter.app>",
-                 "SOURCE_DATE_EPOCH": "1700000000", **environment},
+                 "SOURCE_DATE_EPOCH": "1700000000", "AI_FILE_SORTER_DIST_DIR": str(self.output_root), **environment},
             capture_output=True, text=True,
         )
 
     def archive(self):
-        packages = list((self.root / "dist/aifilesorter_arch/final").glob("*.pkg.tar.zst"))
+        packages = list(self.output_root.glob("aifilesorter_arch*/final/*.pkg.tar.zst"))
         self.assertEqual(len(packages), 1)
         return packages[0]
 
@@ -91,7 +94,7 @@ class ArchPackageTests(unittest.TestCase):
         self.runtime("cuda")
         self.runtime("vulkan")
         result = self.package("--cpu-only")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertEqual(self.archive().name, "aifilesorter-2.0.0-1-x86_64.pkg.tar.zst")
         metadata = self.member(".PKGINFO").splitlines()
         for line in (
@@ -104,6 +107,7 @@ class ArchPackageTests(unittest.TestCase):
         names = self.names()
         self.assertIn(".MTREE", names)
         self.assertIn("usr/bin/aifilesorter", names)
+
         self.assertIn("usr/share/licenses/aifilesorter/LICENSE", names)
         self.assertFalse(any("/precompiled/cuda/" in name for name in names))
         self.assertFalse(any("/precompiled/vulkan/" in name for name in names))
@@ -122,7 +126,7 @@ class ArchPackageTests(unittest.TestCase):
         self.runtime("cuda")
         self.runtime("vulkan")
         result = self.package("--include-all")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         metadata = self.member(".PKGINFO")
         self.assertIn("optdepend = cuda:", metadata)
         self.assertIn("optdepend = nvidia-utils:", metadata)
@@ -147,7 +151,7 @@ class ArchPackageTests(unittest.TestCase):
 
     def test_metadata_overrides_and_prerelease_version(self):
         result = self.package("--cpu-only", "2.0.0-rc1", PKGREL="2.1", PACKAGER="Test Builder")
-        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn("pkgver = 2.0.0_rc1-2.1\n", self.member(".PKGINFO"))
         self.assertIn("packager = Test Builder\n", self.member(".PKGINFO"))
 
@@ -163,6 +167,20 @@ class ArchPackageTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertFalse((self.root / "dist").exists())
 
+    def test_light_package_omits_runtimes_and_keeps_offline_setup(self):
+        light = self.binary.parent / 'light'
+        light.mkdir()
+        shutil.copy2(self.binary, light / self.binary.name)
+        (light / 'BackendPacks.json').write_text('{"schema_version": 1}')
+        (light / 'install_local_backends.py').write_text('print("setup")')
+        self.runtime('cuda')
+        result = self.package('--light')
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        names = self.names()
+        self.assertTrue(any(name.endswith('/BackendPacks.json') for name in names))
+        self.assertTrue(any(name.endswith('/install_local_backends.py') for name in names))
+        self.assertFalse(any('libllama' in name or 'libggml' in name for name in names))
+        self.assertIn('depend = python', self.member('.PKGINFO'))
 
 if __name__ == "__main__":
     unittest.main()

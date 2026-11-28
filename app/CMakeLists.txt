@@ -31,6 +31,13 @@ if(APPLE)
 endif()
 
 option(AI_FILE_SORTER_BUILD_TESTS "Build unit tests (requires Catch2 submodule)" OFF)
+option(AI_FILE_SORTER_LIGHT "Omit local runtimes and allow API use before backend setup on Windows/Linux." OFF)
+if(AI_FILE_SORTER_LIGHT)
+    if(APPLE OR (WIN32 AND NOT MSVC) OR (NOT WIN32 AND NOT CMAKE_SYSTEM_NAME STREQUAL "Linux"))
+        message(FATAL_ERROR "AI_FILE_SORTER_LIGHT requires Linux or Windows with MSVC delay loading.")
+    endif()
+    add_compile_definitions(AI_FILE_SORTER_LIGHT)
+endif()
 option(AI_FILE_SORTER_ENABLE_LIVE_LLM_TESTS
     "Register opt-in headless tests that run real local LLM models against real files." OFF)
 option(AI_FILE_SORTER_REQUIRE_EMBEDDED_PDF_BACKEND
@@ -51,6 +58,14 @@ set(AI_FILE_SORTER_WINDOWS_PACKAGE_KIND "STANDARD" CACHE STRING
     "Windows packaging target: STANDARD, MSIX, or STANDALONE")
 set_property(CACHE AI_FILE_SORTER_WINDOWS_PACKAGE_KIND PROPERTY STRINGS
     STANDARD MSIX STANDALONE)
+if(WIN32 AND AI_FILE_SORTER_LIGHT AND
+   NOT AI_FILE_SORTER_WINDOWS_PACKAGE_KIND MATCHES "^(STANDARD|STANDALONE)$")
+    message(FATAL_ERROR
+        "AI_FILE_SORTER_LIGHT supports STANDARD and STANDALONE packaging only.")
+endif()
+if(AI_FILE_SORTER_LIGHT AND (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR AI_FILE_SORTER_WINDOWS_PACKAGE_KIND STREQUAL "STANDARD"))
+    add_compile_definitions(AI_FILE_SORTER_LIGHT_USER_BACKENDS)
+endif()
 set(AI_FILE_SORTER_STORAGE_PLUGIN_CATALOG_URL
     "https://filesorter.app/download/plugins/storage/catalog.json"
     CACHE STRING
@@ -137,6 +152,9 @@ endif()
 set_property(CACHE AI_FILE_SORTER_LLAMA_PROVIDER PROPERTY STRINGS
     precompiled bundled-source system)
 set(_aifs_allowed_llama_providers precompiled bundled-source system)
+if(WIN32 AND AI_FILE_SORTER_LIGHT AND NOT AI_FILE_SORTER_LLAMA_PROVIDER STREQUAL "precompiled")
+    message(FATAL_ERROR "AI_FILE_SORTER_LIGHT requires AI_FILE_SORTER_LLAMA_PROVIDER=precompiled.")
+endif()
 list(FIND _aifs_allowed_llama_providers "${AI_FILE_SORTER_LLAMA_PROVIDER}" _aifs_llama_provider_index)
 if(_aifs_llama_provider_index EQUAL -1)
     message(FATAL_ERROR
@@ -1223,7 +1241,14 @@ if(NOT _aifs_llama_vulkan_backend_index EQUAL -1)
     set(_aifs_llama_has_vulkan_backend TRUE)
 endif()
 
-if(AI_FILE_SORTER_LLAMA_PROVIDER STREQUAL "precompiled")
+if(AI_FILE_SORTER_LIGHT AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    list(APPEND AIFS_LLAMA_INCLUDE_DIRS
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/external/llama.cpp/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/external/llama.cpp/ggml/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/external/llama.cpp/tools/mtmd")
+    set(AIFS_LLAMA_LINK_LIBRARIES ${CMAKE_DL_LIBS})
+    target_compile_definitions(aifilesorter PRIVATE AI_FILE_SORTER_HAS_MTMD)
+elseif(AI_FILE_SORTER_LLAMA_PROVIDER STREQUAL "precompiled")
     list(APPEND AIFS_LLAMA_INCLUDE_DIRS
         "${CMAKE_CURRENT_SOURCE_DIR}/include/llama"
         "${CMAKE_CURRENT_SOURCE_DIR}/include/external/llama.cpp/tools/mtmd"
@@ -1475,7 +1500,7 @@ if(TARGET mtmd)
 endif()
 
 function(aifs_apply_llama_feature_config target_name)
-    if(TARGET mtmd)
+    if(TARGET mtmd OR (AI_FILE_SORTER_LIGHT AND CMAKE_SYSTEM_NAME STREQUAL "Linux"))
         target_compile_definitions(${target_name} PRIVATE AI_FILE_SORTER_HAS_MTMD)
     endif()
     if(HAVE_MTMD_HELPER_SET_PROGRESS_CALLBACK)
@@ -1564,6 +1589,19 @@ endif()
 
 aifs_stage_pdfium_runtime(aifilesorter)
 
+if(AI_FILE_SORTER_LIGHT AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    set(AIFS_LIGHT_BACKEND_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib/precompiled" CACHE PATH
+        "Staged Linux runtime artifacts used to generate the Light release manifest.")
+    add_custom_command(TARGET aifilesorter POST_BUILD
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/linux_backend_packs.py"
+            --stage --source "${AIFS_LIGHT_BACKEND_SOURCE_DIR}" --light-directory "$<TARGET_FILE_DIR:aifilesorter>"
+        VERBATIM)
+    install(FILES "$<TARGET_FILE_DIR:aifilesorter>/BackendPacks.json"
+                  "${CMAKE_CURRENT_SOURCE_DIR}/scripts/install_local_backends.py"
+        DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
+
 if(UNIX AND NOT APPLE)
     install(TARGETS aifilesorter
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
@@ -1579,6 +1617,8 @@ if(WIN32 AND _aifs_windows_enable_starter)
     add_executable(${STARTER_TARGET} WIN32
         "${CMAKE_CURRENT_SOURCE_DIR}/startapp_windows.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/lib/GgmlRuntimePaths.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/lib/WindowsGgmlRuntime.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/lib/BackendInstallPaths.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/lib/WindowsCudaProbe.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/lib/WindowsCudaRuntimeSelection.cpp"
     )
@@ -1800,6 +1840,11 @@ if(WIN32)
         "${PRECOMPILED_CUDA_BIN_DIR}/*")
     file(GLOB _aifs_precompiled_vulkan_payload LIST_DIRECTORIES false
         "${PRECOMPILED_VULKAN_BIN_DIR}/*")
+    if(AI_FILE_SORTER_LIGHT)
+        set(_aifs_precompiled_cpu_payload "")
+        set(_aifs_precompiled_cuda_payload "")
+        set(_aifs_precompiled_vulkan_payload "")
+    endif()
     # Backend payloads must use the application's selected curl, including when
     # old precompiled directories still contain a different runtime.
     foreach(_aifs_payload IN ITEMS _aifs_precompiled_cpu_payload
@@ -1892,6 +1937,14 @@ if(WIN32)
                 "-DAIFS_TARGET_CONFIG=$<CONFIG>"
                 "-DAIFS_DEST_DIR=$<TARGET_FILE_DIR:aifilesorter>"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/scripts/stage_vcpkg_runtime.cmake")
+    endif()
+    if(AI_FILE_SORTER_LIGHT)
+        add_custom_command(TARGET aifilesorter POST_BUILD
+            COMMAND "${POWERSHELL_EXECUTABLE}" -NoProfile -ExecutionPolicy Bypass
+                -File "${CMAKE_CURRENT_SOURCE_DIR}/scripts/stage_windows_light.ps1"
+                -AppDirectory "${CMAKE_CURRENT_SOURCE_DIR}"
+                -OutputDirectory "$<TARGET_FILE_DIR:aifilesorter>"
+            VERBATIM)
     endif()
     add_custom_command(TARGET aifilesorter POST_BUILD
         COMMAND "${POWERSHELL_EXECUTABLE}" -NoProfile -ExecutionPolicy Bypass
@@ -2051,6 +2104,8 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_native_json_schema_grammar.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_ggml_runtime_paths.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_llm_downloader.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_backend_setup_dialog.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_application_restart.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_custom_llm.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_category_date_suffix.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_app_theme.cpp"
@@ -2403,6 +2458,10 @@ if(AI_FILE_SORTER_BUILD_TESTS)
                 -File ${CMAKE_SOURCE_DIR}/../tests/test_windows_build_options.ps1
         )
         set_tests_properties(windows_build_options PROPERTIES LABELS "build;windows" TIMEOUT 30)
+        add_test(NAME windows_backend_packs
+            COMMAND ${AI_FILE_SORTER_POWERSHELL_EXECUTABLE} -NoProfile -ExecutionPolicy Bypass
+                -File ${CMAKE_SOURCE_DIR}/../tests/test_windows_backend_packs.ps1)
+        set_tests_properties(windows_backend_packs PROPERTIES LABELS "build;windows" TIMEOUT 60)
     endif()
 
     find_package(Python3 COMPONENTS Interpreter QUIET)
@@ -2449,6 +2508,11 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         endif()
     endif()
     if(NOT WIN32)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND Python3_Interpreter_FOUND)
+            add_test(NAME linux_backend_packs
+                COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../tests/packaging/test_linux_backend_packs.py -v)
+            set_tests_properties(linux_backend_packs PROPERTIES LABELS "linux;packaging" TIMEOUT 60)
+        endif()
         find_program(AI_FILE_SORTER_MAKE_EXECUTABLE NAMES gmake make)
         if(Python3_Interpreter_FOUND AND AI_FILE_SORTER_MAKE_EXECUTABLE)
             add_test(

@@ -86,6 +86,35 @@ UI-neutral headless flow used by integrations.
   until Vulkan validation and CPU fallback complete, then preload the libraries
   explicitly from the selected runtime directory. This also protects the direct
   Store executable from Vulkan import failures before `main`.
+- The Light profile omits local runtime payloads while retaining delayed
+  imports and local inference code. Missing runtimes permit API startup. Local
+  inference rejects use before DLL calls with backend setup guidance. Separately
+  distributed backend packs are checked against the Light build's file hashes
+  and installed into the existing launcher runtime layout before restarting.
+  Startup checks core DLL identities against that manifest, using matching CPU
+  fallback or API mode when older portable installations leave incompatible DLLs.
+  Windows uses the additional `-Light` switch for Installer and portable builds.
+  Linux uses `LIGHT=1` or the independent `make light` target. Its optional API
+  dispatch resolves symbols from verified shared libraries instead of creating
+  ELF startup dependencies. `NativeChatTemplate` uses a matching optional chat
+  bridge, including native JSON schema compilation, so common-library C++ symbols
+  also remain outside the Light executable.
+  Installer and Linux builds keep optional runtimes in per-user storage keyed by
+  the bundled manifest hash; portable Windows keeps its existing runtime layout.
+- Local-model confirmation in the Light GUI opens `BackendSetupDialog` when
+  runtimes are missing. `BackendPackCatalog` binds endpoint URLs to the exact
+  bundled manifest, and driver-only CUDA/Vulkan probing filters offered packs.
+  The dialog reuses `LLMDownloader`, `DownloadProgressStyle` and the verified
+  platform-specific installation transaction. It releases its shared installation lock
+  only while local DLLs are unloaded, restores it after installation, and shows
+  restart actions. `ApplicationRestart` preserves the profile and original GUI
+  options, clears stale backend bindings, and starts a replacement that waits
+  for its parent process to exit before single-instance acquisition. Settings
+  owners persist the selected model before requesting restart; save or launch
+  failures leave the current app open. Linux uses a Python ZIP verifier with
+  file locking and rollback.
+  The website development endpoint supports Windows and Linux immutable packs,
+  HEAD requests and resumable byte ranges under the manifest fingerprint.
 - New registry/settings/integration paths should use `HFStudio`. Compatibility
   code may still need to read or clean legacy `Quicknode` locations.
 

@@ -1477,6 +1477,18 @@ Kies een specifiekere doelmap of reorganiseer deze tak.</translation>
     <context>
         <name>LLMSelectionDialog</name>
         <message>
+            <source>Set up local backends...</source>
+            <translation>Lokale backends instellen...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Lokale backends zijn niet geïnstalleerd.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Sluit de app en voer Install-LocalBackends.ps1 uit met een bijbehorend backendpakket. Start de app daarna opnieuw.</translation>
+        </message>
+        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
             <translation>LLM-modus kiezen</translation>
@@ -4671,6 +4683,84 @@ Werk bij om door te gaan. Als u ervoor kiest af te sluiten, wordt de toepassing 
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>De standaardlijst kan niet worden verwijderd.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Backends voor lokale modellen</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Installeer een backend om lokale tekst- en beeldmodellen op deze computer uit te voeren. Modelbestanden worden afzonderlijk gedownload.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Alleen CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Systeemcompatibiliteit controleren...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Downloaden en installeren</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Installeren vanuit ZIP...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Werkt op de CPU. Kleinste download.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Gebruikt de geselecteerde GPU-backend en bevat een aparte CPU-backend als terugvaloptie.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Geïnstalleerde grootte %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Backend geïnstalleerd. Start AI File Sorter opnieuw om lokale modellen te gebruiken.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Gebruik een HTTPS-downloadbron of installeer een bijbehorend ZIP-pakket.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 gedownload</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Start AI File Sorter opnieuw voordat u geïnstalleerde backends wijzigt.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Controleren en installeren...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>AI File Sorter opnieuw starten</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Later opnieuw starten</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>De instellingen van het geselecteerde model konden niet worden opgeslagen. De app blijft geopend.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorter kon niet opnieuw worden gestart. Sluit en open de app handmatig.</translation>
         </message>
     </context>
 </TS>

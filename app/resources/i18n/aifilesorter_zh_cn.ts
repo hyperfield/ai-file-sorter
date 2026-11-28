@@ -1477,6 +1477,18 @@ Select a more specific destination folder or reorganize this branch.</source>
     <context>
         <name>LLMSelectionDialog</name>
         <message>
+            <source>Set up local backends...</source>
+            <translation>设置本地后端...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>尚未安装本地后端。</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>关闭应用，使用匹配的后端包运行 Install-LocalBackends.ps1，然后重新启动应用。</translation>
+        </message>
+        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
             <translation>选择LLM模式</translation>
@@ -4669,6 +4681,84 @@ Please update to continue. If you choose to quit, the application will close.</s
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>无法删除默认列表。</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>本地模型后端</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>安装后端以在此计算机上运行本地文本和图像模型。模型文件需单独下载。</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>仅 CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>正在检查系统兼容性...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>下载并安装</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>从 ZIP 安装...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>在 CPU 上运行。下载体积最小。</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>使用所选 GPU 后端，并包含独立的 CPU 后端作为备用。</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>安装后大小 %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>后端已安装。请重启 AI File Sorter 以使用本地模型。</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>请使用 HTTPS 下载源，或安装匹配的 ZIP 包。</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>已下载 %1</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>更改已安装的后端前，请重启 AI File Sorter。</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>正在验证并安装...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>重新启动 AI File Sorter</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>稍后重新启动</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>无法保存所选模型的设置。应用将保持打开状态。</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>无法重新启动 AI File Sorter。请手动关闭并重新打开应用。</translation>
         </message>
     </context>
 </TS>

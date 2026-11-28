@@ -19,6 +19,7 @@ usage() {
 Usage: ./package_arch.sh [options] [version]
 
 Options:
+  --light            Package the Linux Light build with optional backends
   --cpu-only         Include only the CPU runtime, even if GPU variants are staged.
   --include-cuda     Include precompiled CUDA runtime libs (app/lib/precompiled/cuda)
   --include-vulkan   Include precompiled Vulkan runtime libs (app/lib/precompiled/vulkan)
@@ -57,6 +58,7 @@ version_from_header() {
     fi
 }
 
+LIGHT=0
 INCLUDE_CPU=1
 AUTO_INCLUDE_GPU=1
 REQUIRE_CUDA=0
@@ -65,6 +67,9 @@ VERSION_ARG=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --light)
+            LIGHT=1
+            ;;
         --cpu-only)
             AUTO_INCLUDE_GPU=0
             ;;
@@ -127,13 +132,20 @@ if [[ ! "$PKG_VERSION" =~ ^[[:alnum:]][[:alnum:].+_]*$ ||
     exit 1
 fi
 
+if [[ "$LIGHT" == "1" && ( "$REQUIRE_CUDA" == "1" || "$REQUIRE_VULKAN" == "1" ) ]]; then
+    echo '--light cannot bundle accelerator runtimes.' >&2
+    exit 1
+fi
 BIN_PATH="$APP_DIR/bin/aifilesorter-bin"
+if [[ "$LIGHT" == "1" ]]; then BIN_PATH="$APP_DIR/bin/light/aifilesorter-bin"; fi
+BIN_PATH="${AI_FILE_SORTER_BIN_PATH:-$BIN_PATH}"
 if [[ ! -x "$BIN_PATH" ]]; then
     echo "Binary not found at $BIN_PATH. Build the application before packaging." >&2
     exit 1
 fi
 
-OUT_DIR="$REPO_ROOT/dist/aifilesorter_arch"
+OUT_DIR="${AI_FILE_SORTER_DIST_DIR:-$(dirname "$REPO_ROOT")/dist/ai-file-sorter}/aifilesorter_arch"
+if [[ "$LIGHT" == "1" ]]; then OUT_DIR+="-light"; fi
 PKG_ROOT="$OUT_DIR/pkg/aifilesorter"
 FINAL_DIR="$OUT_DIR/final"
 PRECOMPILED_SRC="$APP_DIR/lib/precompiled"
@@ -200,9 +212,13 @@ sanitize_precompiled_rpaths() {
     done < <(find "$root" -regextype posix-extended -type f -regex '.*[.]so([.][0-9]+)*$' -print0)
 }
 
+if [[ "$LIGHT" == "1" ]]; then
+    INCLUDE_CPU=0
+    AUTO_INCLUDE_GPU=0
+fi
 INCLUDE_CUDA="$(resolve_variant_inclusion cuda "$REQUIRE_CUDA")"
 INCLUDE_VULKAN="$(resolve_variant_inclusion vulkan "$REQUIRE_VULKAN")"
-require_runtime_payload cpu
+if [[ "$LIGHT" != "1" ]]; then require_runtime_payload cpu; fi
 if [[ "$INCLUDE_CUDA" == "1" ]]; then require_runtime_payload cuda; fi
 if [[ "$INCLUDE_VULKAN" == "1" ]]; then require_runtime_payload vulkan; fi
 desktop-file-validate "$APP_DIR/resources/linux/aifilesorter.desktop"
@@ -220,7 +236,11 @@ install -m 0755 "$BIN_PATH" "$PKG_ROOT/opt/aifilesorter/bin/aifilesorter-bin"
 ln -sf aifilesorter-bin "$PKG_ROOT/opt/aifilesorter/bin/aifilesorter"
 
 echo "Copying llama/ggml libraries"
-if [[ -d "$PRECOMPILED_SRC" ]]; then
+if [[ "$LIGHT" == "1" ]]; then
+    install -m 0644 "$(dirname "$BIN_PATH")/BackendPacks.json" "$(dirname "$BIN_PATH")/install_local_backends.py" "$(dirname "$PRECOMPILED_DST")/../bin/"
+    mkdir -p "$PRECOMPILED_DST"
+    if [[ -f "$PRECOMPILED_SRC/libpdfium.so" ]]; then cp "$PRECOMPILED_SRC/libpdfium.so" "$PRECOMPILED_DST/"; fi
+elif [[ -d "$PRECOMPILED_SRC" ]]; then
     mkdir -p "$PRECOMPILED_DST"
     find "$PRECOMPILED_SRC" -mindepth 1 -maxdepth 1 \( -type f -o -type l \) \
         -exec cp -a {} "$PRECOMPILED_DST/" \;
@@ -249,6 +269,7 @@ done
 
 python3 "$SCRIPT_DIR/gen_run_wrapper.py" \
     --mode install \
+    $([[ "$LIGHT" == "1" ]] && printf %s --light) \
     --install-app-dir "/opt/aifilesorter" \
     --binary "aifilesorter-bin" \
     --template "$SCRIPT_DIR/run_aifilesorter.sh.in" \
@@ -270,7 +291,6 @@ PACKAGE_DEPENDS=(
     "fmt"
     "spdlog"
     "libmediainfo"
-    "openblas"
     "libwebp"
     "zlib"
 )
@@ -278,6 +298,11 @@ PACKAGE_DEPENDS=(
 PACKAGE_OPTDEPENDS=(
     "qt6-wayland: native Wayland Qt platform integration"
 )
+if [[ "$LIGHT" == "1" ]]; then
+    PACKAGE_DEPENDS+=("python")
+else
+    PACKAGE_DEPENDS+=("openblas")
+fi
 if [[ "$INCLUDE_VULKAN" == "1" ]]; then
     PACKAGE_OPTDEPENDS+=("vulkan-icd-loader: Vulkan backend runtime support")
 fi

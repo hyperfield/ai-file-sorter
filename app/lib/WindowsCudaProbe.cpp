@@ -1,4 +1,5 @@
 #include "WindowsCudaProbe.hpp"
+#include "BackendInstallPaths.hpp"
 #include "WindowsCudaRuntimeSelection.hpp"
 
 #include <algorithm>
@@ -44,6 +45,9 @@ std::optional<std::filesystem::path> resolve_backend_directory(
 #endif
     if (!native_executable.empty()) {
         const auto root = native_executable.parent_path();
+#ifdef AI_FILE_SORTER_LIGHT_USER_BACKENDS
+        candidates.push_back(BackendInstallPaths::root(root) / "lib/ggml/wcuda");
+#endif
         candidates.push_back(root / "lib" / "ggml" / "wcuda");
         candidates.push_back(root / "ggml" / "wcuda");
     }
@@ -442,7 +446,7 @@ std::uint32_t cuda_backend_load_error(const std::filesystem::path& ggml_director
     return backend.valid() ? ERROR_SUCCESS : GetLastError();
 }
 
-ProbeResult probe_driver() {
+ProbeResult probe_driver_impl() {
     ProbeResult result;
 
     LibraryHandle driver(LoadLibraryW(L"nvcuda.dll"));
@@ -505,7 +509,7 @@ bool try_runtime(ProbeResult& result, const RuntimeCandidate& candidate,
 }
 
 ProbeResult probe_impl(const std::optional<std::filesystem::path>& ggml_directory) {
-    ProbeResult result = probe_driver();
+    ProbeResult result = probe_driver_impl();
     const auto candidates = candidate_runtime_libraries(ggml_directory);
     if (candidates.empty()) {
         result.failure_reason = "no_cuda_runtime_found";
@@ -537,6 +541,15 @@ ProbeResult probe(const std::optional<std::filesystem::path>& ggml_directory)
     return probe_impl(ggml_directory);
 #else
     (void) ggml_directory;
+    return ProbeResult{};
+#endif
+}
+
+ProbeResult probe_driver()
+{
+#ifdef _WIN32
+    return probe_driver_impl();
+#else
     return ProbeResult{};
 #endif
 }

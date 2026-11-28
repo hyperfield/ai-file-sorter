@@ -908,6 +908,78 @@ Option A - CMake + vcpkg (recommended)
    - Pass `-SkipDeploy` if you only want the binaries without bundling runtime DLLs.
    - Pass `-Parallel <N>` to override the default "all cores" parallel build behaviour (for example, `-Parallel 8`). By default the script invokes `cmake --build ... --parallel <core-count>` and `ctest -j <core-count>` to keep both MSBuild and Ninja fully utilized.
 
+   Add `-Light` to `-Variants Standard` for a lightweight Installer build under
+   `app\build-windows-light\Release`, or to `-Variants Standalone` for a lightweight
+   portable build under `app\build-windows-standalone-light\Release`.
+   `-Variants Standard,Standalone -Light` builds both. Passing `-Light` without
+   `-Variants` selects these two supported variants. Light supports text and image
+   APIs and omits local llama.cpp, CPU/BLAS, Vulkan and CUDA runtime payloads.
+   The build machine still needs the pinned llama headers and CPU import libraries.
+   Light uses notification-only updates. Select it explicitly when building.
+
+   To distribute optional local inference, stage the desired runtimes before
+   building Light, then create matching backend packs outside the checkout:
+
+   ```powershell
+   app\scripts\package_windows_backends.ps1 `
+       -LightDirectory app\build-windows-light\Release `
+       -Backends Cpu,Cuda,Vulkan
+   ```
+
+   The default pack destination is `..\dist\ai-file-sorter\backend-packs`.
+   Distribute each pack alongside its matching Light release. Each GPU pack
+   includes CPU fallback. Confirming a local model in the LLM selection dialog
+   opens guided backend setup when runtimes are missing. The dialog detects
+   supported CUDA and Vulkan devices, offers CPU-only operation, and recommends
+   the preferred available option. It provides the same download progress bar
+   as model downloads, cancellation, integrity checks and offline ZIP installation.
+   After setup, choose "Restart AI File Sorter" or "Restart later". Restart saves
+   the selected model, closes the app and relaunches it with fresh backend
+   detection. Deferral keeps API use available until the next restart.
+   Installer builds keep optional backends in writable, build-specific per-user
+   storage; portable builds keep them beside the application.
+
+   Backend downloads use `https://filesorter.app/download/backends` and the exact
+   bundled manifest fingerprint. For a local website development server, set
+   `AI_FILE_SORTER_BACKEND_PACK_BASE_URL=http://127.0.0.1:8000/download/backends`
+   before launching Light. Add `-WebsiteDirectory <backend-storage-root>` when
+   packaging to stage archives in the website endpoint's build-specific layout.
+   Store that directory outside Git worktrees. The local `filesorter_web`
+   development Compose service mounts `dist/ai-file-sorter/backend-packs`
+   under the shared projects directory.
+
+   The bundled command-line installer also supports
+   `Install-LocalBackends.ps1 -Backend Cpu -Source <path-to-pack.zip>` with the
+   app closed. Choose `Cuda` or `Vulkan` for those packs. Light checks core runtime identities
+   at startup so DLLs left by older portable releases cannot enable incompatible
+   local inference. Matching CPU runtimes provide fallback when needed.
+
+   On Linux, Light is an independent build mode: run `make -C app light` or
+   `make -C app LIGHT=1`. Outputs use `app/bin/light` and `app/obj/light`.
+   CMake builds use `-DAI_FILE_SORTER_LIGHT=ON` in a separate build directory.
+   The executable starts without llama/ggml shared libraries and loads verified
+   optional runtimes from build-specific per-user storage after setup and restart.
+   macOS does not support Light mode.
+
+   Build Linux runtime artifacts with `app/scripts/build_llama_linux.sh` before
+   building Light so its manifest identifies the matching optional packs. Then run:
+
+   ```sh
+   python3 app/scripts/linux_backend_packs.py \
+       --light-directory app/bin/light --backends cpu cuda vulkan
+   ```
+
+   Only request backends staged on the build machine. Add `--website-directory`
+   to stage the same immutable download layout used by Windows packs. Linux
+   packaging scripts accept `--light` and omit inference libraries. The dialog
+   supports the same download, offline ZIP, and CPU fallback flows on Linux.
+   Set `AI_FILE_SORTER_BIN_PATH` to package a CMake-built executable instead of
+   the default Make output. `AI_FILE_SORTER_DIST_DIR` selects external package
+   storage; by default packages go under `../dist/ai-file-sorter`.
+   The Linux runtime builder stages optional BLAS, OpenMP, Fortran and CUDA
+   runtime dependencies with their license notices. GPU drivers remain system
+   components. Rebuild older runtime staging before creating Light packs.
+
 Option B - CMake + Qt online installer
 
 1. Install prerequisites:

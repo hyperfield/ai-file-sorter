@@ -20,6 +20,8 @@
 #include <utility>
 
 #include "GgmlRuntimePaths.hpp"
+#include "WindowsGgmlRuntime.hpp"
+#include "BackendInstallPaths.hpp"
 #include "UpdaterLaunchOptions.hpp"
 #include "WindowsCudaProbe.hpp"
 #ifndef DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
@@ -94,6 +96,10 @@ QStringList candidateGgmlDirectories(const QString& exeDir, const QString& varia
     }
 
     QStringList candidates;
+#ifdef AI_FILE_SORTER_LIGHT_USER_BACKENDS
+    const auto user_root = BackendInstallPaths::root(std::filesystem::path(exeDir.toStdWString()));
+    candidates << QDir(QString::fromStdWString(user_root.wstring())).filePath(QStringLiteral("lib/ggml/%1").arg(variant));
+#endif
     candidates << QDir(exeDir).filePath(QStringLiteral("lib/ggml/%1").arg(variant));
     candidates << QDir(exeDir).filePath(QStringLiteral("ggml/%1").arg(variant));
     return candidates;
@@ -1004,6 +1010,17 @@ int main(int argc, char* argv[]) {
     if (!validate_override_conflict(overrides)) {
         return EXIT_FAILURE;
     }
+
+#ifdef AI_FILE_SORTER_LIGHT
+    const auto cpu_runtime = GgmlRuntimePaths::resolve_windows_cpu_runtime_dir(windows_executable_path(exeDir));
+    const auto manifest = std::filesystem::path(exeDir.toStdWString()) / L"BackendPacks.json";
+    if (!cpu_runtime || !WindowsGgmlRuntime::matches_manifest(*cpu_runtime, manifest)) {
+        const QString mainExecutable = resolveExecutableName(exeDir, QCoreApplication::applicationFilePath());
+        return launch_main_process(mainExecutable, forwardedArgs, BackendSelection::Cpu,
+                                   QString(), QString(), updaterLiveTest,
+                                   headlessInvocation, !headlessInvocation);
+    }
+#endif
 
     bool cudaPayloadPresent = false;
     WindowsCudaProbe::ProbeResult cudaProbe;

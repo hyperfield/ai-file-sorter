@@ -4709,7 +4709,87 @@ content in the selected interface language.
 `windows_build_options` executes the build script's configure-argument function for
 Ninja and Visual Studio. It checks enabled, disabled, and enabled-then-disabled
 unit/live-test options, ensuring explicit OFF flags clear prior cached test builds.
+It also verifies explicit Light ON/OFF flags so runtime packaging choices cannot
+survive a switch back to a full build. Light is additive for Standard and
+Standalone, preserves their packaging target, uses isolated build directories
+and notification-only updates, and rejects incompatible variants.
 Run `ctest --test-dir build-tests -C Release -R '^windows_build_options$' --output-on-failure`.
+
+### Windows Light backend setup
+
+`windows_backend_packs` creates CPU, CUDA and Vulkan pack fixtures, installs them
+through the shipped script, checks reinstall cleanup, and rejects incomplete,
+corrupt and unsafe archives, insecure download URLs and concurrent installers.
+Rejected packs preserve the previously installed runtime.
+Run `powershell -NoProfile -File tests/test_windows_backend_packs.ps1` or CTest's
+`windows_backend_packs` after configuring the Windows test build.
+
+`tests/integration/test_windows_light.py` exercises the compiled Light app and
+launcher without local DLLs, checks the production TLS self-test, runs text and
+image analysis through a loopback API, and verifies a normal headless failure
+when a local model is requested before backend setup. It also checks the output
+folder for accidentally shipped inference DLLs and verifies that an active
+backend installer blocks runtime startup. A portable-upgrade fixture leaves old
+DLLs in place and verifies continued API analysis through both Windows entry points.
+Run `python tests/integration/test_windows_light.py --directory app/build-windows-light/Release -v`.
+Add `--cpu-pack <matching-cpu-pack.zip>` to exercise the bundled installer with
+real backend DLLs and verify matching CPU fallback from an old GPU runtime.
+Add `--per-user-backends` for the Installer Light build to verify loading from
+the separate, manifest-keyed user directory after restart.
+
+### Linux Light backend setup
+
+`linux_backend_packs` (`tests/packaging/test_linux_backend_packs.py`) verifies
+CPU fallback in both GPU archives, exact manifest-fingerprinted website paths,
+installation and reinstall into a Unicode user directory, rejection of corrupt,
+incomplete and unsafe archives, architecture mismatch and active runtime locks.
+Repackaging after timestamp-only source changes preserves the immutable ZIP bytes.
+Dependency staging includes runtime libraries and license notices while excluding
+system GPU drivers; unresolved dependencies are rejected before publication.
+Run `python3 tests/packaging/test_linux_backend_packs.py -v` on Linux.
+
+`tests/integration/test_linux_light.py` runs real text/image API analysis, checks
+the executable's ELF dependencies contain no llama/ggml libraries, and installs
+a real CPU pack into user storage before restarting the production executable.
+It also inherits the model-free headless stdout contract checks.
+Both Light integration suites launch a real replacement process and verify that
+startup waits until the previous process exits.
+Run `python3 tests/integration/test_linux_light.py --app <light-executable>
+--cpu-pack <matching-cpu-pack.zip> -v`.
+The Arch packaging regression includes a Light archive that retains setup files
+and Python runtime requirements while excluding all inference libraries.
+The Makefile regression checks isolated Light outputs, removal of backend link
+dependencies, and rejection of Light mode on macOS.
+
+### Guided GUI backend setup
+
+`tests/unit/test_backend_setup_dialog.cpp` covers manifest-fingerprinted URLs,
+CPU fallback size accounting, hardware-filtered recommendations and progress-bar
+style equality with model downloads. It also checks that local-model confirmation
+offers backend setup, cancellation leaves the choice unconfirmed, and API choices
+can be confirmed directly. French labels verify translation catalog wiring.
+Windows and Linux loopback tests transfer a throttled ZIP through
+the actual model downloader, observe intermediate progress, install through the
+platform helper into a Unicode path, and check restart guidance. A
+stalled HEAD request verifies asynchronous cancellation without installing files.
+Additional cases reject corrupted packs, retry a repaired download and install
+a matching ZIP without contacting a download server.
+The per-user installation case verifies the application directory receives no
+runtime files when a separate destination is selected.
+Completion presents "Restart AI File Sorter" and "Restart later". Tests verify
+that deferral accepts setup without requesting restart, that restart stays hidden
+before installation, and that the restart choice reaches the model-selection
+settings owner. French labels cover the new buttons.
+
+`tests/unit/test_application_restart.cpp` checks launcher selection, preserved
+profile/development/style arguments, removal of consumed GUI actions and stale
+backend bindings, graceful save/launch failures, and waiting for an actual old
+process to exit before replacement startup. Run `[application-restart]` after
+rebuilding `ai_file_sorter_tests`.
+
+Rebuild `ai_file_sorter_tests`, then run `ai_file_sorter_tests "[backend-setup]"`.
+Run website development checks separately with
+`docker exec docker-web-1 python manage.py test website.tests_backend_downloads --noinput`.
 
 ### Windows executable manifests
 

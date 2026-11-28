@@ -35,6 +35,19 @@ endif
 # Optional: build llama.cpp with multi-variant CPU backends on macOS.
 # Usage: make LLAMA_MULTI_VARIANT=1
 LLAMA_MULTI_VARIANT ?= 0
+LIGHT ?= 0
+LIGHT_BACKEND_SOURCE_DIR ?= ./lib/precompiled
+ifneq ($(filter $(LIGHT),0 1),$(LIGHT))
+$(error LIGHT must be 0 or 1)
+endif
+ifeq ($(LIGHT),1)
+ifneq ($(UNAME),Linux)
+$(error LIGHT=1 is supported only on Linux; use the Windows build script's -Light switch on Windows)
+endif
+BIN_DIR := ./bin/light
+OBJ_DIR := $(OBJ_ROOT)/light
+CXXFLAGS += -DAI_FILE_SORTER_LIGHT -DAI_FILE_SORTER_LIGHT_USER_BACKENDS
+endif
 GGML_PRECOMPILED_SUBDIR ?= precompiled
 
 ifeq ($(UNAME), Linux)
@@ -67,6 +80,9 @@ endif
 
     # --- Other dependencies ---
 	LDFLAGS += -lcurl -ljsoncpp -lsqlite3 -lcrypto -lfmt -lspdlog -lssl -lllama-common -lllama -lggml -lggml-base -lmtmd -lX11 -pthread
+ifeq ($(LIGHT),1)
+    LDFLAGS := $(filter-out -lllama-common -lllama -lggml -lggml-base -lmtmd,$(LDFLAGS)) -ldl
+endif
 	LDFLAGS += -Wl,-rpath,'$$ORIGIN/../lib/precompiled/cpu/bin' -Wl,-rpath,'$$ORIGIN/../lib/precompiled'
 	LDFLAGS += -Wl,-rpath-link=./lib/precompiled/cpu/bin -Wl,-rpath-link=./lib/precompiled
 
@@ -566,6 +582,17 @@ endif
 # Main rules
 all: $(PRECOMPILED_LLAMA) doc_runtime_libs $(TARGET)
 
+.PHONY: light stage_light_backends
+light:
+	$(MAKE) LIGHT=1 all
+
+ifeq ($(LIGHT),1)
+stage_light_backends:
+	python3 scripts/linux_backend_packs.py --stage --source $(LIGHT_BACKEND_SOURCE_DIR) --light-directory $(BIN_DIR)
+all: stage_light_backends
+install: stage_light_backends
+endif
+
 $(OBJ_DIR)/curl-tls-probe: scripts/curl_tls_probe.cpp $(OBJ_DIR)/CurlTls.o include/CurlTls.hpp $(BUILD_CONFIG_STAMP)
 	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -Iinclude -o $@ scripts/curl_tls_probe.cpp $(OBJ_DIR)/CurlTls.o $(LIB_DIRS) $(filter -L%,$(LDFLAGS)) -lcurl
 
@@ -794,6 +821,7 @@ create_run_wrapper:
 	@python3 scripts/gen_run_wrapper.py \
 		--mode dev \
 		--binary '$(WRAPPED_BINARY)' \
+		$(if $(filter 1,$(LIGHT)),--light) \
 		--output '$(BIN_DIR)/run_aifilesorter.sh'
 	@chmod 755 $(BIN_DIR)/run_aifilesorter.sh
 
@@ -803,8 +831,13 @@ ifeq ($(PLATFORM), Linux)
 	mkdir -p $(INSTALL_LIB_DIR)/bin
 	mkdir -p $(INSTALL_LIB_DIR)/lib
 	cp $(TARGET) $(INSTALL_LIB_DIR)/bin/$(WRAPPED_BINARY)
+ifeq ($(LIGHT),1)
+	cp $(BIN_DIR)/BackendPacks.json $(BIN_DIR)/install_local_backends.py $(INSTALL_LIB_DIR)/bin/
+	mkdir -p $(INSTALL_LIB_DIR)/lib/$(GGML_PRECOMPILED_SUBDIR)
+else
 	rm -rf $(INSTALL_LIB_DIR)/lib/$(GGML_PRECOMPILED_SUBDIR)
 	cp -a lib/$(GGML_PRECOMPILED_SUBDIR) $(INSTALL_LIB_DIR)/lib/
+endif
 	if [ -f ../external/pdfium/linux-x64/lib/libpdfium.so ]; then \
 		cp ../external/pdfium/linux-x64/lib/libpdfium.so $(INSTALL_LIB_DIR)/lib/$(GGML_PRECOMPILED_SUBDIR)/; \
 	fi
@@ -812,6 +845,7 @@ ifeq ($(PLATFORM), Linux)
 	mkdir -p $(INSTALL_DIR)
 	@python3 scripts/gen_run_wrapper.py \
 		--mode install \
+		$(if $(filter 1,$(LIGHT)),--light) \
 		--install-app-dir '$(INSTALL_LIB_DIR)' \
 		--binary '$(WRAPPED_BINARY)' \
 		--output '$(INSTALL_DIR)/run_aifilesorter.sh'

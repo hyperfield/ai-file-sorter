@@ -1,6 +1,8 @@
 #include "AnalysisProgressTranslation.hpp"
 #include "TextEncoding.hpp"
 #include "MainApp.hpp"
+#include "ApplicationRestart.hpp"
+#include "LocalBackendRuntime.hpp"
 #include "AnalysisCoordinator.hpp"
 #include "AppTheme.hpp"
 #include "AppIconResources.hpp"
@@ -132,6 +134,8 @@
 #include <LocalLLMClient.hpp>
 
 using namespace std::chrono_literals;
+
+#include "OptionalLlamaApi.hpp"
 
 namespace {
 
@@ -1418,6 +1422,15 @@ void MainApp::update_settings_action_states()
 
 QString MainApp::current_backend_status_text() const
 {
+#ifdef AI_FILE_SORTER_LIGHT
+    if (using_local_llm && !LocalBackendRuntime::available()) {
+        const auto app_directory = Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString());
+        if (LocalBackendRuntime::installed(app_directory)) {
+            return QCoreApplication::translate("BackendSetupDialog", "Backend installed. Restart AI File Sorter to use local models.");
+        }
+        return QCoreApplication::translate("LLMSelectionDialog", "Local backends are not installed.");
+    }
+#endif
     const LLMChoice choice = settings.get_llm_choice();
     switch (choice) {
         case LLMChoice::Remote_OpenAI:
@@ -1459,6 +1472,11 @@ void MainApp::schedule_backend_status_probe()
     if (!using_local_llm || backend_status_probe_started_) {
         return;
     }
+#ifdef AI_FILE_SORTER_LIGHT
+    if (!LocalBackendRuntime::available()) {
+        return;
+    }
+#endif
 
     backend_status_probe_started_ = true;
     backend_status_probe_thread_ = std::jthread([this](std::stop_token stop_token) {
@@ -1670,6 +1688,12 @@ void MainApp::on_analyze_clicked()
         status_is_ready_ = false;
         return;
     }
+
+#ifdef AI_FILE_SORTER_LIGHT
+    const bool local_visual = settings.get_analyze_images_by_content()
+        && !is_http_visual_model_id(settings.get_visual_model_id());
+    if (!ensure_local_backend_ready(using_local_llm || local_visual)) return;
+#endif
 
     const std::string folder_path = get_folder_path();
     if (!Utils::is_valid_directory(folder_path.c_str())) {
@@ -3803,7 +3827,8 @@ void MainApp::show_llm_selection_dialog()
             }
             using_local_llm = !is_remote_choice(settings.get_llm_choice());
             refresh_category_language_menu();
-            settings.save();
+            const bool saved = settings.save();
+            if (dialog->restart_requested() && ApplicationRestart::request(this, saved)) return;
             refresh_backend_status_label();
             schedule_backend_status_probe();
             maybe_recommend_existing_folder_llm();
@@ -3870,6 +3895,7 @@ void MainApp::reset_learned_behavior()
 
 void MainApp::show_suitability_benchmark_dialog(bool /*auto_start*/)
 {
+    if (!ensure_local_backend_ready(true)) return;
     if (benchmark_dialog) {
         benchmark_dialog->raise();
         benchmark_dialog->activateWindow();
@@ -3929,6 +3955,9 @@ void MainApp::show_folder_structure_initializer_dialog()
 
 void MainApp::maybe_show_suitability_benchmark()
 {
+#ifdef AI_FILE_SORTER_LIGHT
+    if (!LocalBackendRuntime::available()) return;
+#endif
     if (settings.get_suitability_benchmark_completed()) {
         return;
     }
@@ -3942,6 +3971,31 @@ void MainApp::maybe_show_suitability_benchmark()
     QTimer::singleShot(0, this, [this]() {
         show_suitability_benchmark_dialog(false);
     });
+}
+
+bool MainApp::ensure_local_backend_ready(bool local_required)
+{
+#ifdef AI_FILE_SORTER_LIGHT
+    if (local_required && !LocalBackendRuntime::available()) {
+        const auto directory = Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString());
+        if (LocalBackendRuntime::installed(directory)) {
+            QMessageBox prompt(QMessageBox::Information,
+                QCoreApplication::translate("BackendSetupDialog", "Local model backends"),
+                QCoreApplication::translate("BackendSetupDialog", "Backend installed. Restart AI File Sorter to use local models."),
+                QMessageBox::NoButton, this);
+            auto* restart = prompt.addButton(QCoreApplication::translate("BackendSetupDialog", "Restart AI File Sorter"), QMessageBox::AcceptRole);
+            prompt.addButton(QCoreApplication::translate("BackendSetupDialog", "Restart later"), QMessageBox::RejectRole);
+            prompt.exec();
+            if (prompt.clickedButton() == restart) ApplicationRestart::request(this, settings.save());
+        } else {
+            show_llm_selection_dialog();
+        }
+        return false;
+    }
+#else
+    (void)local_required;
+#endif
+    return true;
 }
 
 void MainApp::maybe_show_whats_new_popup()

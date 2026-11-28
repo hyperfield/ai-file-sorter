@@ -1477,6 +1477,18 @@ Select a more specific destination folder or reorganize this branch.</source>
     <context>
         <name>LLMSelectionDialog</name>
         <message>
+            <source>Set up local backends...</source>
+            <translation>로컬 백엔드 설정...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>로컬 백엔드가 설치되어 있지 않습니다.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>앱을 닫고 일치하는 백엔드 팩으로 Install-LocalBackends.ps1을 실행한 후 앱을 다시 시작하세요.</translation>
+        </message>
+        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
             <translation>LLM 모드 선택</translation>
@@ -4671,6 +4683,84 @@ Please update to continue. If you choose to quit, the application will close.</s
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>기본 목록은 제거할 수 없습니다.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>로컬 모델 백엔드</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>이 컴퓨터에서 로컬 텍스트 및 이미지 모델을 실행하려면 백엔드를 설치하세요. 모델 파일은 별도로 다운로드됩니다.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>CPU 전용</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>시스템 호환성 확인 중...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>다운로드 및 설치</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>ZIP에서 설치...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>CPU에서 실행합니다. 다운로드 크기가 가장 작습니다.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>선택한 GPU 백엔드를 사용하며 대체 실행을 위한 별도의 CPU 백엔드를 포함합니다.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>설치 크기 %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>백엔드가 설치되었습니다. 로컬 모델을 사용하려면 AI File Sorter를 다시 시작하세요.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>HTTPS 다운로드 소스를 사용하거나 일치하는 ZIP 팩을 설치하세요.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 다운로드됨</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>설치된 백엔드를 변경하기 전에 AI File Sorter를 다시 시작하세요.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>확인 및 설치 중...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>AI File Sorter 다시 시작</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>나중에 다시 시작</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>선택한 모델 설정을 저장하지 못했습니다. 앱은 열린 상태로 유지됩니다.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorter를 다시 시작하지 못했습니다. 앱을 직접 닫았다가 다시 여세요.</translation>
         </message>
     </context>
 </TS>

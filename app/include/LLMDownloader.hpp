@@ -27,8 +27,9 @@ public:
                            std::string destination_path = {});
     /**
      * @brief Initializes curl state if not already initialized.
+     * @param check_network Whether to consult platform connectivity before contacting the URL.
      */
-    void init_if_needed();
+    void init_if_needed(bool check_network = true);
     /**
      * @brief Returns true if initialization has completed.
      * @return True when initialized.

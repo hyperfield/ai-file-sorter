@@ -1477,6 +1477,18 @@ Valitse tarkempi kohdekansio tai järjestä tämä haara uudelleen.</translation
     <context>
         <name>LLMSelectionDialog</name>
         <message>
+            <source>Set up local backends...</source>
+            <translation>Määritä paikalliset taustajärjestelmät...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Paikallisia taustajärjestelmiä ei ole asennettu.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Sulje sovellus ja suorita Install-LocalBackends.ps1 yhteensopivalla taustajärjestelmäpaketilla. Käynnistä sitten sovellus uudelleen.</translation>
+        </message>
+        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
             <translation>Valitse LLM-tila</translation>
@@ -4669,6 +4681,84 @@ Päivitä jatkaaksesi. Jos päätät lopettaa, sovellus sulkeutuu.</translation>
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Oletusluetteloa ei voi poistaa.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Paikallisten mallien taustajärjestelmät</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Asenna taustajärjestelmä paikallisten teksti- ja kuvamallien suorittamiseen tällä tietokoneella. Mallitiedostot ladataan erikseen.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Vain CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Tarkistetaan järjestelmän yhteensopivuutta...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Lataa ja asenna</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Asenna ZIP-tiedostosta...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Suoritetaan CPU:lla. Pienin lataus.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Käyttää valittua GPU-taustajärjestelmää ja sisältää erillisen CPU-taustajärjestelmän varavaihtoehtona.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Asennettu koko %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Taustajärjestelmä asennettu. Käynnistä AI File Sorter uudelleen paikallisten mallien käyttöä varten.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Käytä HTTPS-latauslähdettä tai asenna yhteensopiva ZIP-paketti.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>Ladattu %1</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Käynnistä AI File Sorter uudelleen ennen asennettujen taustajärjestelmien muuttamista.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Tarkistetaan ja asennetaan...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>Käynnistä AI File Sorter uudelleen</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Käynnistä uudelleen myöhemmin</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Valitun mallin asetuksia ei voitu tallentaa. Sovellus jää auki.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorteria ei voitu käynnistää uudelleen. Sulje ja avaa sovellus käsin.</translation>
         </message>
     </context>
 </TS>

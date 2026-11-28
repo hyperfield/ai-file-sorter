@@ -3,6 +3,7 @@
 #ifdef AI_FILE_SORTER_TEST_BUILD
 
 #include <optional>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -12,9 +13,16 @@
 #include <QPushButton>
 class LLMDownloader;
 class LLMSelectionDialog;
+class BackendSetupDialog;
 
 class LLMSelectionDialogTestAccess {
 public:
+    /** @brief Overrides backend setup to exercise confirmation and cancellation without network access. */
+    static void set_backend_setup_handler(LLMSelectionDialog& dialog, std::function<bool()> handler);
+    /** @brief Invokes the normal model confirmation handler. */
+    static void confirm(LLMSelectionDialog& dialog);
+    /** @brief Applies a real backend dialog result through the production confirmation path. */
+    static bool apply_backend_setup_result(LLMSelectionDialog& dialog, const BackendSetupDialog& setup, int result);
     struct VisualEntryRefs {
         QLabel* status_label{nullptr};
         QPushButton* download_button{nullptr};

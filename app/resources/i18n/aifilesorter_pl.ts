@@ -1475,6 +1475,18 @@ Wybierz bardziej szczegółowy folder docelowy lub uporządkuj tę gałąź.</tr
     <context>
         <name>LLMSelectionDialog</name>
         <message>
+            <source>Set up local backends...</source>
+            <translation>Skonfiguruj silniki lokalne...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Lokalne silniki nie są zainstalowane.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Zamknij aplikację i uruchom Install-LocalBackends.ps1 z pasującym pakietem silników, a następnie uruchom aplikację ponownie.</translation>
+        </message>
+        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
             <translation>Wybierz tryb LLM</translation>
@@ -4669,6 +4681,84 @@ Zaktualizuj, aby kontynuować. Jeśli wybierzesz zakończenie, aplikacja zostani
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Domyślnej listy nie można usunąć.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Silniki modeli lokalnych</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Zainstaluj silnik, aby uruchamiać lokalne modele tekstowe i obrazu na tym komputerze. Pliki modeli są pobierane osobno.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Tylko CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Sprawdzanie zgodności systemu...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Pobierz i zainstaluj</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Zainstaluj z ZIP...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Działa na CPU. Najmniejsze pobieranie.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Używa wybranego silnika GPU i zawiera osobny silnik CPU jako rozwiązanie awaryjne.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Rozmiar po instalacji %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Silnik zainstalowany. Uruchom ponownie AI File Sorter, aby używać modeli lokalnych.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Użyj źródła HTTPS lub zainstaluj pasujący pakiet ZIP.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>Pobrano %1</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Uruchom ponownie AI File Sorter przed zmianą zainstalowanych silników.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Weryfikowanie i instalowanie...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>Uruchom ponownie AI File Sorter</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Uruchom ponownie później</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Nie można zapisać ustawień wybranego modelu. Aplikacja pozostanie otwarta.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>Nie można ponownie uruchomić AI File Sorter. Zamknij i otwórz aplikację ręcznie.</translation>
         </message>
     </context>
 </TS>

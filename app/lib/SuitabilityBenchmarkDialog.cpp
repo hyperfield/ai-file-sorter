@@ -67,6 +67,8 @@
 #include <utility>
 #include <vector>
 
+#include "OptionalLlamaApi.hpp"
+
 namespace {
 enum class PerfClass {
     Optimal,

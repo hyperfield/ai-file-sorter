@@ -1477,6 +1477,18 @@ Select a more specific destination folder or reorganize this branch.</source>
     <context>
         <name>LLMSelectionDialog</name>
         <message>
+            <source>Set up local backends...</source>
+            <translation>स्थानीय बैकएंड सेट करें...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>स्थानीय बैकएंड इंस्टॉल नहीं हैं।</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>ऐप बंद करें और मेल खाने वाले बैकएंड पैक के साथ Install-LocalBackends.ps1 चलाएँ, फिर ऐप दोबारा शुरू करें।</translation>
+        </message>
+        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="824"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1565"></location>
             <source>Recommended</source>
@@ -4671,6 +4683,84 @@ Please update to continue. If you choose to quit, the application will close.</s
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>डिफ़ॉल्ट सूची को हटाया नहीं जा सकता।</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>स्थानीय मॉडल बैकएंड</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>इस कंप्यूटर पर स्थानीय टेक्स्ट और इमेज मॉडल चलाने के लिए बैकएंड इंस्टॉल करें। मॉडल फ़ाइलें अलग से डाउनलोड की जाती हैं।</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>केवल CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>सिस्टम की अनुकूलता जाँची जा रही है...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>डाउनलोड और इंस्टॉल करें</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>ZIP से इंस्टॉल करें...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>CPU पर चलता है। सबसे छोटा डाउनलोड।</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>चुने गए GPU बैकएंड का उपयोग करता है और विकल्प के रूप में अलग CPU बैकएंड शामिल करता है।</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>इंस्टॉल किया गया आकार %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>बैकएंड इंस्टॉल हो गया। स्थानीय मॉडल उपयोग करने के लिए AI File Sorter दोबारा शुरू करें।</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>HTTPS डाउनलोड स्रोत का उपयोग करें या मेल खाता ZIP पैक इंस्टॉल करें।</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 डाउनलोड हुआ</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>इंस्टॉल किए गए बैकएंड बदलने से पहले AI File Sorter दोबारा शुरू करें।</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>जाँच और इंस्टॉल किया जा रहा है...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>AI File Sorter फिर से शुरू करें</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>बाद में फिर से शुरू करें</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>चुने गए मॉडल की सेटिंग सहेजी नहीं जा सकीं। ऐप खुला रहेगा।</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorter फिर से शुरू नहीं हो सका। ऐप को बंद करके दोबारा खोलें।</translation>
         </message>
     </context>
 </TS>

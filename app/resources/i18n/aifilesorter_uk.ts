@@ -1477,6 +1477,18 @@ Select a more specific destination folder or reorganize this branch.</source>
     <context>
         <name>LLMSelectionDialog</name>
         <message>
+            <source>Set up local backends...</source>
+            <translation>Налаштувати локальні бекенди...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Локальні бекенди не встановлено.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Закрийте застосунок і запустіть Install-LocalBackends.ps1 із відповідним пакетом бекендів, а потім перезапустіть застосунок.</translation>
+        </message>
+        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
             <translation>Виберіть режим LLM</translation>
@@ -4671,6 +4683,84 @@ Please update to continue. If you choose to quit, the application will close.</s
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Список за замовчуванням не можна видалити.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Бекенди локальних моделей</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Установіть бекенд для запуску локальних текстових і візуальних моделей на цьому комп’ютері. Файли моделей завантажуються окремо.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Лише CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Перевірка сумісності системи...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Завантажити та встановити</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Установити із ZIP...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Працює на CPU. Найменший розмір завантаження.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Використовує вибраний GPU-бекенд і містить окремий CPU-бекенд для резервного режиму.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Розмір після встановлення %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Бекенд установлено. Перезапустіть AI File Sorter для використання локальних моделей.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Використовуйте HTTPS-джерело або встановіть відповідний ZIP-пакет.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>Завантажено %1</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Перезапустіть AI File Sorter перед зміною встановлених бекендів.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Перевірка та встановлення...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>Перезапустити AI File Sorter</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Перезапустити пізніше</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Не вдалося зберегти налаштування вибраної моделі. Застосунок залишиться відкритим.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>Не вдалося перезапустити AI File Sorter. Закрийте й знову відкрийте застосунок вручну.</translation>
         </message>
     </context>
 </TS>

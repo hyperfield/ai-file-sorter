@@ -14,6 +14,27 @@ MAKE = shutil.which("gmake") or shutil.which("make")
 
 @unittest.skipUnless(MAKE and os.name == "posix", "requires POSIX make")
 class MakeBuildConfigTests(unittest.TestCase):
+    def test_linux_light_has_separate_outputs_and_no_backend_link_dependencies(self):
+        with tempfile.TemporaryDirectory(prefix='aifs-make-light-') as tmp:
+            root = Path(tmp)
+            (root / 'Makefile').write_text(
+                f'include {MAKEFILE}\n'
+                '.PHONY: probe\nprobe:\n'
+                '\t@printf "%s\\n" "$(TARGET)" "$(OBJ_DIR)" "$(filter -l%,$(LDFLAGS))" "$(filter -DAI_FILE_SORTER_LIGHT%,$(CXXFLAGS))"\n')
+            arguments = [MAKE, '--no-print-directory', 'probe', 'LIGHT=1', 'MEDIAINFO_REQUIRE=0',
+                         'RCC=true', 'LRELEASE=true']
+            result = subprocess.run(arguments + ['UNAME=Linux'], cwd=root, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            target, objects, libraries, flags = result.stdout.strip().splitlines()[-4:]
+            self.assertIn('bin/light/aifilesorter-bin', target)
+            self.assertIn('obj/light', objects)
+            for library in ('-lllama', '-lggml', '-lmtmd'):
+                self.assertNotIn(library, libraries)
+            self.assertIn('-DAI_FILE_SORTER_LIGHT', flags)
+            result = subprocess.run(arguments + ['UNAME=Darwin'], cwd=root, text=True, capture_output=True)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn('supported only on Linux', result.stderr)
+
     def test_dependency_identity_changes_rebuild_but_identical_builds_do_not(self):
         with tempfile.TemporaryDirectory(prefix="aifs-make-config-") as tmp:
             root = Path(tmp)

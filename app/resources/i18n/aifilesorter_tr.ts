@@ -1477,6 +1477,18 @@ Daha belirli bir hedef klasör seçin veya bu dalı yeniden düzenleyin.</transl
     <context>
         <name>LLMSelectionDialog</name>
         <message>
+            <source>Set up local backends...</source>
+            <translation>Yerel arka uçları ayarla...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Yerel arka uçlar yüklü değil.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Uygulamayı kapatın ve eşleşen bir arka uç paketiyle Install-LocalBackends.ps1 dosyasını çalıştırın, ardından uygulamayı yeniden başlatın.</translation>
+        </message>
+        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
             <translation>LLM modunu seç</translation>
@@ -4671,6 +4683,84 @@ Devam etmek için lütfen güncelleyin. Çıkmayı seçerseniz uygulama kapanaca
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Varsayılan liste kaldırılamaz.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Yerel model arka uçları</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Bu bilgisayarda yerel metin ve görüntü modellerini çalıştırmak için bir arka uç yükleyin. Model dosyaları ayrı indirilir.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Yalnızca CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Sistem uyumluluğu kontrol ediliyor...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>İndir ve yükle</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>ZIP'ten yükle...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>CPU'da çalışır. En küçük indirme.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Seçilen GPU arka ucunu kullanır ve yedek olarak ayrı bir CPU arka ucu içerir.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Yüklü boyut %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Arka uç yüklendi. Yerel modelleri kullanmak için AI File Sorter uygulamasını yeniden başlatın.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Bir HTTPS indirme kaynağı kullanın veya eşleşen bir ZIP paketi yükleyin.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 indirildi</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Yüklü arka uçları değiştirmeden önce AI File Sorter uygulamasını yeniden başlatın.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Doğrulanıyor ve yükleniyor...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>AI File Sorter uygulamasını yeniden başlat</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Daha sonra yeniden başlat</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Seçilen modelin ayarları kaydedilemedi. Uygulama açık kalacak.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorter yeniden başlatılamadı. Uygulamayı elle kapatıp yeniden açın.</translation>
         </message>
     </context>
 </TS>

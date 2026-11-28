@@ -1477,6 +1477,18 @@ Vælg en mere specifik destinationsmappe, eller omorganiser denne gren.</transla
     <context>
         <name>LLMSelectionDialog</name>
         <message>
+            <source>Set up local backends...</source>
+            <translation>Konfigurer lokale bakender...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Lokale backends er ikke installeret.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Luk appen, og kør Install-LocalBackends.ps1 med en matchende backendpakke. Genstart derefter.</translation>
+        </message>
+        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
             <translation>Vælg LLM-tilstand</translation>
@@ -4669,6 +4681,84 @@ Opdater venligst for at fortsætte. Hvis du vælger at afslutte, lukkes applikat
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Standardlisten kan ikke fjernes.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Bakender til lokale modeller</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Installer en bakende for at køre lokale tekst- og billedmodeller på denne computer. Modelfiler downloades separat.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Kun CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Kontrollerer systemkompatibilitet...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Download og installer</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Installer fra ZIP...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Kører på CPU. Mindste download.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Bruger den valgte GPU-bakende og inkluderer en separat CPU-bakende som reserve.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Installeret størrelse %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Bakenden er installeret. Genstart AI File Sorter for at bruge lokale modeller.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Brug en HTTPS-downloadkilde, eller installer en tilsvarende ZIP-pakke.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 downloadet</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Genstart AI File Sorter, før du ændrer installerede bakender.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Kontrollerer og installerer...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>Genstart AI File Sorter</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Genstart senere</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Indstillingerne for den valgte model kunne ikke gemmes. Appen forbliver åben.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorter kunne ikke genstartes. Luk og åbn appen manuelt.</translation>
         </message>
     </context>
 </TS>

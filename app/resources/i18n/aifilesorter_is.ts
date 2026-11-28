@@ -1477,6 +1477,18 @@ Veldu nákvæmari áfangamöppu eða endurskipuleggðu þessa grein.</translatio
     <context>
         <name>LLMSelectionDialog</name>
         <message>
+            <source>Set up local backends...</source>
+            <translation>Setja upp staðbundna bakenda...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Staðbundnir bakendar eru ekki uppsettir.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Lokaðu forritinu og keyrðu Install-LocalBackends.ps1 með samsvarandi bakendapakka. Ræstu síðan forritið aftur.</translation>
+        </message>
+        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
             <translation>Veldu LLM Mode</translation>
@@ -4669,6 +4681,84 @@ Vinsamlegast uppfærðu til að halda áfram. Ef þú velur að hætta mun forri
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Ekki er hægt að fjarlægja sjálfgefna listann.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Bakendar fyrir staðbundin líkön</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Settu upp bakenda til að keyra staðbundin texta- og myndlíkön á þessari tölvu. Líkanskrár eru sóttar sérstaklega.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Aðeins CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Athuga samhæfni kerfis...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Sækja og setja upp</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Setja upp úr ZIP...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Keyrir á örgjörvanum. Minnsta niðurhalið.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Notar valinn GPU-bakenda og inniheldur sérstakan CPU-bakenda til vara.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Uppsett stærð %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Bakendi uppsettur. Endurræstu AI File Sorter til að nota staðbundin líkön.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Notaðu HTTPS-niðurhalsstað eða settu upp samsvarandi ZIP-pakka.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 sótt</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Endurræstu AI File Sorter áður en þú breytir uppsettum bakendum.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Staðfesti og set upp...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>Endurræsa AI File Sorter</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Endurræsa síðar</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Ekki tókst að vista stillingar valda líkansins. Forritið verður áfram opið.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>Ekki tókst að endurræsa AI File Sorter. Lokaðu forritinu og opnaðu það aftur handvirkt.</translation>
         </message>
     </context>
 </TS>

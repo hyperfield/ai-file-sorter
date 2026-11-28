@@ -2,6 +2,15 @@
 #include "LLMErrors.hpp"
 #include "json-schema-to-grammar.h"
 
+#if defined(__linux__) && defined(AI_FILE_SORTER_LIGHT) && !defined(AIFS_CHAT_MODULE)
+#include "LinuxGgmlRuntime.hpp"
+#include "NativeBackendBridge.hpp"
+std::string NativeJsonSchemaGrammar::compile(std::string_view schema)
+{
+    if (schema.empty()) return {};
+    return LinuxGgmlRuntime::function<decltype(&aifs_schema_compile)>("aifs_schema_compile")(schema);
+}
+#else
 namespace {
 common_json ordered_schema(common_json schema)
 {
@@ -38,3 +47,4 @@ std::string NativeJsonSchemaGrammar::compile(std::string_view schema)
         throw ResponseConstraintError(std::string("Cannot compile response constraint: ") + error.what());
     }
 }
+#endif

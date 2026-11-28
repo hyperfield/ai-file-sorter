@@ -19,6 +19,7 @@ usage() {
 Usage: ./package_deb.sh [options] [version]
 
 Options:
+  --light            Package the Linux Light build with optional backends
   --cpu-only         Include only the CPU runtime, even if GPU variants are staged.
   --include-cuda     Include precompiled CUDA runtime libs (app/lib/precompiled/cuda)
   --include-vulkan   Include precompiled Vulkan runtime libs (app/lib/precompiled/vulkan)
@@ -51,6 +52,7 @@ VERSION_FROM_HEADER() {
     fi
 }
 
+LIGHT=0
 INCLUDE_CPU=1
 AUTO_INCLUDE_GPU=1
 REQUIRE_CUDA=0
@@ -59,6 +61,9 @@ VERSION_ARG=""
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
+        --light)
+            LIGHT=1
+            ;;
         --cpu-only)
             AUTO_INCLUDE_GPU=0
             ;;
@@ -106,10 +111,16 @@ if [[ -z "$VERSION" ]]; then
     exit 1
 fi
 
+if [[ "$LIGHT" == "1" && ( "$REQUIRE_CUDA" == "1" || "$REQUIRE_VULKAN" == "1" ) ]]; then
+    echo '--light cannot bundle accelerator runtimes.' >&2
+    exit 1
+fi
 BIN_PATH="$APP_DIR/bin/aifilesorter-bin"
+if [[ "$LIGHT" == "1" ]]; then BIN_PATH="$APP_DIR/bin/light/aifilesorter-bin"; fi
+BIN_PATH="${AI_FILE_SORTER_BIN_PATH:-$BIN_PATH}"
 if [[ ! -x "$BIN_PATH" ]]; then
     echo "Binary not found at $BIN_PATH — running make." >&2
-    make -C "$APP_DIR"
+    make -C "$APP_DIR" LIGHT="$LIGHT"
 fi
 
 if [[ ! -x "$BIN_PATH" ]]; then
@@ -124,7 +135,8 @@ for tool in dpkg-shlibdeps readelf pkg-config c++ getconf python3; do
     fi
 done
 
-OUT_DIR="$REPO_ROOT/dist/aifilesorter_deb"
+OUT_DIR="${AI_FILE_SORTER_DIST_DIR:-$(dirname "$REPO_ROOT")/dist/ai-file-sorter}/aifilesorter_deb"
+if [[ "$LIGHT" == "1" ]]; then OUT_DIR+="-light"; fi
 PKG_NAME="aifilesorter_${VERSION}"
 PKG_ROOT="$OUT_DIR/$PKG_NAME"
 
@@ -192,11 +204,19 @@ sanitize_precompiled_rpaths() {
     done < <(find "$root" -regextype posix-extended -type f -regex '.*[.]so([.][0-9]+)*$' -print0)
 }
 
+if [[ "$LIGHT" == "1" ]]; then
+    INCLUDE_CPU=0
+    AUTO_INCLUDE_GPU=0
+fi
 INCLUDE_CUDA="$(resolve_variant_inclusion cuda "$REQUIRE_CUDA")"
 INCLUDE_VULKAN="$(resolve_variant_inclusion vulkan "$REQUIRE_VULKAN")"
 
 echo "Copying llama/ggml libraries"
-if [[ -d "$PRECOMPILED_SRC" ]]; then
+if [[ "$LIGHT" == "1" ]]; then
+    install -m 0644 "$(dirname "$BIN_PATH")/BackendPacks.json" "$(dirname "$BIN_PATH")/install_local_backends.py" "$(dirname "$PRECOMPILED_DST")/../bin/"
+    mkdir -p "$PRECOMPILED_DST"
+    if [[ -f "$PRECOMPILED_SRC/libpdfium.so" ]]; then cp "$PRECOMPILED_SRC/libpdfium.so" "$PRECOMPILED_DST/"; fi
+elif [[ -d "$PRECOMPILED_SRC" ]]; then
     mkdir -p "$PRECOMPILED_DST"
     # Keep root-level runtime payloads such as libpdfium.so.
     find "$PRECOMPILED_SRC" -mindepth 1 -maxdepth 1 \( -type f -o -type l \) \
@@ -221,6 +241,7 @@ SYSTEM_DEPENDS="$(python3 "$SCRIPT_DIR/deb_dependencies.py" "$PKG_ROOT" \
     --library-dir /opt/cuda/lib64)"
 # Qt platform plugins and the WebP fallback decoder are loaded dynamically.
 PACKAGE_DEPENDS_STR="$SYSTEM_DEPENDS, ca-certificates, qt6-wayland, libwebp7"
+if [[ "$LIGHT" == "1" ]]; then PACKAGE_DEPENDS_STR+=", python3"; fi
 
 DESCRIPTION_TEXT="AI-powered file categorization tool. Requires the listed runtime libraries from the host system."
 if [[ "$INCLUDE_VULKAN" == "1" ]]; then
@@ -236,6 +257,7 @@ fi
 
 python3 "$SCRIPT_DIR/gen_run_wrapper.py" \
     --mode install \
+    $([[ "$LIGHT" == "1" ]] && printf %s --light) \
     --install-app-dir "/opt/aifilesorter" \
     --binary "aifilesorter-bin" \
     --template "$SCRIPT_DIR/run_aifilesorter.sh.in" \

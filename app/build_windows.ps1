@@ -12,6 +12,7 @@ param(
     [int]$Parallel = [System.Environment]::ProcessorCount,
     [ValidateSet("Standard", "MsStore", "Standalone")]
     [string[]]$Variants = @("Standard", "MsStore", "Standalone"),
+    [switch]$Light,
     [string]$EnvFile,
     [switch]$SkipLocalEnvFile,
     [string]$FolderStructurePluginPublicKeys,
@@ -55,6 +56,25 @@ $variantDefinitions = @{
         UpdateMode = "NOTIFY_ONLY"
         PackageKind = "STANDALONE"
         Description = "Notification-only updates"
+    }
+}
+
+function Resolve-WindowsBuildVariants {
+    param([string[]]$Names, [switch]$Light)
+    foreach ($name in @($Names | Select-Object -Unique)) {
+        $definition = $variantDefinitions[$name]
+        if (-not $definition) { throw "Unknown Windows build variant: $name" }
+        if ($Light -and $definition.PackageKind -notin @('STANDARD', 'STANDALONE')) {
+            throw '-Light is supported only with Standard and Standalone variants.'
+        }
+        $variant = $definition.PSObject.Copy()
+        $variant | Add-Member -NotePropertyName Light -NotePropertyValue ([bool]$Light)
+        if ($Light) {
+            $variant.BuildDir += '-light'
+            $variant.UpdateMode = 'NOTIFY_ONLY'
+            $variant.Description = 'Optional local backends; notification-only updates'
+        }
+        $variant
     }
 }
 
@@ -698,6 +718,8 @@ function Get-ConfigureArguments {
     $configureArgs += "-DVCPKG_INSTALLED_DIR=$sharedVcpkgInstalledDir"
     $configureArgs += "-DAI_FILE_SORTER_UPDATE_MODE=$($Variant.UpdateMode)"
     $configureArgs += "-DAI_FILE_SORTER_WINDOWS_PACKAGE_KIND=$($Variant.PackageKind)"
+    $lightState = if ($Variant.Light) { "ON" } else { "OFF" }
+    $configureArgs += "-DAI_FILE_SORTER_LIGHT=$lightState"
     if (-not [string]::IsNullOrWhiteSpace($FolderStructurePluginPublicKeys)) {
         $configureArgs += "-DAI_FILE_SORTER_FOLDER_STRUCTURE_PLUGIN_PUBLIC_KEYS=$FolderStructurePluginPublicKeys"
     }
@@ -766,7 +788,8 @@ function Stage-BuildOutput {
     param(
         [string]$OutputExe,
         [string]$BuildDir,
-        [string]$PackageKind
+        [string]$PackageKind,
+        [switch]$Light
     )
 
     $outputDir = Split-Path -Parent $OutputExe
@@ -875,69 +898,72 @@ function Stage-BuildOutput {
             }
     }
 
-    foreach ($destDir in @($destWocuda, $destWcuda, $destWvulkan)) {
-        if (-not (Test-Path $destDir)) {
-            New-Item -ItemType Directory -Path $destDir -Force | Out-Null
-        }
-    }
-
-    if (Test-Path $precompiledCpuBin) {
-        Get-ChildItem -Path $precompiledCpuBin -Filter "*.dll" -File -ErrorAction SilentlyContinue |
-            ForEach-Object {
-                if ($_.Name -ieq "libcurl.dll") { return }
-                Copy-Item $_.FullName -Destination $destWocuda -Force
-            }
-    }
-
-    $mingwRuntimeNames = @("libgomp-1.dll", "libgcc_s_seh-1.dll", "libgfortran-5.dll", "libwinpthread-1.dll", "libquadmath-0.dll")
-    $runtimeSearchPaths = Get-MingwRuntimeSearchPaths -PrecompiledCpuRuntimeDir $precompiledCpuBin
-    $runtimePathDescription = if ($runtimeSearchPaths.Count -gt 0) {
-        $runtimeSearchPaths -join ", "
-    } else {
-        "no known runtime paths"
-    }
-
-    foreach ($dllName in $mingwRuntimeNames) {
-        $found = $false
-        foreach ($path in $runtimeSearchPaths) {
-            $candidate = Join-Path $path $dllName
-            if (Test-Path $candidate) {
-                Copy-Item $candidate -Destination $destWocuda -Force
-                Copy-Item $candidate -Destination $outputDir -Force
-                $found = $true
-                break
+    if (-not $Light) {
+        foreach ($destDir in @($destWocuda, $destWcuda, $destWvulkan)) {
+            if (-not (Test-Path $destDir)) {
+                New-Item -ItemType Directory -Path $destDir -Force | Out-Null
             }
         }
-        if (-not $found) {
-            Write-Warning "Could not locate $dllName in any OpenBLAS runtime path ($runtimePathDescription). Rebuild app/lib/precompiled/cpu with app/scripts/build_llama_windows.ps1 or copy the OpenBLAS companion DLLs beside libopenblas.dll if this runtime is required."
+
+        if (Test-Path $precompiledCpuBin) {
+            Get-ChildItem -Path $precompiledCpuBin -Filter "*.dll" -File -ErrorAction SilentlyContinue |
+                ForEach-Object {
+                    if ($_.Name -ieq "libcurl.dll") { return }
+                    Copy-Item $_.FullName -Destination $destWocuda -Force
+                }
         }
-    }
 
-    if (Test-Path $precompiledCudaBin) {
-        Get-ChildItem -Path $precompiledCudaBin -Filter "*.dll" -File -ErrorAction SilentlyContinue |
-            ForEach-Object {
-                if ($_.Name -ieq "libcurl.dll") { return }
-                Copy-Item $_.FullName -Destination $destWcuda -Force
-            }
-        Copy-WindowsCudaRuntime -RuntimeDirectory $destWcuda -SourceDirectories @($precompiledCudaBin)
-    }
-
-    if (Test-Path $precompiledVulkanBin) {
-        Get-ChildItem -Path $precompiledVulkanBin -Filter "*.dll" -File -ErrorAction SilentlyContinue |
-            ForEach-Object {
-                if ($_.Name -ieq "libcurl.dll") { return }
-                Copy-Item $_.FullName -Destination $destWvulkan -Force
-            }
-    }
-
-    foreach ($destDir in @($destWocuda, $destWcuda, $destWvulkan)) {
-        if (Test-Path $destDir) {
-            Get-ChildItem -Path $destDir -Filter "*.lib" -File -Recurse -ErrorAction SilentlyContinue |
-                Remove-Item -Force
-            Get-ChildItem -Path $destDir -Directory -Recurse -ErrorAction SilentlyContinue |
-                Where-Object { $_.Name -in @("bin", "lib") } |
-                ForEach-Object { Remove-Item $_.FullName -Recurse -Force }
+        $mingwRuntimeNames = @("libgomp-1.dll", "libgcc_s_seh-1.dll", "libgfortran-5.dll", "libwinpthread-1.dll", "libquadmath-0.dll")
+        $runtimeSearchPaths = Get-MingwRuntimeSearchPaths -PrecompiledCpuRuntimeDir $precompiledCpuBin
+        $runtimePathDescription = if ($runtimeSearchPaths.Count -gt 0) {
+            $runtimeSearchPaths -join ", "
+        } else {
+            "no known runtime paths"
         }
+
+        foreach ($dllName in $mingwRuntimeNames) {
+            $found = $false
+            foreach ($path in $runtimeSearchPaths) {
+                $candidate = Join-Path $path $dllName
+                if (Test-Path $candidate) {
+                    Copy-Item $candidate -Destination $destWocuda -Force
+                    Copy-Item $candidate -Destination $outputDir -Force
+                    $found = $true
+                    break
+                }
+            }
+            if (-not $found) {
+                Write-Warning "Could not locate $dllName in any OpenBLAS runtime path ($runtimePathDescription). Rebuild app/lib/precompiled/cpu with app/scripts/build_llama_windows.ps1 or copy the OpenBLAS companion DLLs beside libopenblas.dll if this runtime is required."
+            }
+        }
+
+        if (Test-Path $precompiledCudaBin) {
+            Get-ChildItem -Path $precompiledCudaBin -Filter "*.dll" -File -ErrorAction SilentlyContinue |
+                ForEach-Object {
+                    if ($_.Name -ieq "libcurl.dll") { return }
+                    Copy-Item $_.FullName -Destination $destWcuda -Force
+                }
+            Copy-WindowsCudaRuntime -RuntimeDirectory $destWcuda -SourceDirectories @($precompiledCudaBin)
+        }
+
+        if (Test-Path $precompiledVulkanBin) {
+            Get-ChildItem -Path $precompiledVulkanBin -Filter "*.dll" -File -ErrorAction SilentlyContinue |
+                ForEach-Object {
+                    if ($_.Name -ieq "libcurl.dll") { return }
+                    Copy-Item $_.FullName -Destination $destWvulkan -Force
+                }
+        }
+
+        foreach ($destDir in @($destWocuda, $destWcuda, $destWvulkan)) {
+            if (Test-Path $destDir) {
+                Get-ChildItem -Path $destDir -Filter "*.lib" -File -Recurse -ErrorAction SilentlyContinue |
+                    Remove-Item -Force
+                Get-ChildItem -Path $destDir -Directory -Recurse -ErrorAction SilentlyContinue |
+                    Where-Object { $_.Name -in @("bin", "lib") } |
+                    ForEach-Object { Remove-Item $_.FullName -Recurse -Force }
+            }
+        }
+
     }
 
     if (-not $SkipDeploy) {
@@ -993,6 +1019,9 @@ function Stage-BuildOutput {
     }
 
     Ensure-ZlibCompatibilityAlias -Directory $outputDir
+    if ($Light) {
+        & (Join-Path $appDir 'scripts/stage_windows_light.ps1') -AppDirectory $appDir -OutputDirectory $outputDir
+    }
 }
 
 if (-not (Test-Path (Join-Path $llamaDir "CMakeLists.txt"))) {
@@ -1025,15 +1054,16 @@ if ($EnableLiveLlmTests) {
     $BuildTests = $true
 }
 
+if ($Light -and -not $PSBoundParameters.ContainsKey("Variants")) {
+    $Variants = @('Standard', 'Standalone')
+}
 if ($BuildTests -and -not $PSBoundParameters.ContainsKey("Variants")) {
     Write-Output "Tests requested; limiting default Windows build variants to Standard. Pass -Variants explicitly to build additional variants."
     $Variants = @("Standard")
 }
 
 $selectedVariantNames = @($Variants | Select-Object -Unique)
-$selectedVariants = foreach ($variantName in $selectedVariantNames) {
-    $variantDefinitions[$variantName]
-}
+$selectedVariants = @(Resolve-WindowsBuildVariants -Names $selectedVariantNames -Light:$Light)
 
 if ($BuildTests -and ($selectedVariantNames -notcontains "Standard")) {
     throw "-BuildTests, -EnableLiveLlmTests, and -RunTests currently require the Standard variant because tests are only configured in the auto-update build."
@@ -1266,7 +1296,7 @@ foreach ($variant in $selectedVariants) {
 
     $outputExe = Resolve-OutputExecutable -BuildDir $variant.BuildDir -ConfigurationName $Configuration
     Write-Output "Executable located at: $outputExe"
-    Stage-BuildOutput -OutputExe $outputExe -BuildDir $variant.BuildDir -PackageKind $variant.PackageKind
+    Stage-BuildOutput -OutputExe $outputExe -BuildDir $variant.BuildDir -PackageKind $variant.PackageKind -Light:$variant.Light
     & (Join-Path $appDir 'scripts\verify_windows_tls.ps1') `
         -Directory (Split-Path -Parent $outputExe) -RemoveLegacyBundle
 
@@ -1274,6 +1304,7 @@ foreach ($variant in $selectedVariants) {
         Variant = $variant.Name
         UpdateMode = $variant.UpdateMode
         PackageKind = $variant.PackageKind
+        Light = $variant.Light
         Executable = $outputExe
     }) | Out-Null
 }
@@ -1281,5 +1312,5 @@ foreach ($variant in $selectedVariants) {
 Write-Output ""
 Write-Output "Build summary:"
 foreach ($output in $builtOutputs) {
-    Write-Output (" - {0} [{1}, {2}]: {3}" -f $output.Variant, $output.UpdateMode, $output.PackageKind, $output.Executable)
+    Write-Output (" - {0} [Light={1}, {2}, {3}]: {4}" -f $output.Variant, $output.Light, $output.UpdateMode, $output.PackageKind, $output.Executable)
 }

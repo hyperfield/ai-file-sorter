@@ -20,5 +20,7 @@ exit /b %ERRORLEVEL%
 :help
 echo Usage: app\build_windows.cmd [build_windows.ps1 options]
 echo Example: app\build_windows.cmd -Configuration Release -Variants Standard -BuildTests -EnableLiveLlmTests
+echo Light installer: app\build_windows.cmd -Configuration Release -Variants Standard -Light
+echo Light portable: app\build_windows.cmd -Configuration Release -Variants Standalone -Light
 echo This wrapper runs app\build_windows.ps1 through PowerShell for cmd.exe users.
 exit /b 0

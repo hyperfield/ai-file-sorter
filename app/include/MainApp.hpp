@@ -461,6 +461,12 @@ private:
     bool should_offer_johnny_decimal_plugin_for_root(const QString& root) const;
     void maybe_show_suitability_benchmark();
     /**
+     * @brief Offers setup or restart guidance when a GUI action requires unloaded local backends.
+     * @param local_required Whether the requested action uses a local runtime.
+     * @return True when the action can proceed.
+     */
+    bool ensure_local_backend_ready(bool local_required);
+    /**
      * @brief Shows the What's New popup once per app version when packaged notes exist.
      */
     void maybe_show_whats_new_popup();
