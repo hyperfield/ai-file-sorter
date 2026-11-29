@@ -12,12 +12,19 @@ public:
     using Path = std::filesystem::path;
     using TransferOperation = std::function<void(const Path&, const Path&, std::error_code&)>;
     using RemoveOperation = std::function<void(const Path&, std::error_code&)>;
+    using ValidationOperation = std::function<void(const Path&, std::error_code&)>;
 
     /** @brief Injectable filesystem operations; empty callbacks select production implementations. */
     struct Operations {
         TransferOperation rename;
         TransferOperation copy;
         RemoveOperation remove;
+        /** @brief Optional policy checked for every entry before the default recursive copy. */
+        ValidationOperation validate_copy;
+        /** @brief Optional regular-file copier used by the default recursive copy. */
+        TransferOperation copy_file;
+        /** @brief Optional exclusive rename used to publish the complete staged copy. */
+        TransferOperation publish;
     };
 
     /**

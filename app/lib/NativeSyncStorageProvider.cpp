@@ -1,6 +1,7 @@
 #include "NativeSyncStorageProvider.hpp"
 
 #include "Logger.hpp"
+#include "LocalFileTransfer.hpp"
 #include "ProtectedProjectDetector.hpp"
 
 #ifdef __APPLE__
@@ -11,9 +12,12 @@
 #include <QFileInfo>
 
 #include <filesystem>
+#include <chrono>
+#include <thread>
 #include <stdexcept>
 #include <string_view>
 #include <system_error>
+#include <utility>
 
 namespace {
 
@@ -210,6 +214,122 @@ StorageEntryMetadata moved_metadata(const fs::path& path, const PathInspection& 
         .revision_token = std::move(revision)
     };
 }
+
+#ifdef _WIN32
+struct WindowsCopiedEntry {
+    fs::path path;
+    PathInspection inspection;
+    bool directory;
+};
+
+void remove_windows_copied_entries(const std::vector<WindowsCopiedEntry>& entries,
+                                   const PlatformProbe& platform, bool& source_changed,
+                                   std::error_code& error)
+{
+    for (auto entry = entries.rbegin(); entry != entries.rend(); ++entry) {
+        const auto current = inspect_sync_path(entry->path, platform, SyncProvider::Dropbox);
+        if (!current.exists) {
+            continue;
+        }
+        if (current.state.sync_locked) {
+            error = std::make_error_code(std::errc::device_or_resource_busy);
+            return;
+        }
+        const auto& original = entry->inspection;
+        const bool content_changed = !entry->directory &&
+            (current.size_bytes != original.size_bytes ||
+             current.state.revision_suffix != original.state.revision_suffix);
+        if (current.state.stable_identity != original.state.stable_identity || content_changed) {
+            source_changed = true;
+            error = std::make_error_code(std::errc::operation_canceled);
+            return;
+        }
+        // Remove only entries that were copied. New arrivals keep their directory nonempty.
+        fs::remove(entry->path, error);
+        if (error) {
+            return;
+        }
+    }
+    error.clear();
+}
+
+template <typename Operation>
+void retry_windows_sync_operation(const Operation& operation, std::error_code& error)
+{
+    constexpr int kTransferAttempts = 3;
+    for (int attempt = 0; attempt < kTransferAttempts; ++attempt) {
+        operation(error);
+        if (!one_drive::is_retryable_move_error(error) || attempt + 1 == kTransferAttempts) {
+            return;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(one_drive::kLockRetryAfterMs));
+    }
+}
+
+StorageMutationResult move_windows_dropbox_path(const fs::path& source, const fs::path& destination,
+                                               const PlatformProbe& platform)
+{
+    StorageMutationResult blocked;
+    std::vector<WindowsCopiedEntry> copied_entries;
+    bool source_changed = false;
+    std::error_code rename_error;
+    std::error_code copy_error;
+    LocalFileTransfer::Operations operations;
+    operations.rename = [&](const fs::path& from, const fs::path& to, std::error_code& error) {
+        error = one_drive::rename_windows_dropbox_path(from, to);
+        rename_error = error;
+    };
+    operations.validate_copy = [&](const fs::path& entry, std::error_code& error) {
+        const auto inspection = inspect_sync_path(entry, platform, SyncProvider::Dropbox);
+        if (!inspection.exists) {
+            error = std::make_error_code(std::errc::no_such_file_or_directory);
+            return;
+        }
+        if (inspection.state.move_blocked || inspection.state.sync_locked) {
+            blocked = {.skipped = true, .message = inspection.state.message.toStdString()};
+            error = std::make_error_code(std::errc::operation_not_permitted);
+            return;
+        }
+        try {
+            const auto info = one_drive::scan_entry_info(entry);
+            if (!info.regular_file && !info.directory) {
+                error = std::make_error_code(std::errc::operation_not_supported);
+                return;
+            }
+            copied_entries.push_back({entry, inspection, info.directory});
+        } catch (const fs::filesystem_error& failure) {
+            error = failure.code();
+        }
+    };
+    operations.copy_file = [&](const fs::path& from, const fs::path& to, std::error_code& error) {
+        one_drive::copy_windows_local_file(from, to, error);
+        copy_error = error;
+    };
+    operations.remove = [&](const fs::path&, std::error_code& error) {
+        retry_windows_sync_operation([&](std::error_code& failure) {
+            remove_windows_copied_entries(copied_entries, platform, source_changed, failure);
+        }, error);
+    };
+    operations.publish = [](const fs::path& from, const fs::path& to, std::error_code& error) {
+        retry_windows_sync_operation([&](std::error_code& failure) {
+            failure = one_drive::rename_windows_dropbox_path(from, to);
+        }, error);
+    };
+    const auto result = LocalFileTransfer{std::move(operations)}.move(source, destination);
+    if (blocked.skipped) {
+        return blocked;
+    }
+    if (source_changed) {
+        return {.message = "Source changed during the move. Complete copy retained at '" +
+                           path_to_qstring(destination).toStdString() + "'."};
+    }
+    if (!result.success && (one_drive::is_retryable_move_error(rename_error) ||
+                            one_drive::is_retryable_move_error(copy_error))) {
+        return {.skipped = true, .message = one_drive::move_lock_message().toStdString()};
+    }
+    return result;
+}
+#endif
 
 #ifndef __APPLE__
 void remove_empty_directories(const std::vector<std::string>& directories)
@@ -446,7 +566,10 @@ StorageMutationResult NativeSyncStorageProvider::rename_path(
     }
 #ifdef _WIN32
     if (provider_ == SyncProvider::Dropbox) {
-        error = one_drive::rename_windows_dropbox_path(source, destination);
+        const auto result = move_windows_dropbox_path(source, destination, platform_);
+        if (!result.success) {
+            return result;
+        }
     } else
 #endif
     {

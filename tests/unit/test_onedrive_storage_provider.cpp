@@ -1,10 +1,14 @@
 #include "OneDrivePlatform.hpp"
 #include "NativeSyncStorageProvider.hpp"
+#include "StorageProviderRegistry.hpp"
+#include "UndoManager.hpp"
 #include "TestHelpers.hpp"
 
 #include <catch2/catch_test_macros.hpp>
 
 #include <QTemporaryDir>
+#include <QDir>
+#include <QStorageInfo>
 
 #ifdef __APPLE__
 #include "OneDriveMacMutations.hpp"
@@ -20,6 +24,10 @@
 #include <chrono>
 #include <filesystem>
 #include <fstream>
+#include <functional>
+#include <thread>
+#include <iterator>
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -45,6 +53,7 @@ class FakePlatformProbe final : public one_drive::PlatformProbe {
 public:
   std::optional<one_drive::SyncRootDetection> detection;
   one_drive::PlatformFileInfo file_info;
+  std::function<void(const std::filesystem::path&)> on_inspection;
 
   one_drive::SyncRootDetection
   detect_sync_root(const std::filesystem::path &) const override {
@@ -54,6 +63,7 @@ public:
   one_drive::PathInspection inspect_path(const std::filesystem::path &path) const override {
     auto inspection = PlatformProbe::inspect_path(path);
     inspection.state = file_info;
+    if (on_inspection) on_inspection(path);
     return inspection;
   }
 };
@@ -778,6 +788,268 @@ TEST_CASE("OneDrive cloud revision tracks writes instead of sync state", "[onedr
           "same-length edit did not change the synchronized placeholder revision");
 }
 
+QString cross_volume_test_template() {
+  const auto directory = qEnvironmentVariable("AIFS_TEST_CROSS_VOLUME_DIR");
+  if (directory.isEmpty()) {
+    SKIP("Set AIFS_TEST_CROSS_VOLUME_DIR to a writable directory on a second volume.");
+  }
+  return QDir(directory).filePath("aifs-native-cross-volume-XXXXXX");
+}
+
+class CrossVolumeFixture {
+public:
+  CrossVolumeFixture() : destination(cross_volume_test_template()) {
+    REQUIRE(source.isValid());
+    REQUIRE(destination.isValid());
+    if (QStorageInfo(source.path()).device() == QStorageInfo(destination.path()).device()) {
+      SKIP("AIFS_TEST_CROSS_VOLUME_DIR must be on a different volume from the system temp directory.");
+    }
+  }
+
+  QTemporaryDir source;
+  QTemporaryDir destination;
+};
+
+void check_no_native_staging(const std::filesystem::path& parent) {
+  for (const auto& entry : std::filesystem::directory_iterator(parent)) {
+    CHECK_FALSE(path_text(entry.path().filename()).starts_with(".aifs-move-"));
+  }
+}
+
+TEST_CASE("Dropbox Windows moves files and folders across drives and supports persisted undo",
+          "[dropbox][cross-volume]") {
+  CrossVolumeFixture fixture;
+  const auto source_root = one_drive::path_from_qstring(fixture.source.path());
+  const auto destination_root = one_drive::path_from_qstring(fixture.destination.path());
+  const CloudFixtureRoot cloud_root(source_root, L"Dropbox");
+  const auto name = one_drive::path_from_qstring(QStringLiteral("R\u00e9sum\u00e9 \u6587\u4ef6"));
+  const auto source = source_root / name;
+  const auto destination = destination_root / "Sorted" / name;
+  bool directory = false;
+  SECTION("regular file") { write_file(source, "cross-drive data"); }
+  SECTION("folder with nested, hidden, and empty entries") {
+    directory = true;
+    write_file(source / "nested" / "report.txt", "cross-drive data");
+    write_file(source / ".hidden", "hidden");
+    std::filesystem::create_directories(source / "empty");
+  }
+  const auto payload = directory ? source / "nested" / "report.txt" : source;
+  const auto copied_payload = directory ? destination / "nested" / "report.txt" : destination;
+  const auto write_time = std::filesystem::file_time_type::clock::now() - std::chrono::hours(24);
+  std::filesystem::last_write_time(payload, write_time);
+  const auto provider = std::make_shared<NativeSyncStorageProvider>(SyncProvider::Dropbox);
+  const auto original = provider->inspect_path(path_text(source));
+  const auto result = provider->move_entry(path_text(source), path_text(destination));
+  INFO(result.message);
+  REQUIRE(result.success);
+  CHECK_FALSE(std::filesystem::exists(source));
+  CHECK(std::filesystem::file_size(copied_payload) == std::string_view("cross-drive data").size());
+  CHECK(std::filesystem::last_write_time(copied_payload) == write_time);
+  CHECK(result.metadata.stable_identity.starts_with("dropbox:"));
+  CHECK(result.metadata.stable_identity != original.stable_identity);
+  if (directory) {
+    CHECK(std::filesystem::is_empty(destination / "empty"));
+    CHECK(std::filesystem::exists(destination / ".hidden"));
+  } else {
+    CHECK(result.metadata.revision_token.starts_with("dropbox:sha256:"));
+    CHECK(provider->inspect_for_undo(path_text(destination), result.metadata.revision_token).content_matches == true);
+  }
+  check_no_native_staging(destination.parent_path());
+
+  QtAppContext qt;
+  StorageProviderRegistry registry;
+  registry.register_builtin(provider);
+  UndoManager undo(path_text(source_root / "undo"), &registry);
+  REQUIRE(undo.save_plan(path_text(destination_root), provider->id(),
+      {UndoManager::Entry{path_text(source), path_text(destination),
+                          result.metadata.size_bytes, result.metadata.mtime,
+                          result.metadata.stable_identity, result.metadata.revision_token}}, nullptr));
+  const auto plan = undo.latest_plan_path();
+  REQUIRE(plan.has_value());
+  const auto restored = undo.undo_plan(*plan);
+  INFO(restored.details.join(", ").toStdString());
+  REQUIRE(restored.restored == 1);
+  CHECK(restored.skipped == 0);
+  CHECK_FALSE(std::filesystem::exists(destination));
+  std::ifstream input(payload, std::ios::binary);
+  CHECK(std::string(std::istreambuf_iterator<char>(input), {}) == "cross-drive data");
+  CHECK(std::filesystem::last_write_time(payload) == write_time);
+  check_no_native_staging(source.parent_path());
+}
+
+TEST_CASE("Dropbox Windows cross-drive folders preserve blocked descendants",
+          "[dropbox][cross-volume]") {
+  CrossVolumeFixture fixture;
+  const auto source_root = one_drive::path_from_qstring(fixture.source.path());
+  const auto destination_root = one_drive::path_from_qstring(fixture.destination.path());
+  const CloudFixtureRoot cloud_root(source_root, L"Dropbox");
+  const auto source = source_root / "folder";
+  const auto destination = destination_root / "Sorted" / "folder";
+  write_file(source / "local.txt", "keep this file");
+  auto blocked = source / "blocked.txt";
+  std::optional<TestHandle> lock;
+  SECTION("online-only child") {
+    write_file(blocked, "cloud data");
+    const auto handle = open_placeholder(blocked);
+    constexpr char identity[] = "aifs-cross-volume-online-only";
+    REQUIRE(SUCCEEDED(CfConvertToPlaceholder(handle.value, identity, sizeof(identity) - 1,
+        CF_CONVERT_FLAG_MARK_IN_SYNC | CF_CONVERT_FLAG_DEHYDRATE, nullptr, nullptr)));
+  }
+  SECTION("client metadata") {
+    blocked = source / ".dropbox.cache" / "client-state";
+    write_file(blocked, "client metadata");
+  }
+  SECTION("conflicted copy") {
+    blocked = source / "report (Alex's conflicted copy).txt";
+    write_file(blocked, "conflicting data");
+  }
+  SECTION("Windows sharing lock") {
+    write_file(blocked, "locked data");
+    lock.emplace(CreateFileW(blocked.c_str(), GENERIC_READ, 0, nullptr,
+                             OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
+  }
+  const NativeSyncStorageProvider provider(SyncProvider::Dropbox);
+  const auto result = provider.move_entry(path_text(source), path_text(destination));
+  INFO(result.message);
+  CHECK_FALSE(result.success);
+  CHECK(result.skipped);
+  CHECK(std::filesystem::exists(source / "local.txt"));
+  CHECK(std::filesystem::exists(blocked));
+  CHECK_FALSE(std::filesystem::exists(destination));
+  check_no_native_staging(destination.parent_path());
+}
+
+TEST_CASE("Dropbox Windows cross-drive folders retry temporary source removal locks",
+          "[dropbox][cross-volume]") {
+  CrossVolumeFixture fixture;
+  const auto source = one_drive::path_from_qstring(fixture.source.path()) / "folder";
+  const auto destination = one_drive::path_from_qstring(fixture.destination.path()) / "folder";
+  const auto payload = source / "report.txt";
+  write_file(payload, "keep copied data");
+  bool new_file_arrives = false;
+  SECTION("temporary lock is released") {}
+  SECTION("file arrives during the removal retry") { new_file_arrives = true; }
+  FakePlatformProbe probe;
+  std::jthread release_lock;
+  probe.on_inspection = [&](const std::filesystem::path& entry) {
+    if (entry != payload || release_lock.joinable()) return;
+    const HANDLE handle = CreateFileW(source.c_str(), FILE_LIST_DIRECTORY,
+        FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    REQUIRE(handle != INVALID_HANDLE_VALUE);
+    release_lock = std::jthread([handle, payload, new_file_arrives] {
+      constexpr auto kWaitForRemoval = std::chrono::seconds(2);
+      constexpr auto kPollDelay = std::chrono::milliseconds(10);
+      constexpr auto kReleaseDelay = std::chrono::milliseconds(100);
+      const auto deadline = std::chrono::steady_clock::now() + kWaitForRemoval;
+      while (std::filesystem::exists(payload) && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(kPollDelay);
+      }
+      std::this_thread::sleep_for(kReleaseDelay);
+      if (new_file_arrives) {
+        write_file(payload.parent_path() / "arrived.txt", "new source data");
+      }
+      CloseHandle(handle);
+    });
+  };
+  const NativeSyncStorageProvider provider(SyncProvider::Dropbox, false, probe);
+  const auto moved = provider.move_entry(path_text(source), path_text(destination));
+  if (release_lock.joinable()) release_lock.join();
+  INFO(moved.message);
+  if (new_file_arrives) {
+    CHECK_FALSE(moved.success);
+    CHECK(std::filesystem::exists(source / "arrived.txt"));
+    CHECK(moved.message.find("Complete copy retained") != std::string::npos);
+  } else {
+    REQUIRE(moved.success);
+    CHECK_FALSE(std::filesystem::exists(source));
+  }
+  std::ifstream input(destination / "report.txt", std::ios::binary);
+  CHECK(std::string(std::istreambuf_iterator<char>(input), {}) == "keep copied data");
+  check_no_native_staging(destination.parent_path());
+}
+
+TEST_CASE("Dropbox Windows cross-drive folders retry temporary publication locks",
+          "[dropbox][cross-volume]") {
+  CrossVolumeFixture fixture;
+  const auto source = one_drive::path_from_qstring(fixture.source.path()) / "folder";
+  const auto destination_root = one_drive::path_from_qstring(fixture.destination.path());
+  const auto destination = destination_root / "folder";
+  const auto payload = source / "report.txt";
+  write_file(payload, "publish copied data");
+  bool source_changes = false;
+  SECTION("temporary lock is released") {}
+  SECTION("source changes during the publication retry") { source_changes = true; }
+  FakePlatformProbe probe;
+  std::jthread release_lock;
+  probe.on_inspection = [&](const std::filesystem::path& entry) {
+    if (entry != payload || release_lock.joinable()) return;
+    std::filesystem::path staged;
+    for (const auto& directory : std::filesystem::directory_iterator(destination_root)) {
+      if (path_text(directory.path().filename()).starts_with(".aifs-move-")) {
+        staged = directory.path() / "entry";
+      }
+    }
+    REQUIRE_FALSE(staged.empty());
+    const HANDLE handle = CreateFileW(staged.c_str(), FILE_LIST_DIRECTORY,
+        FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS, nullptr);
+    REQUIRE(handle != INVALID_HANDLE_VALUE);
+    release_lock = std::jthread([handle, staged, payload, source_changes] {
+      constexpr auto kWaitForCopy = std::chrono::seconds(2);
+      constexpr auto kPollDelay = std::chrono::milliseconds(10);
+      constexpr auto kReleaseDelay = std::chrono::milliseconds(100);
+      const auto deadline = std::chrono::steady_clock::now() + kWaitForCopy;
+      while (!std::filesystem::exists(staged / "report.txt") && std::chrono::steady_clock::now() < deadline) {
+        std::this_thread::sleep_for(kPollDelay);
+      }
+      std::this_thread::sleep_for(kReleaseDelay);
+      if (source_changes) {
+        write_file(payload, "updated source data during publication");
+      }
+      CloseHandle(handle);
+    });
+  };
+  const NativeSyncStorageProvider provider(SyncProvider::Dropbox, false, probe);
+  const auto moved = provider.move_entry(path_text(source), path_text(destination));
+  if (release_lock.joinable()) release_lock.join();
+  INFO(moved.message);
+  if (source_changes) {
+    CHECK_FALSE(moved.success);
+    std::ifstream updated(payload, std::ios::binary);
+    CHECK(std::string(std::istreambuf_iterator<char>(updated), {}) == "updated source data during publication");
+    CHECK(moved.message.find("Source changed") != std::string::npos);
+  } else {
+    REQUIRE(moved.success);
+    CHECK_FALSE(std::filesystem::exists(source));
+  }
+  std::ifstream input(destination / "report.txt", std::ios::binary);
+  CHECK(std::string(std::istreambuf_iterator<char>(input), {}) == "publish copied data");
+  check_no_native_staging(destination_root);
+}
+TEST_CASE("Dropbox Windows file copier preserves unavailable sources", "[dropbox]") {
+  QTemporaryDir fixture;
+  REQUIRE(fixture.isValid());
+  const auto root = one_drive::path_from_qstring(fixture.path());
+  const CloudFixtureRoot cloud_root(root, L"Dropbox");
+  const auto source = root / "source.txt";
+  const auto destination = root / "destination.txt";
+  write_file(source, "preserve source");
+  std::optional<TestHandle> lock;
+  SECTION("dehydrated after preflight") {
+    const auto handle = open_placeholder(source);
+    constexpr char identity[] = "aifs-copy-residency";
+    REQUIRE(SUCCEEDED(CfConvertToPlaceholder(handle.value, identity, sizeof(identity) - 1,
+        CF_CONVERT_FLAG_MARK_IN_SYNC | CF_CONVERT_FLAG_DEHYDRATE, nullptr, nullptr)));
+  }
+  SECTION("locked after preflight") {
+    lock.emplace(CreateFileW(source.c_str(), GENERIC_READ, 0, nullptr,
+                             OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr));
+  }
+  std::error_code error;
+  one_drive::copy_windows_local_file(source, destination, error);
+  CHECK(error);
+  CHECK_FALSE(std::filesystem::exists(destination));
+  CHECK(std::filesystem::exists(source));
+}
 #endif
 
 } // namespace

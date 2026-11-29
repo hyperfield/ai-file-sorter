@@ -107,6 +107,15 @@ PathInspection inspect_sync_path(const std::filesystem::path &path,
                                  const PlatformProbe &platform_probe, SyncProvider provider);
 
 #ifdef _WIN32
+/**
+ * @brief Copies a fully local regular file while preventing source writes and replacement.
+ * @param source File to copy without recalling cloud contents.
+ * @param destination Unoccupied destination for the copied file.
+ * @param error Receives a filesystem, sharing, or hydration error.
+ */
+void copy_windows_local_file(const std::filesystem::path &source,
+                             const std::filesystem::path &destination, std::error_code &error);
+
 /** @brief Renames a Dropbox path without replacing an existing target or copying across volumes. */
 std::error_code rename_windows_dropbox_path(const std::filesystem::path &source,
                                             const std::filesystem::path &destination);

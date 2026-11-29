@@ -4614,6 +4614,32 @@ client metadata and conflicted copies, and content-based undo. The signed
 archive test also checks that native Dropbox and the compatibility provider
 can coexist. Run `./build-tests/ai_file_sorter_tests "[dropbox],[onedrive]"`.
 
+
+Windows cross-drive cases use `AIFS_TEST_CROSS_VOLUME_DIR` to select a writable
+directory on a different volume from the system temporary directory. They create
+and remove isolated temporary folders on both volumes. With the variable unset,
+these cases are skipped.
+
+- `Dropbox Windows moves files and folders across drives and supports persisted undo`
+  checks Unicode paths, nested, hidden and empty entries, preserved write times,
+  destination metadata and content fingerprints, and undo through `UndoManager`.
+- `Dropbox Windows cross-drive folders preserve blocked descendants` checks that
+  online-only entries, client metadata, conflicted copies and sharing locks
+  preserve the source tree and leave no published destination or staging files.
+- `Dropbox Windows cross-drive folders retry temporary source removal locks`
+  checks temporary source locks and preserves files added during the cleanup retry.
+- `Dropbox Windows cross-drive folders retry temporary publication locks`
+  checks publication locks and preserves source contents changed during the publication retry.
+- `LocalFileTransfer preserves source when publication fails`
+  checks source preservation and staging cleanup after a permanent publication error.
+- `Dropbox Windows file copier preserves unavailable sources` checks that files
+  dehydrated or locked after the initial preflight cannot be copied.
+- `LocalFileTransfer validates every copied entry before publishing` checks nested
+  policy rejection and staging cleanup.
+- `LocalFileTransfer cleans staging when its file copier fails` checks partial
+  file-copy cleanup while preserving the source.
+
+Run these cases with the `[dropbox],[onedrive],[local-fs]` Catch2 filter.
 ### `tests/unit/test_storage_plugin_conformance.cpp`
 
 #### Test case: Storage plugin conformance harness validates the mock connector protocol

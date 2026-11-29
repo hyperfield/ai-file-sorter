@@ -45,23 +45,33 @@ void rename_exclusively(const fs::path& source, const fs::path& destination, std
     ec.clear();
 }
 
-void copy_entry(const fs::path& source, const fs::path& destination, std::error_code& ec);
+void copy_entry(const fs::path& source, const fs::path& destination, std::error_code& ec,
+                const LocalFileTransfer::ValidationOperation& validate,
+                const LocalFileTransfer::TransferOperation& copy_file);
 
-void copy_directory_contents(const fs::path& source, const fs::path& destination, std::error_code& ec)
+void copy_directory_contents(const fs::path& source, const fs::path& destination, std::error_code& ec,
+                             const LocalFileTransfer::ValidationOperation& validate,
+                             const LocalFileTransfer::TransferOperation& copy_file)
 {
     fs::create_directory(destination, ec);
     if (ec) return;
     fs::directory_iterator it(source, ec);
     const fs::directory_iterator end;
     while (!ec && it != end) {
-        copy_entry(it->path(), destination / it->path().filename(), ec);
+        copy_entry(it->path(), destination / it->path().filename(), ec, validate, copy_file);
         if (ec) return;
         it.increment(ec);
     }
 }
 
-void copy_entry(const fs::path& source, const fs::path& destination, std::error_code& ec)
+void copy_entry(const fs::path& source, const fs::path& destination, std::error_code& ec,
+                const LocalFileTransfer::ValidationOperation& validate,
+                const LocalFileTransfer::TransferOperation& copy_file)
 {
+    if (validate) {
+        validate(source, ec);
+        if (ec) return;
+    }
     const auto status = fs::symlink_status(source, ec);
     if (ec) return;
     if (fs::is_symlink(status)) {
@@ -69,9 +79,9 @@ void copy_entry(const fs::path& source, const fs::path& destination, std::error_
         return;
     }
     if (fs::is_directory(status)) {
-        copy_directory_contents(source, destination, ec);
+        copy_directory_contents(source, destination, ec, validate, copy_file);
     } else if (fs::is_regular_file(status)) {
-        fs::copy_file(source, destination, fs::copy_options::none, ec);
+        copy_file(source, destination, ec);
     } else {
         ec = std::make_error_code(std::errc::operation_not_supported);
     }
@@ -94,8 +104,19 @@ LocalFileTransfer::LocalFileTransfer(Operations operations)
     : operations_(std::move(operations))
 {
     if (!operations_.rename) operations_.rename = rename_exclusively;
-    if (!operations_.copy) operations_.copy = copy_entry;
+    if (!operations_.copy_file) {
+        operations_.copy_file = [](const Path& source, const Path& destination, std::error_code& ec) {
+            fs::copy_file(source, destination, fs::copy_options::none, ec);
+        };
+    }
+    if (!operations_.copy) {
+        operations_.copy = [validate = operations_.validate_copy, copy_file = operations_.copy_file](
+                               const Path& source, const Path& destination, std::error_code& ec) {
+            copy_entry(source, destination, ec, validate, copy_file);
+        };
+    }
     if (!operations_.remove) operations_.remove = remove_entry;
+    if (!operations_.publish) operations_.publish = rename_exclusively;
 }
 
 StorageMutationResult LocalFileTransfer::move(const Path& source, const Path& destination) const
@@ -125,7 +146,7 @@ StorageMutationResult LocalFileTransfer::copy_and_remove(const Path& source, con
     operations_.copy(source, staged_entry, ec);
     if (ec) return StorageMutationResult{.message = "Failed to copy source: " + ec.message()};
 
-    rename_exclusively(staged_entry, destination, ec);
+    operations_.publish(staged_entry, destination, ec);
     if (ec) return StorageMutationResult{.message = "Failed to publish copied entry: " + ec.message()};
 
     operations_.remove(source, ec);

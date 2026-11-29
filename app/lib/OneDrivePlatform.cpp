@@ -557,6 +557,25 @@ const PlatformProbe &default_platform_probe(SyncProvider provider) {
 }
 
 #ifdef _WIN32
+void copy_windows_local_file(const std::filesystem::path &source,
+                             const std::filesystem::path &destination, std::error_code &error) {
+  // Keep residency stable while the filesystem copier reads from a second handle.
+  const WinHandle handle(CreateFileW(
+      source.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING,
+      FILE_FLAG_OPEN_REPARSE_POINT | FILE_FLAG_OPEN_NO_RECALL, nullptr));
+  FILE_ATTRIBUTE_TAG_INFO tag{};
+  if (!handle.valid() ||
+      !GetFileInformationByHandleEx(handle.value, FileAttributeTagInfo, &tag, sizeof(tag))) {
+    error = std::error_code(static_cast<int>(GetLastError()), std::system_category());
+    return;
+  }
+  if (!can_read_local_content(tag.FileAttributes, tag.ReparseTag)) {
+    error = std::error_code(ERROR_FILE_OFFLINE, std::system_category());
+    return;
+  }
+  std::filesystem::copy_file(source, destination, std::filesystem::copy_options::none, error);
+}
+
 std::error_code rename_windows_dropbox_path(const std::filesystem::path &source,
                                             const std::filesystem::path &destination) {
   if (MoveFileExW(source.c_str(), destination.c_str(), 0)) {

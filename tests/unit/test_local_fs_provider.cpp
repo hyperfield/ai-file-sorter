@@ -48,7 +48,7 @@ LocalFileTransfer::Operations cross_device_operations()
 void check_no_staging_directories(const fs::path& parent)
 {
     for (const auto& entry : fs::directory_iterator(parent)) {
-        CHECK_FALSE(entry.path().filename().string().starts_with(".aifs-move-"));
+        CHECK_FALSE(Utils::path_to_utf8(entry.path().filename()).starts_with(".aifs-move-"));
     }
 }
 } // namespace
@@ -284,3 +284,56 @@ TEST_CASE("LocalFsProvider rejects unsupported entries without deleting source d
     check_no_staging_directories(destination.parent_path());
 }
 #endif
+
+TEST_CASE("LocalFileTransfer validates every copied entry before publishing", "[local-fs]")
+{
+    TempDir temp;
+    const auto source = temp.path() / "source";
+    const auto destination = temp.path() / "destination";
+    write_file(source / "nested" / "blocked.txt", "keep source");
+    auto operations = cross_device_operations();
+    operations.validate_copy = [](const fs::path& entry, std::error_code& error) {
+        if (entry.filename() == "blocked.txt") {
+            error = std::make_error_code(std::errc::operation_not_permitted);
+        }
+    };
+    const auto result = LocalFileTransfer{operations}.move(source, destination);
+    CHECK_FALSE(result.success);
+    CHECK(read_file(source / "nested" / "blocked.txt") == "keep source");
+    CHECK_FALSE(fs::exists(destination));
+    check_no_staging_directories(temp.path());
+}
+
+TEST_CASE("LocalFileTransfer cleans staging when its file copier fails", "[local-fs]")
+{
+    TempDir temp;
+    const auto source = temp.path() / "source";
+    const auto destination = temp.path() / "destination";
+    write_file(source / "nested" / "report.txt", "keep source");
+    auto operations = cross_device_operations();
+    operations.copy_file = [](const fs::path&, const fs::path& staged, std::error_code& error) {
+        write_file(staged, "incomplete copy");
+        error = std::make_error_code(std::errc::no_space_on_device);
+    };
+    const auto result = LocalFileTransfer{operations}.move(source, destination);
+    CHECK_FALSE(result.success);
+    CHECK(read_file(source / "nested" / "report.txt") == "keep source");
+    CHECK_FALSE(fs::exists(destination));
+    check_no_staging_directories(temp.path());
+}
+TEST_CASE("LocalFileTransfer preserves source when publication fails", "[local-fs]")
+{
+    TempDir temp;
+    const auto source = temp.path() / "source";
+    const auto destination = temp.path() / "destination";
+    write_file(source, "keep source");
+    auto operations = cross_device_operations();
+    operations.publish = [](const fs::path&, const fs::path&, std::error_code& error) {
+        error = std::make_error_code(std::errc::permission_denied);
+    };
+    const auto result = LocalFileTransfer{operations}.move(source, destination);
+    CHECK_FALSE(result.success);
+    CHECK(read_file(source) == "keep source");
+    CHECK_FALSE(fs::exists(destination));
+    check_no_staging_directories(temp.path());
+}
