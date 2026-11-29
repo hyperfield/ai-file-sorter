@@ -58,6 +58,23 @@ void write_file(const std::filesystem::path& path) {
     out << "data";
 }
 
+class FixedDetectionStorageProvider final : public LocalFsProvider {
+public:
+    explicit FixedDetectionStorageProvider(StorageProviderDetection detection)
+        : detection_(std::move(detection)) {}
+
+    std::string id() const override {
+        return detection_.provider_id + (detection_.needs_additional_support ? "_detector" : "");
+    }
+
+    StorageProviderDetection detect(const std::string&) const override {
+        return detection_;
+    }
+
+private:
+    StorageProviderDetection detection_;
+};
+
 StoragePluginPackagePublicKey storage_package_test_key() {
     return StoragePluginPackagePublicKey{kStoragePackageTestKeyId, kStoragePackageTestPublicKey};
 }
@@ -730,6 +747,81 @@ TEST_CASE("StorageProviderRegistry resolves the local filesystem provider by def
     const auto resolved = registry.resolve_for(std::string());
     REQUIRE(resolved);
     CHECK(resolved->id() == "local_fs");
+}
+
+TEST_CASE("StorageProviderRegistry prefers available providers when confidence ties", "[storage-registry]") {
+    constexpr int kSharedConfidence = 85;
+    auto detector = std::make_shared<FixedDetectionStorageProvider>(StorageProviderDetection{
+        .provider_id = "onedrive",
+        .matched = true,
+        .needs_additional_support = true,
+        .confidence = kSharedConfidence,
+        .detection_source = "installation_detector"
+    });
+    auto installed = std::make_shared<FixedDetectionStorageProvider>(StorageProviderDetection{
+        .provider_id = "onedrive",
+        .matched = true,
+        .needs_additional_support = false,
+        .confidence = kSharedConfidence,
+        .detection_source = "installed_provider"
+    });
+    StorageProviderRegistry registry;
+    registry.register_builtin(std::make_shared<LocalFsProvider>());
+    SECTION("detector is registered first") {
+        registry.register_builtin(detector);
+        registry.register_builtin(installed);
+    }
+    SECTION("installed provider is registered first") {
+        registry.register_builtin(installed);
+        registry.register_builtin(detector);
+    }
+    const auto detection = registry.detect("fixture");
+    REQUIRE(detection.matched);
+    CHECK_FALSE(detection.needs_additional_support);
+    CHECK(detection.provider_id == "onedrive");
+    CHECK(detection.confidence == kSharedConfidence);
+    CHECK(detection.detection_source == "installed_provider");
+    CHECK(registry.resolve_for("fixture") == installed);
+}
+
+TEST_CASE("StorageProviderRegistry preserves confidence priority over availability", "[storage-registry]") {
+    constexpr int kLowerConfidence = 85;
+    constexpr int kHigherConfidence = 95;
+    StorageProviderDetection detector_detection{
+        .provider_id = "cloud",
+        .matched = true,
+        .needs_additional_support = true,
+        .confidence = kLowerConfidence,
+        .detection_source = "installation_detector"
+    };
+    StorageProviderDetection installed_detection{
+        .provider_id = "cloud",
+        .matched = true,
+        .needs_additional_support = false,
+        .confidence = kLowerConfidence,
+        .detection_source = "installed_provider"
+    };
+    bool expect_available = false;
+    SECTION("detector has higher confidence") {
+        detector_detection.confidence = kHigherConfidence;
+    }
+    SECTION("installed provider has higher confidence") {
+        installed_detection.confidence = kHigherConfidence;
+        expect_available = true;
+    }
+    SECTION("higher-confidence installed provider does not match") {
+        installed_detection.confidence = kHigherConfidence;
+        installed_detection.matched = false;
+    }
+    StorageProviderRegistry registry;
+    registry.register_builtin(std::make_shared<FixedDetectionStorageProvider>(installed_detection));
+    registry.register_builtin(std::make_shared<FixedDetectionStorageProvider>(detector_detection));
+    const auto expected = expect_available ? installed_detection : detector_detection;
+    const auto detection = registry.detect("fixture");
+    REQUIRE(detection.matched);
+    CHECK(detection.needs_additional_support == expected.needs_additional_support);
+    CHECK(detection.confidence == expected.confidence);
+    CHECK(detection.detection_source == expected.detection_source);
 }
 
 TEST_CASE("StorageProviderRegistry detects cloud folders while resolving local fallback") {
@@ -1977,7 +2069,7 @@ TEST_CASE("StorageProviderRegistry resolves installed external process provider"
     CHECK(std::filesystem::exists(original_path));
 }
 
-TEST_CASE("StorageProviderRegistry resolves installed OneDrive external connector") {
+TEST_CASE("StorageProviderRegistry resolves installed OneDrive external connector", "[onedrive][storage-registry]") {
     EnvVarGuard platform_guard("QT_QPA_PLATFORM", std::string("offscreen"));
     QtAppContext qt;
     TempDir config_dir;

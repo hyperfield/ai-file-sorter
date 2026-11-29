@@ -36,7 +36,11 @@ StorageProviderDetection StorageProviderRegistry::detect(const std::string& root
             continue;
         }
 
-        if (!best_detection.matched || detection.confidence > best_detection.confidence) {
+        const bool available_at_equal_confidence =
+            detection.confidence == best_detection.confidence &&
+            best_detection.needs_additional_support && !detection.needs_additional_support;
+        if (!best_detection.matched || detection.confidence > best_detection.confidence ||
+            available_at_equal_confidence) {
             best_detection = detection;
         }
     }

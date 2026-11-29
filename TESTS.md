@@ -4578,11 +4578,21 @@ Procedure: Save a move with a content revision and try undo after metadata chang
 Expected outcome: Undo restores the unchanged contents after metadata changes and skips the edit and both unverifiable cases.
 Run: `./build-tests/ai_file_sorter_tests "External storage undo verifies contents after hydration changes metadata"`
 
+#### Provider selection regression tests
+
+- `StorageProviderRegistry prefers available providers when confidence ties`
+  checks both registration orders and agreement between detection and runtime
+  resolution for an installed provider with the same confidence as its detector.
+- `StorageProviderRegistry preserves confidence priority over availability`
+  checks that higher-confidence matches win and unmatched providers are ignored.
+
+Run the selection checks and legacy OneDrive connector case with the `[storage-registry]` Catch2 filter.
+
 #### Test case: StorageProviderRegistry resolves installed OneDrive external connector
 Purpose: Preserve compatibility with earlier signed OneDrive packages that used an external connector.
 Setup: Install a signed test package for `onedrive_storage_support` that points at the generic external-process stub.
 Procedure: Detect a OneDrive-root path, resolve the runtime provider, and request a preflight and move for a locked file.
-Expected outcome: The installed external connector wins over the local fallback and reports the retryable lock for both requests.
+Expected outcome: At equal confidence the installed external connector wins over the installation detector, agrees with runtime resolution, and reports the retryable lock for both requests.
 Run: `./build-tests/ai_file_sorter_tests "StorageProviderRegistry resolves installed OneDrive external connector"`
 
 #### Test case: StoragePluginManager activates a signed declarative OneDrive package
