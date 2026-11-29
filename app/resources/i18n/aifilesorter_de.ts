@@ -4750,6 +4750,10 @@ Bitte aktualisieren Sie, um fortzufahren. Wenn Sie Beenden wählen, wird die Anw
             <source>Restart later</source>
             <translation>Später neu starten</translation>
         </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Backendänderungen sind bereit. Starten Sie AI File Sorter neu, um sie anzuwenden.</translation>
+        </message>
     </context>
     <context>
         <name>ApplicationRestart</name>
@@ -4760,6 +4764,97 @@ Bitte aktualisieren Sie, um fortzufahren. Wenn Sie Beenden wählen, wird die Anw
         <message>
             <source>AI File Sorter could not restart. Close and reopen it manually.</source>
             <translation>AI File Sorter konnte nicht neu gestartet werden. Schließen und öffnen Sie die App manuell.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Lokale Backends verwalten...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Änderungen werden nach dem Neustart wirksam. Modelldateien bleiben erhalten. Bei installierten GPU-Backends ist ein CPU-Backend als Rückfalloption erforderlich.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Dieser Computer</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Installieren...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Alle entfernen</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Hardware erneut prüfen</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Ausstehende Änderungen verwerfen</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Installiert</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Nicht installiert</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Installation ausstehend</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Entfernung ausstehend</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Unterstützt</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Auf diesem Computer nicht unterstützt</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Neu installieren...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Alle Backends entfernen?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>%1 entfernen?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>Die Hardwareunterstützung hat sich geändert. Überprüfen Sie die lokalen Backends für diesen Computer.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Nicht jetzt</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Backend</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Status</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Entfernen</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Backendänderungen konnten nicht angewendet werden. Überprüfen Sie ausstehende Änderungen in der Backendverwaltung.</translation>
         </message>
     </context>
 </TS>

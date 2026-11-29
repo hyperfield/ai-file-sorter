@@ -22,6 +22,8 @@
 #include "GgmlRuntimePaths.hpp"
 #include "WindowsGgmlRuntime.hpp"
 #include "BackendInstallPaths.hpp"
+#include "BackendMaintenance.hpp"
+#include "ApplicationRestart.hpp"
 #include "UpdaterLaunchOptions.hpp"
 #include "WindowsCudaProbe.hpp"
 #ifndef DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2
@@ -989,6 +991,7 @@ int launch_main_process(const QString& mainExecutable, const QStringList& forwar
 }  // namespace
 
 int main(int argc, char* argv[]) {
+    if (!ApplicationRestart::wait_for_previous_instance()) return EXIT_FAILURE;
     enable_per_monitor_dpi_awareness();
     QApplication app(argc, argv);
     app.setQuitOnLastWindowClosed(false);
@@ -1012,6 +1015,8 @@ int main(int argc, char* argv[]) {
     }
 
 #ifdef AI_FILE_SORTER_LIGHT
+    BackendMaintenance maintenance(std::filesystem::path(exeDir.toStdWString()));
+    if (const auto error = maintenance.apply_pending(); !error.isEmpty()) qWarning().noquote() << error;
     const auto cpu_runtime = GgmlRuntimePaths::resolve_windows_cpu_runtime_dir(windows_executable_path(exeDir));
     const auto manifest = std::filesystem::path(exeDir.toStdWString()) / L"BackendPacks.json";
     if (!cpu_runtime || !WindowsGgmlRuntime::matches_manifest(*cpu_runtime, manifest)) {

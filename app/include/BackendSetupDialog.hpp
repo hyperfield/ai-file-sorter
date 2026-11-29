@@ -29,6 +29,9 @@ public:
         QString download_base_url;
         std::optional<BackendHardwareSupport> hardware;
         std::filesystem::path runtime_directory;
+        QString preferred_backend;
+        bool force_reinstall{false};
+        bool defer_installation{false};
     };
     /**
      * @brief Creates guided backend setup using the application's download controls.
@@ -71,6 +74,8 @@ private:
     void install_archive(const std::filesystem::path& archive);
     /** @brief Handles transaction completion and restores the application runtime lock. */
     void installer_finished(int exit_code);
+    /** @brief Finishes installation after deferred verification/queueing has completed. */
+    void finish_installation();
     /** @brief Restores the process runtime lock and returns any error message. */
     QString restore_runtime_lock();
     /** @brief Displays an error and enables retry. */
@@ -105,4 +110,6 @@ private:
     bool restart_requested_{false};
     bool runtime_lock_released_{false};
     QString installer_output_;
+    std::filesystem::path staging_directory_;
+    bool queued_{false};
 };

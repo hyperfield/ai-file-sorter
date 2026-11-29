@@ -2,6 +2,7 @@
 #if defined(__linux__) && defined(AI_FILE_SORTER_LIGHT)
 #include "BackendInstallPaths.hpp"
 #include "BackendPackCatalog.hpp"
+#include "BackendHardwarePolicy.hpp"
 #include "Logger.hpp"
 #include <dlfcn.h>
 #include <fcntl.h>
@@ -38,6 +39,21 @@ bool load_runtime(const std::filesystem::path& directory, const std::filesystem:
     if (auto logger = Logger::get_logger("core_logger")) logger->info("Loaded Linux local runtime from '{}'", directory.string());
     return true;
 }
+
+bool load_supported_gpu(const std::filesystem::path& application, const std::filesystem::path& root,
+                        const std::string& requested)
+{
+    if (requested == "cpu" || (!std::filesystem::exists(root / "wcuda") && !std::filesystem::exists(root / "wvulkan"))) return false;
+    const BackendPackCatalog catalog(application);
+    const auto supported = BackendHardwarePolicy::supported(catalog, detect_backend_hardware());
+    for (const auto& backend : supported) {
+        if (backend == "cpu") continue;
+        if (!requested.empty() && backend.toStdString() != requested) continue;
+        const auto runtime = backend == "cuda" ? "wcuda" : "wvulkan";
+        if (load_runtime(root / runtime, application / "BackendPacks.json")) return true;
+    }
+    return false;
+}
 }
 
 void LinuxGgmlRuntime::initialize(const std::filesystem::path& directory)
@@ -48,10 +64,7 @@ void LinuxGgmlRuntime::initialize(const std::filesystem::path& directory)
     const auto manifest = directory / "BackendPacks.json";
     const char* requested = std::getenv("AI_FILE_SORTER_GPU_BACKEND");
     const std::string backend = requested ? requested : "";
-    if (backend != "cpu") {
-        if ((backend.empty() || backend == "cuda") && load_runtime(root / "wcuda", manifest)) return;
-        if ((backend.empty() || backend == "vulkan") && load_runtime(root / "wvulkan", manifest)) return;
-    }
+    if (load_supported_gpu(directory, root, backend)) return;
     if (load_runtime(root / "wocuda", manifest)) {
         setenv("AI_FILE_SORTER_GPU_BACKEND", "cpu", 1);
         setenv("GGML_DISABLE_CUDA", "1", 1);

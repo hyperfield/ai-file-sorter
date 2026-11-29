@@ -2,6 +2,8 @@
 #include "TextEncoding.hpp"
 #include "MainApp.hpp"
 #include "ApplicationRestart.hpp"
+#include "BackendHardwareMonitor.hpp"
+#include "BackendManagementDialog.hpp"
 #include "LocalBackendRuntime.hpp"
 #include "AnalysisCoordinator.hpp"
 #include "AppTheme.hpp"
@@ -705,6 +707,14 @@ MainApp::~MainApp()
 void MainApp::run()
 {
     show();
+#if defined(AI_FILE_SORTER_LIGHT) && !defined(AI_FILE_SORTER_TEST_BUILD)
+    if (!test_mode_) {
+        if (!qEnvironmentVariableIsEmpty("AI_FILE_SORTER_BACKEND_MAINTENANCE_ERROR"))
+            QTimer::singleShot(0, this, [this] { offer_backend_management({}); });
+        backend_hardware_monitor_ = std::make_unique<BackendHardwareMonitor>(Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString()));
+        backend_hardware_monitor_->start([this](auto support) { offer_backend_management(support); });
+    }
+#endif
     QTimer::singleShot(0, this, [this]() {
         schedule_backend_status_probe();
     });
@@ -1215,6 +1225,7 @@ void MainApp::retranslate_ui()
         .status_is_ready = status_is_ready_
     };
     ui_translator_->retranslate_all(state);
+    if (manage_backends_action) manage_backends_action->setText(QCoreApplication::translate("BackendManagementDialog", "Manage local backends..."));
     if (menu_mnemonic_controller_) {
         menu_mnemonic_controller_->refresh_titles();
     }
@@ -1391,6 +1402,7 @@ void MainApp::apply_accessibility_metadata()
 
 void MainApp::update_settings_action_states()
 {
+    if (manage_backends_action) manage_backends_action->setEnabled(!analysis_in_progress_);
     if (sorting_rules_action) {
         sorting_rules_action->setEnabled(!analysis_in_progress_);
     }
@@ -3971,6 +3983,45 @@ void MainApp::maybe_show_suitability_benchmark()
     QTimer::singleShot(0, this, [this]() {
         show_suitability_benchmark_dialog(false);
     });
+}
+
+void MainApp::show_backend_management_dialog()
+{
+#ifdef AI_FILE_SORTER_LIGHT
+    if (analysis_in_progress_) return;
+    try {
+        BackendSetupDialog::Options options;
+        options.application_directory = Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString());
+        options.cache_directory = Utils::utf8_to_path(settings.get_config_dir()) / "backend-downloads";
+        BackendManagementDialog dialog(std::move(options), this);
+        dialog.exec();
+        if (dialog.restart_requested()) ApplicationRestart::request(this, settings.save());
+    } catch (const std::exception& error) { show_error_dialog(error.what()); }
+#endif
+}
+
+void MainApp::offer_backend_management(BackendHardwareSupport hardware)
+{
+#ifdef AI_FILE_SORTER_LIGHT
+    if (analysis_in_progress_ || QApplication::activeModalWidget()) {
+        constexpr int kOfferRetryMilliseconds = 1000;
+        QTimer::singleShot(kOfferRetryMilliseconds, this, [this, hardware] { offer_backend_management(hardware); });
+        return;
+    }
+    QMessageBox offer(QMessageBox::Information,
+        QCoreApplication::translate("BackendManagementDialog", "Manage local backends..."),
+        qEnvironmentVariableIsEmpty("AI_FILE_SORTER_BACKEND_MAINTENANCE_ERROR")
+            ? QCoreApplication::translate("BackendManagementDialog", "Hardware support has changed. Review the local backends for this computer.")
+            : QCoreApplication::translate("BackendManagementDialog", "Backend changes could not be applied. Review pending changes in backend management."),
+        QMessageBox::NoButton, this);
+    offer.setDetailedText(qEnvironmentVariable("AI_FILE_SORTER_BACKEND_MAINTENANCE_ERROR"));
+    auto* manage = offer.addButton(QCoreApplication::translate("BackendManagementDialog", "Manage local backends..."), QMessageBox::AcceptRole);
+    offer.addButton(QCoreApplication::translate("BackendManagementDialog", "Not now"), QMessageBox::RejectRole);
+    offer.exec();
+    if (offer.clickedButton() == manage) show_backend_management_dialog();
+#else
+    (void)hardware;
+#endif
 }
 
 bool MainApp::ensure_local_backend_ready(bool local_required)

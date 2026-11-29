@@ -4751,6 +4751,10 @@ Devam etmek için lütfen güncelleyin. Çıkmayı seçerseniz uygulama kapanaca
             <source>Restart later</source>
             <translation>Daha sonra yeniden başlat</translation>
         </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Arka uç değişiklikleri hazır. Uygulamak için AI File Sorter'ı yeniden başlatın.</translation>
+        </message>
     </context>
     <context>
         <name>ApplicationRestart</name>
@@ -4761,6 +4765,97 @@ Devam etmek için lütfen güncelleyin. Çıkmayı seçerseniz uygulama kapanaca
         <message>
             <source>AI File Sorter could not restart. Close and reopen it manually.</source>
             <translation>AI File Sorter yeniden başlatılamadı. Uygulamayı elle kapatıp yeniden açın.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Yerel arka uçları yönet...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Değişiklikler yeniden başlatmadan sonra uygulanır. Model dosyaları korunur. GPU arka uçları yedek CPU arka ucu gerektirir.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Bu bilgisayar</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Yükle...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Tümünü kaldır</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Donanımı yeniden denetle</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Bekleyen değişiklikleri iptal et</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Yüklü</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Yüklü değil</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Yükleme bekliyor</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Kaldırma bekliyor</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Destekleniyor</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Bu bilgisayarda desteklenmiyor</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Yeniden yükle...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Tüm arka uçlar kaldırılsın mı?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>%1 kaldırılsın mı?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>Donanım desteği değişti. Bu bilgisayarın yerel arka uçlarını gözden geçirin.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Şimdi değil</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Arka uç</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Durum</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Kaldır</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Arka uç değişiklikleri uygulanamadı. Arka uç yönetiminde bekleyen değişiklikleri gözden geçirin.</translation>
         </message>
     </context>
 </TS>

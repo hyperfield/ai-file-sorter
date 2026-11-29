@@ -936,6 +936,13 @@ Option A - CMake + vcpkg (recommended)
    After setup, choose "Restart AI File Sorter" or "Restart later". Restart saves
    the selected model, closes the app and relaunches it with fresh backend
    detection. Deferral keeps API use available until the next restart.
+   Settings -> Manage local backends lists installed and supported backends,
+   including packages left over from another computer. Recheck hardware to refresh
+   recommendations, install or reinstall a compatible pack, or remove individual
+   backends or all backends. Changes are queued until restart and can be cancelled.
+   CPU fallback cannot be removed while a GPU backend remains. Model files and
+   settings are retained. A useful change in supported hardware triggers one
+   startup offer; unchanged hardware does not repeatedly prompt.
    Installer builds keep optional backends in writable, build-specific per-user
    storage; portable builds keep them beside the application.
 

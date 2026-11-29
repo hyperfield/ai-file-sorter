@@ -4749,6 +4749,10 @@ Vinsamlegast uppfærðu til að halda áfram. Ef þú velur að hætta mun forri
             <source>Restart later</source>
             <translation>Endurræsa síðar</translation>
         </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Breytingar á bakendum eru tilbúnar. Endurræstu AI File Sorter til að virkja þær.</translation>
+        </message>
     </context>
     <context>
         <name>ApplicationRestart</name>
@@ -4759,6 +4763,97 @@ Vinsamlegast uppfærðu til að halda áfram. Ef þú velur að hætta mun forri
         <message>
             <source>AI File Sorter could not restart. Close and reopen it manually.</source>
             <translation>Ekki tókst að endurræsa AI File Sorter. Lokaðu forritinu og opnaðu það aftur handvirkt.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Stjórna staðbundnum bakendum...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Breytingar taka gildi eftir endurræsingu. Líkanaskrár eru varðveittar. CPU-varabúnaður er nauðsynlegur þegar GPU-bakendar eru uppsettir.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Þessi tölva</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Setja upp...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Fjarlægja alla</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Greina vélbúnað aftur</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Hætta við breytingar í bið</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Uppsett</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Ekki uppsett</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Uppsetning í bið</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Fjarlæging í bið</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Stutt</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Ekki stutt á þessari tölvu</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Setja upp aftur...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Fjarlægja alla bakenda?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>Fjarlægja %1?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>Vélbúnaðarstuðningur hefur breyst. Farðu yfir staðbundna bakenda fyrir þessa tölvu.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Ekki núna</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Bakendi</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Staða</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Fjarlægja</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Ekki tókst að virkja breytingar á bakendum. Farðu yfir breytingar í bið í bakendastjórnun.</translation>
         </message>
     </context>
 </TS>

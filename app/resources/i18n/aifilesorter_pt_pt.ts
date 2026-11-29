@@ -4751,6 +4751,10 @@ Por favor atualize para continuar. Se escolher sair, a aplicação será encerra
             <source>Restart later</source>
             <translation>Reiniciar mais tarde</translation>
         </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>As alterações dos motores estão prontas. Reinicie o AI File Sorter para as aplicar.</translation>
+        </message>
     </context>
     <context>
         <name>ApplicationRestart</name>
@@ -4761,6 +4765,97 @@ Por favor atualize para continuar. Se escolher sair, a aplicação será encerra
         <message>
             <source>AI File Sorter could not restart. Close and reopen it manually.</source>
             <translation>Não foi possível reiniciar o AI File Sorter. Feche e volte a abrir a aplicação manualmente.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Gerir motores locais...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>As alterações são aplicadas após reiniciar. Os ficheiros dos modelos são mantidos. Os motores GPU requerem um motor CPU de reserva.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Este computador</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Instalar...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Remover todos</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Detetar novamente o hardware</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Cancelar alterações pendentes</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Instalado</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Não instalado</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Instalação pendente</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Remoção pendente</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Suportado</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Não suportado neste computador</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Reinstalar...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Remover todos os motores?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>Remover %1?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>O suporte de hardware mudou. Reveja os motores locais deste computador.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Agora não</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Back-end</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Estado</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Remover</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Não foi possível aplicar as alterações dos motores. Reveja as alterações pendentes na gestão dos motores.</translation>
         </message>
     </context>
 </TS>

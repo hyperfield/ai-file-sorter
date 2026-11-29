@@ -4749,6 +4749,10 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Restart later</source>
             <translation>稍后重新启动</translation>
         </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>后端更改已就绪。请重启 AI File Sorter 以应用更改。</translation>
+        </message>
     </context>
     <context>
         <name>ApplicationRestart</name>
@@ -4759,6 +4763,97 @@ Please update to continue. If you choose to quit, the application will close.</s
         <message>
             <source>AI File Sorter could not restart. Close and reopen it manually.</source>
             <translation>无法重新启动 AI File Sorter。请手动关闭并重新打开应用。</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>管理本地后端...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>更改将在重启后生效。模型文件将保留。安装 GPU 后端时必须保留 CPU 备用后端。</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>此计算机</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>安装...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>全部移除</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>重新检测硬件</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>取消待处理更改</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>已安装</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>未安装</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>等待安装</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>等待移除</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>支持</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>此计算机不支持</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>重新安装...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>移除所有后端？</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>移除 %1？</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>硬件支持已发生变化。请检查此计算机的本地后端。</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>暂不</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>后端</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>地位</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>消除</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>无法应用后端更改。请在后端管理中检查待处理更改。</translation>
         </message>
     </context>
 </TS>

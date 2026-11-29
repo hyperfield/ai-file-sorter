@@ -65,7 +65,7 @@ and packages install `libwebp7` for the fallback when Qt's WebP plugin is absent
   `python tests/integration/test_windows_light.py --directory app/build-windows-light/Release -v`
   to check real API analysis and graceful missing-backend failures.
   Rebuild `ai_file_sorter_tests` and run `[backend-setup],[application-restart]` for hardware filtering,
-  shared progress styling, GUI transfer/installation, confirmation cancellation
+  shared progress styling, GUI transfer/installation, confirmation cancellation,
   cancellation during a stalled HEAD request, restart choices and relaunch failures.
   The Windows and Linux Light integration suites also check that a replacement
   process waits for the previous instance to exit before startup. Website endpoint checks live
@@ -75,6 +75,11 @@ and packages install `libwebp7` for the fallback when Qt's WebP plugin is absent
   `tests/packaging/test_linux_backend_packs.py`, `test_arch_package.py`, and
   `test_run_wrapper.py`. Use `tests/integration/test_linux_light.py` with a built
   Light executable and matching CPU pack for real API and runtime loading checks.
+  Run `[backend-management]` for inventory actions, CPU fallback dependencies,
+  deferred verified installation, cancellation, lock exclusion, recovery after
+  interrupted publication, and once-per-hardware-change startup offers. Both
+  Light integration suites apply queued CPU installation and removal through real
+  app launches and verify that model files survive.
 
 - Prompt or taxonomy changes: run the prompt-builder and categorization-focused
   tests first.

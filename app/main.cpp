@@ -42,6 +42,7 @@
 #include "EmbeddedEnv.hpp"
 #include "GgmlRuntimePaths.hpp"
 #include "BackendInstallPaths.hpp"
+#include "BackendMaintenance.hpp"
 #include "LinuxGgmlRuntime.hpp"
 #include "LocalBackendRuntime.hpp"
 #include "HeadlessAnalysisCommand.hpp"
@@ -1051,6 +1052,18 @@ int run_headless_mode(const ParsedArguments& parsed_args) {
 int run_application(const ParsedArguments& parsed_args) {
     EmbeddedEnv env_loader(":/dev/hfstudio/AIFileSorter/.env");
     env_loader.load_env();
+#ifdef AI_FILE_SORTER_LIGHT
+    qunsetenv("AI_FILE_SORTER_BACKEND_MAINTENANCE_ERROR");
+    BackendMaintenance maintenance(Utils::utf8_to_path(Utils::get_executable_path()).parent_path());
+    if (maintenance.has_pending()) {
+        const auto error = maintenance.apply_pending();
+        if (auto logger = Logger::get_logger("core_logger")) {
+            if (error.isEmpty()) logger->info("Applied queued local backend changes before runtime initialization.");
+            else logger->warn("Could not apply queued backend changes: {}", error.toStdString());
+        }
+        if (!error.isEmpty()) qputenv("AI_FILE_SORTER_BACKEND_MAINTENANCE_ERROR", error.toUtf8());
+    }
+#endif
 #if defined(__APPLE__)
     ensure_ggml_backend_dir();
 #elif defined(__linux__) && defined(AI_FILE_SORTER_LIGHT)

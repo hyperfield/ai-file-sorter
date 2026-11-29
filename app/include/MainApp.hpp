@@ -67,6 +67,8 @@ class QEvent;
 class MainAppUiBuilder;
 class MainWindowStateBinder;
 class MenuMnemonicController;
+class BackendHardwareMonitor;
+struct BackendHardwareSupport;
 class WhitelistManagerDialog;
 class SuitabilityBenchmarkDialog;
 struct AnalysisWorkflowContext;
@@ -466,6 +468,12 @@ private:
      * @return True when the action can proceed.
      */
     bool ensure_local_backend_ready(bool local_required);
+    /** @brief Opens optional backend inventory, hardware detection and deferred maintenance. */
+    void show_backend_management_dialog();
+    /** @brief Offers management once when the startup monitor finds useful hardware changes.
+     * @param hardware Detected driver/device support.
+     */
+    void offer_backend_management(BackendHardwareSupport hardware);
     /**
      * @brief Shows the What's New popup once per app version when packaged notes exist.
      */
@@ -632,6 +640,7 @@ private:
     QAction* review_history_action{nullptr};
     QAction* toggle_explorer_action{nullptr};
     QAction* toggle_llm_action{nullptr};
+    QAction* manage_backends_action{nullptr};
     QAction* manage_folder_structure_plugins_action{nullptr};
     QAction* manage_storage_plugins_action{nullptr};
     QAction* windows_explorer_extension_install_action{nullptr};
@@ -706,6 +715,7 @@ private:
     std::string destination_depth_running_root_;
     QTimer* destination_depth_timer_{nullptr};
     std::jthread backend_status_probe_thread_;
+    std::unique_ptr<BackendHardwareMonitor> backend_hardware_monitor_;
     std::atomic<bool> stop_analysis{false};
     std::optional<AnalysisRuntimeLock::Lease> analysis_runtime_lease_;
     QTimer* analysis_runtime_lock_timer_{nullptr};

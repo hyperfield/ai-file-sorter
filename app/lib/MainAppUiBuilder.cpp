@@ -839,6 +839,11 @@ void MainAppUiBuilder::build_settings_menu(MainApp& app) {
     app.settings_menu->addSeparator();
     app.toggle_llm_action = app.settings_menu->addAction(llm_menu_icon(app), QString());
     QObject::connect(app.toggle_llm_action, &QAction::triggered, &app, &MainApp::show_llm_selection_dialog);
+#ifdef AI_FILE_SORTER_LIGHT
+    app.manage_backends_action = app.settings_menu->addAction(QString());
+    app.manage_backends_action->setObjectName(QStringLiteral("manageLocalBackendsAction"));
+    QObject::connect(app.manage_backends_action, &QAction::triggered, &app, &MainApp::show_backend_management_dialog);
+#endif
 
     app.manage_whitelists_action = app.settings_menu->addAction(whitelist_menu_icon(app), QString());
     QObject::connect(app.manage_whitelists_action, &QAction::triggered, &app, &MainApp::show_whitelist_manager);

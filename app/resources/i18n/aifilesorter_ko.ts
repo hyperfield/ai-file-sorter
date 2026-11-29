@@ -4751,6 +4751,10 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Restart later</source>
             <translation>나중에 다시 시작</translation>
         </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>백엔드 변경 사항이 준비되었습니다. 적용하려면 AI File Sorter를 다시 시작하세요.</translation>
+        </message>
     </context>
     <context>
         <name>ApplicationRestart</name>
@@ -4761,6 +4765,97 @@ Please update to continue. If you choose to quit, the application will close.</s
         <message>
             <source>AI File Sorter could not restart. Close and reopen it manually.</source>
             <translation>AI File Sorter를 다시 시작하지 못했습니다. 앱을 직접 닫았다가 다시 여세요.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>로컬 백엔드 관리...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>변경 사항은 재시작 후 적용됩니다. 모델 파일은 유지됩니다. GPU 백엔드가 설치되어 있으면 CPU 대체 백엔드가 필요합니다.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>이 컴퓨터</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>설치...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>모두 제거</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>하드웨어 다시 확인</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>보류 중인 변경 취소</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>설치됨</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>설치되지 않음</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>설치 대기 중</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>제거 대기 중</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>지원됨</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>이 컴퓨터에서 지원되지 않음</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>다시 설치...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>모든 백엔드를 제거할까요?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>%1을(를) 제거할까요?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>지원되는 하드웨어가 변경되었습니다. 이 컴퓨터의 로컬 백엔드를 검토하세요.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>나중에</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>백엔드</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>상태</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>제거</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>백엔드 변경 사항을 적용하지 못했습니다. 백엔드 관리에서 보류 중인 변경 사항을 검토하세요.</translation>
         </message>
     </context>
 </TS>

@@ -4751,6 +4751,10 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Restart later</source>
             <translation>बाद में फिर से शुरू करें</translation>
         </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>बैकएंड के बदलाव तैयार हैं। इन्हें लागू करने के लिए AI File Sorter रीस्टार्ट करें।</translation>
+        </message>
     </context>
     <context>
         <name>ApplicationRestart</name>
@@ -4761,6 +4765,97 @@ Please update to continue. If you choose to quit, the application will close.</s
         <message>
             <source>AI File Sorter could not restart. Close and reopen it manually.</source>
             <translation>AI File Sorter फिर से शुरू नहीं हो सका। ऐप को बंद करके दोबारा खोलें।</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>स्थानीय बैकएंड प्रबंधित करें...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>बदलाव रीस्टार्ट के बाद लागू होंगे। मॉडल फ़ाइलें सुरक्षित रहेंगी। GPU बैकएंड इंस्टॉल होने पर CPU फ़ॉलबैक आवश्यक है।</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>यह कंप्यूटर</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>इंस्टॉल करें...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>सभी हटाएँ</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>हार्डवेयर फिर जाँचें</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>लंबित बदलाव रद्द करें</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>इंस्टॉल है</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>इंस्टॉल नहीं है</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>इंस्टॉलेशन लंबित है</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>हटाना लंबित है</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>समर्थित</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>इस कंप्यूटर पर समर्थित नहीं</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>फिर इंस्टॉल करें...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>सभी बैकएंड हटाएँ?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>%1 हटाएँ?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>हार्डवेयर समर्थन बदल गया है। इस कंप्यूटर के स्थानीय बैकएंड की समीक्षा करें।</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>अभी नहीं</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>बैकएंड</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>स्थिति</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>हटाएं</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>बैकएंड के बदलाव लागू नहीं हो सके। बैकएंड प्रबंधन में लंबित बदलावों की समीक्षा करें।</translation>
         </message>
     </context>
 </TS>

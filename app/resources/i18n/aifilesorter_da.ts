@@ -4749,6 +4749,10 @@ Opdater venligst for at fortsætte. Hvis du vælger at afslutte, lukkes applikat
             <source>Restart later</source>
             <translation>Genstart senere</translation>
         </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Backendændringer er klar. Genstart AI File Sorter for at anvende dem.</translation>
+        </message>
     </context>
     <context>
         <name>ApplicationRestart</name>
@@ -4759,6 +4763,97 @@ Opdater venligst for at fortsætte. Hvis du vælger at afslutte, lukkes applikat
         <message>
             <source>AI File Sorter could not restart. Close and reopen it manually.</source>
             <translation>AI File Sorter kunne ikke genstartes. Luk og åbn appen manuelt.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Administrer lokale backends...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Ændringer træder i kraft efter genstart. Modelfiler bevares. CPU-reservebackend er påkrævet, når GPU-backends er installeret.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Denne computer</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Installer...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Fjern alle</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Kontroller hardware igen</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Annuller ventende ændringer</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Installeret</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Ikke installeret</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Installation afventer</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Fjernelse afventer</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Understøttet</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Understøttes ikke på denne computer</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Geninstaller...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Fjern alle backends?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>Fjern %1?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>Hardwareunderstøttelsen er ændret. Gennemgå de lokale backends til denne computer.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Ikke nu</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Backend</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Status</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Fjern</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Backendændringer kunne ikke anvendes. Gennemgå ventende ændringer i backendadministration.</translation>
         </message>
     </context>
 </TS>

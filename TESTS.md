@@ -4791,6 +4791,32 @@ Rebuild `ai_file_sorter_tests`, then run `ai_file_sorter_tests "[backend-setup]"
 Run website development checks separately with
 `docker exec docker-web-1 python manage.py test website.tests_backend_downloads --noinput`.
 
+### Optional backend management
+
+`tests/unit/test_backend_maintenance.cpp` checks verified restart-time replacement,
+CPU fallback dependencies, individual/all-backend removal, cancellation, rejection
+of unsafe destinations and release mismatches, active runtime locks, retry after
+staged-file corruption, and recovery after interrupted publication. Model files
+and settings are preserved. Hardware policy tests cover API-only installations,
+missing acceleration, obsolete GPU support, and one offer per capability change.
+
+`tests/unit/test_backend_setup_dialog.cpp` also checks installed/unsupported rows,
+disabled CPU removal while a GPU remains, queued removal and cancellation,
+reinstall setup, translated manager labels, and verified deferred offline setup.
+Explicit CPU setup records the supported hardware so the next startup does not
+immediately propose overriding that choice.
+Rebuild `ai_file_sorter_tests`, then run `[backend-management]` alongside
+`[backend-setup],[application-restart]`.
+
+The Windows and Linux Light integration suites stage a real CPU pack, queue it,
+launch the production executable to apply/load it, then queue removal and launch
+again to confirm API startup and retained model files. Windows also exercises
+removal through the launcher before backend selection.
+Linux additionally checks that a leftover GPU pack with matching file identities
+is skipped when its driver is unavailable, loading the CPU fallback instead.
+`tests/test_windows_backend_packs.ps1` also installs and reinstalls into a deep
+per-user staging path beyond classic Windows MAX_PATH using native file APIs.
+
 ### Windows executable manifests
 
 `windows_app_manifest` reads the embedded manifest resources of the freshly

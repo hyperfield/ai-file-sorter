@@ -5,6 +5,7 @@
 #include "DialogUtils.hpp"
 #include "DownloadProgressStyle.hpp"
 #include "BackendSetupDialog.hpp"
+#include "BackendManagementDialog.hpp"
 #include "LlmCatalog.hpp"
 #include "LLMSelectionVisualBackendModel.hpp"
 #include "ErrorMessages.hpp"
@@ -301,6 +302,19 @@ void LLMSelectionDialog::setup_ui()
             if (ensure_local_backend() && restart_requested_) finish_acceptance();
         });
     }
+    auto* manage = new QPushButton(QCoreApplication::translate("BackendManagementDialog", "Manage local backends..."), local_page);
+    manage->setObjectName(QStringLiteral("manageLocalBackendsButton"));
+    local_page->layout()->addWidget(manage);
+    connect(manage, &QPushButton::clicked, this, [this] {
+        try {
+            BackendSetupDialog::Options options;
+            options.application_directory = Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString());
+            options.cache_directory = Utils::utf8_to_path(settings.get_config_dir()) / "backend-downloads";
+            BackendManagementDialog dialog(std::move(options), this);
+            dialog.exec();
+            if (dialog.restart_requested()) { restart_requested_ = true; finish_acceptance(); }
+        } catch (const std::exception& error) { DialogUtils::show_error_dialog(this, error.what()); }
+    });
 #endif
     refresh_local_model_choices();
 

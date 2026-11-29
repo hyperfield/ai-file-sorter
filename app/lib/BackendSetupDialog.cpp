@@ -6,6 +6,9 @@
 #include "Utils.hpp"
 #include "WindowsGgmlRuntime.hpp"
 #include "BackendInstallPaths.hpp"
+#include "BackendMaintenance.hpp"
+#include "BackendHardwarePolicy.hpp"
+#include "LocalBackendRuntime.hpp"
 #include "LinuxGgmlRuntime.hpp"
 
 #include <QApplication>
@@ -66,6 +69,9 @@ BackendSetupDialog::BackendSetupDialog(Options options, QWidget* parent)
       catalog_(options_.application_directory, options_.download_base_url)
 {
     if (options_.runtime_directory.empty()) options_.runtime_directory = BackendInstallPaths::root(options_.application_directory);
+#ifdef AI_FILE_SORTER_LIGHT
+    options_.defer_installation |= LocalBackendRuntime::available();
+#endif
     setup_ui();
     if (options_.hardware) {
         apply_hardware(*options_.hardware);
@@ -173,10 +179,15 @@ void BackendSetupDialog::setup_ui()
 
 void BackendSetupDialog::apply_hardware(BackendHardwareSupport support)
 {
+    try {
+        BackendMaintenance(options_.application_directory, options_.runtime_directory)
+            .observe_hardware(BackendHardwarePolicy::supported(catalog_, support).join(','), false);
+    } catch (const std::exception& error) {
+        if (auto logger = Logger::get_logger("core_logger")) logger->warn("Could not record backend setup hardware: {}", error.what());
+    }
     supported_packs_.clear();
     for (const auto& pack : catalog_.packs()) {
-        const bool cuda_supported = support.cuda && support.cuda_driver_version >= pack.minimum_cuda_driver;
-        if (pack.id == "cpu" || (pack.id == "cuda" && cuda_supported) || (pack.id == "vulkan" && support.vulkan)) {
+        if (BackendHardwarePolicy::supports(pack, support)) {
             supported_packs_.push_back(pack);
         }
     }
@@ -190,6 +201,8 @@ void BackendSetupDialog::apply_hardware(BackendHardwareSupport support)
         if (backend_combo_->count()) {
             backend_combo_->setItemText(0, backend_combo_->itemText(0) + " (" + model_text("Recommended") + ")");
         }
+        const int preferred = backend_combo_->findData(options_.preferred_backend);
+        if (preferred >= 0) backend_combo_->setCurrentIndex(preferred);
     }
     set_busy(false);
     update_choice();
@@ -211,8 +224,12 @@ void BackendSetupDialog::update_choice()
     const auto cpu_directory = options_.runtime_directory / "lib/ggml/wocuda";
     const auto directory = options_.runtime_directory / "lib/ggml" / runtime;
     const auto manifest = options_.application_directory / "BackendPacks.json";
-    ready_ = runtime_matches(cpu_directory, manifest) && runtime_matches(directory, manifest);
-    status_->setText(ready_ ? tr("Backend installed. Restart AI File Sorter to use local models.") : model_text("Download required."));
+    const BackendMaintenance maintenance(options_.application_directory, options_.runtime_directory);
+    try { queued_ = maintenance.pending(pack.id) == BackendMaintenance::Pending::Install; }
+    catch (const std::exception& error) { show_failure(QString::fromUtf8(error.what())); return; }
+    ready_ = queued_ || (!options_.force_reinstall && runtime_matches(cpu_directory, manifest) && runtime_matches(directory, manifest));
+    status_->setText(queued_ ? tr("Backend changes are ready. Restart AI File Sorter to apply them.")
+        : (ready_ ? tr("Backend installed. Restart AI File Sorter to use local models.") : model_text("Download required.")));
     update_completion_controls();
 }
 
@@ -304,9 +321,16 @@ void BackendSetupDialog::install_from_zip()
 
 void BackendSetupDialog::install_archive(const std::filesystem::path& archive)
 {
+    auto destination = options_.runtime_directory;
+    if (options_.defer_installation) {
+        try {
+            staging_directory_ = BackendMaintenance(options_.application_directory, destination).create_staging_directory();
+            destination = staging_directory_;
+        } catch (const std::exception& error) { show_failure(QString::fromUtf8(error.what())); return; }
+    }
 #if defined(AI_FILE_SORTER_LIGHT) && defined(_WIN32)
     const auto own_directory = Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString());
-    if (options_.application_directory == own_directory) {
+    if (!options_.defer_installation && options_.application_directory == own_directory) {
         if (!WindowsGgmlRuntime::unlock_for_installation()) {
             show_failure(tr("Restart AI File Sorter before changing installed backends."));
             return;
@@ -315,7 +339,7 @@ void BackendSetupDialog::install_archive(const std::filesystem::path& archive)
     }
 #endif
 #if defined(AI_FILE_SORTER_LIGHT) && defined(__linux__)
-    if (options_.application_directory == Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString())) {
+    if (!options_.defer_installation && options_.application_directory == Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString())) {
         if (!LinuxGgmlRuntime::unlock_for_installation()) {
             show_failure(tr("Restart AI File Sorter before changing installed backends."));
             return;
@@ -334,7 +358,7 @@ void BackendSetupDialog::install_archive(const std::filesystem::path& archive)
     installer_->start(QStandardPaths::findExecutable(QStringLiteral("powershell.exe")),
         {"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", QString::fromStdString(Utils::path_to_utf8(script)),
          "-Backend", selected_pack().id, "-Source", QString::fromStdString(Utils::path_to_utf8(archive)),
-         "-InstallDirectory", QString::fromStdString(Utils::path_to_utf8(options_.runtime_directory)),
+         "-InstallDirectory", QString::fromStdString(Utils::path_to_utf8(destination)),
          "-ManifestPath", QString::fromStdString(Utils::path_to_utf8(options_.application_directory / "BackendPacks.json")),
          "-AllowRunningProcessId", QString::number(QCoreApplication::applicationPid())});
 #else
@@ -342,7 +366,7 @@ void BackendSetupDialog::install_archive(const std::filesystem::path& archive)
         {QString::fromStdString(Utils::path_to_utf8(options_.application_directory / "install_local_backends.py")),
          "--backend", selected_pack().id, "--source", QString::fromStdString(Utils::path_to_utf8(archive)),
          "--manifest", QString::fromStdString(Utils::path_to_utf8(options_.application_directory / "BackendPacks.json")),
-         "--install-directory", QString::fromStdString(Utils::path_to_utf8(options_.runtime_directory))});
+         "--install-directory", QString::fromStdString(Utils::path_to_utf8(destination))});
 #endif
 }
 
@@ -369,12 +393,35 @@ QString BackendSetupDialog::restore_runtime_lock()
 void BackendSetupDialog::installer_finished(int exit_code)
 {
     const auto lock_error = restore_runtime_lock();
-    installing_ = false;
     installer_output_ += QString::fromLocal8Bit(installer_->readAllStandardOutput());
     if (exit_code != 0 || !lock_error.isEmpty()) {
+        installing_ = false;
         show_failure(installer_output_.trimmed() + lock_error);
         return;
     }
+    if (options_.defer_installation) {
+        const auto backend = selected_pack().id;
+        worker_ = std::jthread([this, backend] {
+            try {
+                BackendMaintenance(options_.application_directory, options_.runtime_directory)
+                    .schedule_install(backend, staging_directory_);
+                post([](auto& dialog) { dialog.finish_installation(); });
+            } catch (const std::exception& error) {
+                post([message = QString::fromUtf8(error.what())](auto& dialog) {
+                    dialog.installing_ = false;
+                    dialog.show_failure(message);
+                });
+            }
+        });
+        return;
+    }
+    finish_installation();
+}
+
+void BackendSetupDialog::finish_installation()
+{
+    installing_ = false;
+    options_.force_reinstall = false;
     set_busy(false);
     progress_->setRange(0, kProgressMaximum);
     progress_->setValue(kProgressMaximum);

@@ -56,6 +56,13 @@ try {
         $pack = Join-Path $packs "aifilesorter-backends-windows-x64-$($backend.ToLowerInvariant()).zip"
         & (Join-Path $scripts 'Install-LocalBackends.ps1') -Backend $backend -Source $pack -InstallDirectory $install
     }
+    # Per-user release keys and maintenance staging exceed the classic MAX_PATH.
+    $longInstall = Join-Path $fixtureRoot ('long-profile-' + ('x' * 80) + '\backends\' + $buildId + '\.backend-maintenance\staging\' + [guid]::NewGuid().ToString('N'))
+    foreach ($attempt in @(1, 2)) {
+        & (Join-Path $scripts 'Install-LocalBackends.ps1') -Backend Cpu -Source $cpu -InstallDirectory $longInstall -ManifestPath (Join-Path $install 'BackendPacks.json')
+    }
+    $longRuntime = '\\?\' + [IO.Path]::Combine([IO.Path]::GetFullPath($longInstall), 'lib\ggml\wocuda\llama.dll')
+    if ([IO.File]::ReadAllText($longRuntime).Trim() -ne 'cpu') { throw 'Deep per-user staging failed.' }
     Assert-InstallRejected -Source $cpu -Backend Cuda
     Assert-InstallRejected -Source 'http://example.invalid/backend.zip'
     $lock = [IO.File]::Open((Join-Path $install 'backend-install.lock'), 'Open', 'ReadWrite', 'None')
@@ -86,5 +93,5 @@ try {
     if (-not $resolvedFixture.StartsWith([IO.Path]::GetTempPath(), [StringComparison]::OrdinalIgnoreCase)) {
         throw 'Cleanup target is outside the temporary directory.'
     }
-    Remove-Item -LiteralPath $resolvedFixture -Recurse -Force
+    [IO.Directory]::Delete(('\\?\' + $resolvedFixture), $true)
 }

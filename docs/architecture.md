@@ -113,6 +113,21 @@ UI-neutral headless flow used by integrations.
   owners persist the selected model before requesting restart; save or launch
   failures leave the current app open. Linux uses a Python ZIP verifier with
   file locking and rollback.
+  `BackendManagementDialog` exposes inventory, hardware rechecks and maintenance
+  from Settings and model selection, including unsupported installed backends.
+  `BackendMaintenance` queues verified replacements and removals without touching
+  loaded libraries. Before backend selection/loading, the next process applies
+  them under an exclusive runtime lock, retaining CPU fallback for GPU installs.
+  Atomic queue records and a recovery journal protect interrupted publication;
+  model storage and settings are outside the mutation targets. Windows launcher
+  restart handoff completes before maintenance and GPU probing.
+  `BackendHardwarePolicy` shares recommendations; `BackendHardwareMonitor` probes
+  asynchronously and records supported capabilities in backend storage to offer
+  useful changes once when hardware support changes. Fresh API-only installations
+  do not receive unsolicited setup offers. Failed startup maintenance offers the
+  management dialog so queued changes can be reviewed or cancelled.
+  Linux runtime selection also filters installed GPU packs by detected driver
+  support before choosing a GPU library directory or its CPU fallback.
   The website development endpoint supports Windows and Linux immutable packs,
   HEAD requests and resumable byte ranges under the manifest fingerprint.
 - New registry/settings/integration paths should use `HFStudio`. Compatibility

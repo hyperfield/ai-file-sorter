@@ -4749,6 +4749,10 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Restart later</source>
             <translation>Перезапустить позже</translation>
         </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Изменения движков готовы. Перезапустите AI File Sorter, чтобы применить их.</translation>
+        </message>
     </context>
     <context>
         <name>ApplicationRestart</name>
@@ -4759,6 +4763,97 @@ Please update to continue. If you choose to quit, the application will close.</s
         <message>
             <source>AI File Sorter could not restart. Close and reopen it manually.</source>
             <translation>Не удалось перезапустить AI File Sorter. Закройте и снова откройте приложение вручную.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Управление локальными движками...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Изменения вступят в силу после перезапуска. Файлы моделей сохранятся. Для движков GPU требуется резервный движок CPU.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Этот компьютер</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Установить...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Удалить все</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Проверить оборудование заново</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Отменить ожидающие изменения</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Установлен</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Не установлен</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Ожидает установки</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Ожидает удаления</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Поддерживается</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Не поддерживается на этом компьютере</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Переустановить...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Удалить все движки?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>Удалить %1?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>Поддержка оборудования изменилась. Проверьте локальные движки для этого компьютера.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Не сейчас</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Бэкенд</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Статус</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Удалить</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Не удалось применить изменения движков. Проверьте ожидающие изменения в управлении движками.</translation>
         </message>
     </context>
 </TS>

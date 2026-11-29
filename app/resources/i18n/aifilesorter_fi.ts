@@ -4749,6 +4749,10 @@ Päivitä jatkaaksesi. Jos päätät lopettaa, sovellus sulkeutuu.</translation>
             <source>Restart later</source>
             <translation>Käynnistä uudelleen myöhemmin</translation>
         </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Taustajärjestelmien muutokset ovat valmiit. Ota ne käyttöön käynnistämällä AI File Sorter uudelleen.</translation>
+        </message>
     </context>
     <context>
         <name>ApplicationRestart</name>
@@ -4759,6 +4763,97 @@ Päivitä jatkaaksesi. Jos päätät lopettaa, sovellus sulkeutuu.</translation>
         <message>
             <source>AI File Sorter could not restart. Close and reopen it manually.</source>
             <translation>AI File Sorteria ei voitu käynnistää uudelleen. Sulje ja avaa sovellus käsin.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Hallitse paikallisia taustajärjestelmiä...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Muutokset tulevat voimaan uudelleenkäynnistyksen jälkeen. Mallitiedostot säilytetään. GPU-taustajärjestelmät vaativat CPU-varajärjestelmän.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Tämä tietokone</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Asenna...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Poista kaikki</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Tunnista laitteisto uudelleen</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Peru odottavat muutokset</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Asennettu</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Ei asennettu</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Asennus odottaa</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Poisto odottaa</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Tuettu</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Ei tuettu tällä tietokoneella</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Asenna uudelleen...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Poistetaanko kaikki taustajärjestelmät?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>Poistetaanko %1?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>Laitteistotuki on muuttunut. Tarkista tämän tietokoneen paikalliset taustajärjestelmät.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Ei nyt</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Taustajärjestelmä</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Tila</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Poista</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Taustajärjestelmien muutoksia ei voitu ottaa käyttöön. Tarkista odottavat muutokset taustajärjestelmien hallinnassa.</translation>
         </message>
     </context>
 </TS>

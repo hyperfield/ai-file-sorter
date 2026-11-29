@@ -1619,6 +1619,8 @@ if(WIN32 AND _aifs_windows_enable_starter)
         "${CMAKE_CURRENT_SOURCE_DIR}/lib/GgmlRuntimePaths.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/lib/WindowsGgmlRuntime.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/lib/BackendInstallPaths.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/lib/BackendMaintenance.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/lib/ApplicationRestartHandoff.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/lib/WindowsCudaProbe.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/lib/WindowsCudaRuntimeSelection.cpp"
     )
@@ -2106,6 +2108,7 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_llm_downloader.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_backend_setup_dialog.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_application_restart.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_backend_maintenance.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_custom_llm.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_category_date_suffix.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_app_theme.cpp"

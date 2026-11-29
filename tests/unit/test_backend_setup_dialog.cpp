@@ -1,5 +1,7 @@
 #include "BackendPackCatalog.hpp"
 #include "BackendSetupDialog.hpp"
+#include "BackendManagementDialog.hpp"
+#include "BackendMaintenance.hpp"
 #include "DownloadProgressStyle.hpp"
 #include "LLMSelectionDialog.hpp"
 #include "LLMSelectionDialogTestAccess.hpp"
@@ -13,6 +15,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QLabel>
+#include <QMessageBox>
 #include <QProgressBar>
 #include <QPushButton>
 #include <QScopeGuard>
@@ -20,6 +23,7 @@
 #include <QTcpSocket>
 #include <QThread>
 #include <QTimer>
+#include <QTreeWidget>
 #include <catch2/catch_test_macros.hpp>
 #include <zip.h>
 
@@ -252,9 +256,111 @@ TEST_CASE("Backend setup guidance and actions follow the selected interface lang
     CHECK(dialog.findChild<QComboBox*>("backendPackCombo")->currentText().contains(QStringLiteral("Processeur")));
     CHECK(dialog.findChild<QPushButton*>("backendRestartButton")->text() == QString::fromUtf8("Redémarrer AI File Sorter"));
     CHECK(QCoreApplication::translate("BackendSetupDialog", "Restart later") == QString::fromUtf8("Redémarrer plus tard"));
+    BackendManagementDialog manager(fixture.options("https://example.test/backends"));
+    CHECK(manager.windowTitle() == QString::fromUtf8("Gérer les moteurs locaux..."));
+    CHECK(manager.findChild<QPushButton*>("backendRecheckHardware")->text() == QString::fromUtf8("Détecter à nouveau le matériel"));
+}
+
+TEST_CASE("Explicit CPU setup acknowledges hardware without requesting an immediate upgrade", "[backend-management][gui]")
+{
+    QtAppContext qt;
+    BackendFixture fixture;
+    auto options = fixture.options("https://example.test/backends", {true, true, 13000});
+    options.preferred_backend = "cpu";
+    BackendSetupDialog setup(std::move(options));
+    CHECK(setup.findChild<QComboBox*>("backendPackCombo")->currentData().toString() == "cpu");
+    BackendMaintenance maintenance(fixture.app, fixture.app);
+    CHECK_FALSE(maintenance.observe_hardware("cuda,vulkan,cpu", true));
+}
+
+TEST_CASE("Backend management lists unsupported installs and queues cancellable removal", "[backend-management][gui]")
+{
+    QtAppContext qt;
+    BackendFixture fixture;
+    std::filesystem::create_directories(fixture.app / "lib/ggml/wocuda");
+    std::filesystem::create_directories(fixture.app / "lib/ggml/wcuda");
+    BackendMaintenance maintenance(fixture.app, fixture.app);
+    BackendManagementDialog manager(fixture.options("https://example.test/backends", {false, true, 0}));
+    manager.show();
+    auto* inventory = manager.findChild<QTreeWidget*>("backendInventory");
+    REQUIRE(inventory->topLevelItemCount() == 3);
+    inventory->setCurrentItem(inventory->topLevelItem(0));
+    CHECK_FALSE(manager.findChild<QPushButton*>("backendManageRemove")->isEnabled());
+    inventory->setCurrentItem(inventory->topLevelItem(1));
+    CHECK(inventory->currentItem()->text(2) == "Not supported on this computer");
+    CHECK_FALSE(manager.findChild<QPushButton*>("backendManageInstall")->isEnabled());
+    REQUIRE(manager.findChild<QPushButton*>("backendManageRemove")->isEnabled());
+    QTimer confirmation;
+    confirmation.setSingleShot(true);
+    QObject::connect(&confirmation, &QTimer::timeout, &manager, [] {
+        for (auto* widget : QApplication::topLevelWidgets()) {
+            if (auto* box = qobject_cast<QMessageBox*>(widget)) box->button(QMessageBox::Yes)->click();
+        }
+    });
+    confirmation.start(0);
+    manager.findChild<QPushButton*>("backendManageRemove")->click();
+    CHECK(maintenance.pending("cuda") == BackendMaintenance::Pending::Remove);
+    CHECK(maintenance.installed("cuda"));
+    CHECK(manager.findChild<QPushButton*>("backendManagementRestart")->isVisible());
+    manager.findChild<QPushButton*>("backendCancelPending")->click();
+    CHECK_FALSE(maintenance.has_pending());
+    CHECK(maintenance.installed("cuda"));
+    CHECK_FALSE(manager.findChild<QPushButton*>("backendManagementRestart")->isVisible());
+}
+
+TEST_CASE("Backend management opens reinstall setup even when a backend already exists", "[backend-management][gui]")
+{
+    QtAppContext qt;
+    BackendFixture fixture;
+    std::filesystem::create_directories(fixture.app / "lib/ggml/wocuda");
+    BackendManagementDialog manager(fixture.options("https://example.test/backends"));
+    auto* inventory = manager.findChild<QTreeWidget*>("backendInventory");
+    inventory->setCurrentItem(inventory->topLevelItem(0));
+    CHECK(manager.findChild<QPushButton*>("backendManageInstall")->text() == "Reinstall...");
+    bool opened = false;
+    QTimer dismissal;
+    dismissal.setSingleShot(true);
+    QObject::connect(&dismissal, &QTimer::timeout, &manager, [&] {
+        for (auto* child : manager.findChildren<QDialog*>()) {
+            if (auto* setup = dynamic_cast<BackendSetupDialog*>(child)) {
+                opened = true;
+                CHECK_FALSE(setup->installation_ready());
+                CHECK(setup->findChild<QComboBox*>("backendPackCombo")->currentData().toString() == "cpu");
+                setup->close();
+            }
+        }
+    });
+    dismissal.start(0);
+    manager.findChild<QPushButton*>("backendManageInstall")->click();
+    CHECK(opened);
+    CHECK_FALSE(manager.restart_requested());
 }
 
 #if defined(_WIN32) || defined(__linux__)
+TEST_CASE("Deferred backend setup stages a verified offline pack without changing active files", "[backend-management][gui]")
+{
+    QtAppContext qt;
+    BackendFixture fixture;
+    const auto marker = fixture.app / "lib/ggml/wocuda/old-runtime-marker";
+    std::filesystem::create_directories(marker);
+    auto options = fixture.options("https://unavailable.invalid/backends");
+    options.force_reinstall = true;
+    options.defer_installation = true;
+    BackendSetupDialog setup(std::move(options));
+    setup.show();
+    BackendSetupDialogTestAccess::install_archive(setup, fixture.archive);
+    REQUIRE(wait_until([&] { return setup.installation_ready(); }));
+    BackendMaintenance maintenance(fixture.app, fixture.app);
+    CHECK(maintenance.pending("cpu") == BackendMaintenance::Pending::Install);
+    CHECK(std::filesystem::exists(marker));
+    CHECK_FALSE(std::filesystem::exists(fixture.app / "lib/ggml/wocuda" / BackendFixture::library_name));
+    setup.findChild<QPushButton*>("backendRestartButton")->click();
+    CHECK(setup.restart_requested());
+    REQUIRE(maintenance.apply_pending().isEmpty());
+    CHECK_FALSE(std::filesystem::exists(marker));
+    CHECK(std::filesystem::exists(fixture.app / "lib/ggml/wocuda" / BackendFixture::library_name));
+}
+
 TEST_CASE("Backend dialog downloads verifies and installs a CPU pack without a terminal", "[backend-setup][gui]")
 {
     QtAppContext qt;

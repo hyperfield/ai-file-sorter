@@ -13,6 +13,7 @@ import subprocess
 import sys
 import threading
 import unittest
+import uuid
 
 import test_headless_stdout as headless
 
@@ -131,6 +132,60 @@ class WindowsLightTests(headless.HeadlessOutputTests):
             self.assertIn('backend installation is in progress', result.stderr)
         finally:
             kernel.CloseHandle(lock)
+
+    def test_queued_backend_install_and_removal_apply_before_runtime_loading(self):
+        if self.cpu_pack is None:
+            self.skipTest("Pass --cpu-pack to exercise restart-time backend changes.")
+        application = self.root / "managed-app"
+        if sys.platform == "win32":
+            shutil.copytree(self.directory, application)
+        else:
+            application.mkdir()
+            for name in (self.app_path.name, "BackendPacks.json", "install_local_backends.py"):
+                shutil.copy2(self.directory / name, application / name)
+        destination = self.backend_directory(application)
+        maintenance = destination / ".backend-maintenance"
+        stage_id = uuid.uuid4().hex
+        stage = maintenance / "staging" / stage_id
+        manifest = application / "BackendPacks.json"
+        if sys.platform == "win32":
+            command = ["powershell.exe", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File",
+                       str(application / "Install-LocalBackends.ps1"), "-Backend", "Cpu",
+                       "-Source", str(self.cpu_pack), "-InstallDirectory", str(stage), "-ManifestPath", str(manifest)]
+        else:
+            command = [sys.executable, str(application / "install_local_backends.py"), "--backend", "cpu",
+                       "--source", str(self.cpu_pack), "--install-directory", str(stage), "--manifest", str(manifest)]
+        prepared = subprocess.run(command, capture_output=True, timeout=headless.PROCESS_TIMEOUT_SECONDS)
+        self.assertEqual(prepared.returncode, 0, prepared.stdout + prepared.stderr)
+        fingerprint = hashlib.sha256(manifest.read_bytes()).hexdigest()
+        pending = maintenance / "pending.json"
+        pending.write_text(json.dumps({"schema_version": 1, "build_id": fingerprint, "changes": {"cpu": stage_id}}), encoding="utf-8")
+        model = destination / "models/keep.gguf"
+        model.parent.mkdir(parents=True)
+        model.write_bytes(b"model-must-survive")
+        runtime = destination / "lib/ggml/wocuda"
+        self.assertFalse(runtime.exists())
+        executable = application / self.app_path.name
+        result = self.launch("--headless", "--operation", "categorize", "--path", str(self.source),
+                             "--review-only", "--status-file", str(self.status), app_path=executable)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assert_status_stream(result, "completed")
+        self.assertTrue(runtime.is_dir())
+        self.assertFalse(pending.exists())
+        self.assertFalse(stage.exists())
+        self.assertIn("Loaded Windows ggml runtime" if sys.platform == "win32" else "Loaded Linux local runtime", result.stderr)
+        pending.write_text(json.dumps({"schema_version": 1, "build_id": fingerprint,
+                                      "changes": {name: None for name in ("cpu", "cuda", "vulkan")}}), encoding="utf-8")
+        if sys.platform == "win32":
+            executable = application / "aifilesorter.exe"
+        removed = self.launch("--headless", "--operation", "categorize", "--path", str(self.source),
+                              "--review-only", "--status-file", str(self.status), app_path=executable)
+        self.assertEqual(removed.returncode, 0, removed.stdout + removed.stderr)
+        self.assert_status_stream(removed, "completed")
+        self.assertFalse(runtime.exists())
+        self.assertFalse(pending.exists())
+        self.assertEqual(model.read_bytes(), b"model-must-survive")
+        self.assertNotIn("Loaded Windows ggml runtime" if sys.platform == "win32" else "Loaded Linux local runtime", removed.stderr)
 
     def test_text_api_analysis_creates_a_review_plan(self):
         requests = self.start_api(lambda _: 'Documents')

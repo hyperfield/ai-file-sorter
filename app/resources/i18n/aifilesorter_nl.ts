@@ -4751,6 +4751,10 @@ Werk bij om door te gaan. Als u ervoor kiest af te sluiten, wordt de toepassing 
             <source>Restart later</source>
             <translation>Later opnieuw starten</translation>
         </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Backendwijzigingen zijn gereed. Herstart AI File Sorter om ze toe te passen.</translation>
+        </message>
     </context>
     <context>
         <name>ApplicationRestart</name>
@@ -4761,6 +4765,97 @@ Werk bij om door te gaan. Als u ervoor kiest af te sluiten, wordt de toepassing 
         <message>
             <source>AI File Sorter could not restart. Close and reopen it manually.</source>
             <translation>AI File Sorter kon niet opnieuw worden gestart. Sluit en open de app handmatig.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Lokale backends beheren...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Wijzigingen worden na het herstarten toegepast. Modelbestanden blijven behouden. GPU-backends vereisen een CPU-backend als terugvaloptie.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Deze computer</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Installeren...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Alles verwijderen</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Hardware opnieuw detecteren</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Wachtende wijzigingen annuleren</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Geïnstalleerd</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Niet geïnstalleerd</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Installatie in afwachting</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Verwijdering in afwachting</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Ondersteund</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Niet ondersteund op deze computer</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Opnieuw installeren...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Alle backends verwijderen?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>%1 verwijderen?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>De hardwareondersteuning is gewijzigd. Controleer de lokale backends voor deze computer.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Niet nu</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Backend</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Status</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Verwijderen</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Backendwijzigingen konden niet worden toegepast. Controleer wachtende wijzigingen in backendbeheer.</translation>
         </message>
     </context>
 </TS>
