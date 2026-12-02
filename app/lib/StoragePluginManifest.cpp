@@ -285,8 +285,8 @@ const std::vector<StoragePluginManifest>& manifest_catalog() {
             .description = "Enables the built-in OneDrive provider with sync-state detection, move preflight checks, "
                            "and richer undo metadata for synced folders.",
             .version = "1.1.0",
-            .provider_ids = {"onedrive"},
-            .platforms = {"windows", "macos"},
+            .provider_ids = {"onedrive", "dropbox_native"},
+            .platforms = {"windows", "macos", "linux"},
             .remote_manifest_url = env_or_default("AI_FILE_SORTER_ONEDRIVE_PLUGIN_MANIFEST_URL",
                                                   AIFS_ONEDRIVE_STORAGE_PLUGIN_MANIFEST_URL),
             .entry_point_kind = "builtin_bundle",

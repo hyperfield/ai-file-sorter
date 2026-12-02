@@ -25,6 +25,8 @@
 #include "OneDriveMacPaths.hpp"
 #include "OneDriveMacRootDetection.hpp"
 #include "OneDriveMacRevision.hpp"
+#elif defined(__linux__)
+#include "DropboxLinuxPlatform.hpp"
 #endif
 
 namespace one_drive {
@@ -400,6 +402,8 @@ public:
     return detect_windows_cloud_files_root(path, provider_);
 #elif defined(__APPLE__)
     return detect_macos_sync_root(path, provider_);
+#elif defined(__linux__)
+    return provider_ == SyncProvider::Dropbox ? detect_linux_dropbox_root(path) : SyncRootDetection{};
 #else
     Q_UNUSED(path);
     return {};
@@ -409,6 +413,8 @@ public:
   PathInspection inspect_path(const std::filesystem::path &path) const override {
 #ifdef __APPLE__
     return inspect_macos_path(path);
+#elif defined(__linux__)
+    return inspect_linux_sync_path(path);
 #else
     auto inspection = PlatformProbe::inspect_path(path);
 #ifdef _WIN32
@@ -538,6 +544,8 @@ QString local_content_revision(const std::filesystem::path &path,
   return hash_data_stream(handle.value, info);
 #elif defined(__APPLE__)
   return macos_content_revision(path, expected_identity, expected_revision);
+#elif defined(__linux__)
+  return linux_content_revision(path, expected_identity, expected_revision);
 #else
   Q_UNUSED(path);
   Q_UNUSED(expected_identity);
@@ -592,9 +600,19 @@ bool is_dropbox_metadata_name(const QString &name) {
 }
 
 bool is_dropbox_metadata_path(const std::filesystem::path &path) {
-  return std::any_of(path.begin(), path.end(), [](const auto &part) {
-    return is_dropbox_metadata_name(path_to_qstring(part));
-  });
+  const auto contains_metadata = [](const std::filesystem::path &candidate) {
+    return std::any_of(candidate.begin(), candidate.end(), [](const auto &part) {
+      return is_dropbox_metadata_name(path_to_qstring(part));
+    });
+  };
+  if (contains_metadata(path)) return true;
+#ifdef __linux__
+  std::error_code error;
+  const auto resolved = std::filesystem::weakly_canonical(path, error);
+  return !error && contains_metadata(resolved);
+#else
+  return false;
+#endif
 }
 
 SyncRootDetection detect_onedrive_root(const std::filesystem::path &path,

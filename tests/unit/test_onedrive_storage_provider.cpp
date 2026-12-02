@@ -556,7 +556,7 @@ TEST_CASE("Dropbox protects online-only files and client metadata", "[dropbox]")
   const auto moved = provider.move_entry(path_text(source), path_text(destination));
   REQUIRE(moved.success);
   CHECK(moved.metadata.stable_identity.starts_with("dropbox:"));
-#if defined(__APPLE__) || defined(_WIN32)
+#if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
   REQUIRE(moved.metadata.revision_token.starts_with("dropbox:sha256:"));
   CHECK(provider.inspect_for_undo(path_text(destination), moved.metadata.revision_token).content_matches == true);
   write_file(destination, "changed");

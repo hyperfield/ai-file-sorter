@@ -32,7 +32,7 @@ std::shared_ptr<IStorageProvider> make_onedrive_detector()
 #endif
 }
 
-#if defined(__APPLE__) || defined(_WIN32)
+#if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
 bool includes_native_dropbox(const StoragePluginManifest& manifest)
 {
     const auto& providers = manifest.provider_ids;
@@ -231,7 +231,7 @@ StoragePluginLoader::StoragePluginLoader(std::filesystem::path manifest_director
             .create_detection_providers = make_external_detection_bundle,
             .create_runtime_providers = make_external_runtime_bundle
         });
-#if defined(__APPLE__) || defined(_WIN32)
+#if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
     entry_point_registry_.register_factory(
         "builtin_bundle",
         "onedrive_storage_bundle",
@@ -303,6 +303,10 @@ std::vector<std::shared_ptr<IStorageProvider>> StoragePluginLoader::create_detec
         append_unique_providers(providers, entry_point_registry_.create_detection_providers(manifest));
     }
     append_unique_providers(providers, {make_onedrive_detector()});
+#ifdef __linux__
+    append_unique_providers(providers, {
+        std::make_shared<NativeSyncStorageProvider>(one_drive::SyncProvider::Dropbox, true)});
+#endif
     return providers;
 }
 

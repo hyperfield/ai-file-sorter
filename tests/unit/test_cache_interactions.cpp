@@ -1077,7 +1077,7 @@ TEST_CASE("StoragePluginManager selects signed runtime-specific storage package 
     CHECK(plugin->verified_signer_key_id == kStoragePackageTestKeyId);
 }
 
-#if defined(__APPLE__) || defined(_WIN32)
+#if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
 TEST_CASE("StoragePluginManager activates a signed declarative OneDrive package", "[onedrive]") {
     TempDir config_dir;
     TempDir archive_dir;
@@ -1091,7 +1091,7 @@ TEST_CASE("StoragePluginManager activates a signed declarative OneDrive package"
   "entry_point": "onedrive_storage_bundle",
   "license_required": true,
   "product_id": "onedrive_storage_support",
-  "platforms": ["macos", "windows"]
+  "platforms": ["macos", "windows", "linux"]
 })json";
     constexpr auto plugin_id = "onedrive_storage_support";
     auto entitlement_service = std::make_shared<PluginEntitlementService>(
@@ -1116,6 +1116,18 @@ TEST_CASE("StoragePluginManager activates a signed declarative OneDrive package"
     }).toJson(QJsonDocument::Compact);
     REQUIRE(entitlement_service->store_receipt(entitlement, sign_storage_package_payload(entitlement),
                                                kStoragePackageTestKeyId));
+
+#ifdef __linux__
+    SECTION("Windows and macOS signed packages remain platform restricted") {
+        auto restricted = QJsonDocument::fromJson(QByteArray::fromStdString(manifest)).object();
+        restricted["platforms"] = QJsonArray{"windows", "macos"};
+        create_signed_storage_plugin_archive(
+            archive, QJsonDocument(restricted).toJson(QJsonDocument::Compact).toStdString(), {});
+        CHECK_FALSE(manager.install_from_archive(archive, nullptr, &error));
+        CHECK_THAT(error, Catch::Matchers::ContainsSubstring("platform"));
+        CHECK(manager.installed_plugin_manifests().empty());
+    }
+#endif
 
     SECTION("additional signed files are rejected") {
         create_signed_storage_plugin_archive(archive, manifest, {{"connector", "unexpected payload"}});

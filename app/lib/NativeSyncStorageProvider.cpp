@@ -4,6 +4,10 @@
 #include "LocalFileTransfer.hpp"
 #include "ProtectedProjectDetector.hpp"
 
+#ifdef __linux__
+#include "DropboxLinuxPlatform.hpp"
+#endif
+
 #ifdef __APPLE__
 #include "MacDatalessFiles.hpp"
 #include "OneDriveMacMutations.hpp"
@@ -215,19 +219,39 @@ StorageEntryMetadata moved_metadata(const fs::path& path, const PathInspection& 
     };
 }
 
-#ifdef _WIN32
-struct WindowsCopiedEntry {
+#if defined(_WIN32) || defined(__linux__)
+struct CopiedSyncEntry {
     fs::path path;
     PathInspection inspection;
     bool directory;
+    fs::path copied_path;
 };
 
-void remove_windows_copied_entries(const std::vector<WindowsCopiedEntry>& entries,
-                                   const PlatformProbe& platform, bool& source_changed,
-                                   std::error_code& error)
+bool copied_source_changed(const CopiedSyncEntry& entry, const PathInspection& current)
+{
+    const auto& original = entry.inspection;
+    if (current.state.stable_identity != original.state.stable_identity) return true;
+    if (entry.directory) return false;
+    if (current.size_bytes != original.size_bytes ||
+        current.state.revision_suffix != original.state.revision_suffix) return true;
+#ifdef __linux__
+    // Linux timestamps can repeat for a same-size edit within one clock tick.
+    return !one_drive::linux_file_contents_match(entry.path, entry.copied_path);
+#else
+    return false;
+#endif
+}
+
+void remove_copied_sync_entries(const std::vector<CopiedSyncEntry>& entries,
+                                const PlatformProbe& platform, bool& source_changed,
+                                std::error_code& error)
 {
     for (auto entry = entries.rbegin(); entry != entries.rend(); ++entry) {
         const auto current = inspect_sync_path(entry->path, platform, SyncProvider::Dropbox);
+        if (current.state.move_blocked) {
+            error = std::make_error_code(std::errc::operation_not_permitted);
+            return;
+        }
         if (!current.exists) {
             continue;
         }
@@ -235,11 +259,7 @@ void remove_windows_copied_entries(const std::vector<WindowsCopiedEntry>& entrie
             error = std::make_error_code(std::errc::device_or_resource_busy);
             return;
         }
-        const auto& original = entry->inspection;
-        const bool content_changed = !entry->directory &&
-            (current.size_bytes != original.size_bytes ||
-             current.state.revision_suffix != original.state.revision_suffix);
-        if (current.state.stable_identity != original.state.stable_identity || content_changed) {
+        if (copied_source_changed(*entry, current)) {
             source_changed = true;
             error = std::make_error_code(std::errc::operation_canceled);
             return;
@@ -254,7 +274,7 @@ void remove_windows_copied_entries(const std::vector<WindowsCopiedEntry>& entrie
 }
 
 template <typename Operation>
-void retry_windows_sync_operation(const Operation& operation, std::error_code& error)
+void retry_sync_operation(const Operation& operation, std::error_code& error)
 {
     constexpr int kTransferAttempts = 3;
     for (int attempt = 0; attempt < kTransferAttempts; ++attempt) {
@@ -266,19 +286,21 @@ void retry_windows_sync_operation(const Operation& operation, std::error_code& e
     }
 }
 
-StorageMutationResult move_windows_dropbox_path(const fs::path& source, const fs::path& destination,
-                                               const PlatformProbe& platform)
+StorageMutationResult move_local_dropbox_path(const fs::path& source, const fs::path& destination,
+                                             const PlatformProbe& platform)
 {
     StorageMutationResult blocked;
-    std::vector<WindowsCopiedEntry> copied_entries;
+    std::vector<CopiedSyncEntry> copied_entries;
     bool source_changed = false;
     std::error_code rename_error;
     std::error_code copy_error;
     LocalFileTransfer::Operations operations;
+#ifdef _WIN32
     operations.rename = [&](const fs::path& from, const fs::path& to, std::error_code& error) {
         error = one_drive::rename_windows_dropbox_path(from, to);
         rename_error = error;
     };
+#endif
     operations.validate_copy = [&](const fs::path& entry, std::error_code& error) {
         const auto inspection = inspect_sync_path(entry, platform, SyncProvider::Dropbox);
         if (!inspection.exists) {
@@ -296,25 +318,30 @@ StorageMutationResult move_windows_dropbox_path(const fs::path& source, const fs
                 error = std::make_error_code(std::errc::operation_not_supported);
                 return;
             }
-            copied_entries.push_back({entry, inspection, info.directory});
+            copied_entries.push_back({entry, inspection, info.directory,
+                entry == source ? destination : destination / entry.lexically_relative(source)});
         } catch (const fs::filesystem_error& failure) {
             error = failure.code();
         }
     };
+#ifdef _WIN32
     operations.copy_file = [&](const fs::path& from, const fs::path& to, std::error_code& error) {
         one_drive::copy_windows_local_file(from, to, error);
         copy_error = error;
     };
+#endif
     operations.remove = [&](const fs::path&, std::error_code& error) {
-        retry_windows_sync_operation([&](std::error_code& failure) {
-            remove_windows_copied_entries(copied_entries, platform, source_changed, failure);
+        retry_sync_operation([&](std::error_code& failure) {
+            remove_copied_sync_entries(copied_entries, platform, source_changed, failure);
         }, error);
     };
+#ifdef _WIN32
     operations.publish = [](const fs::path& from, const fs::path& to, std::error_code& error) {
-        retry_windows_sync_operation([&](std::error_code& failure) {
+        retry_sync_operation([&](std::error_code& failure) {
             failure = one_drive::rename_windows_dropbox_path(from, to);
         }, error);
     };
+#endif
     const auto result = LocalFileTransfer{std::move(operations)}.move(source, destination);
     if (blocked.skipped) {
         return blocked;
@@ -387,7 +414,11 @@ StorageProviderDetection NativeSyncStorageProvider::detect(const std::string& ro
 StorageProviderCapabilities NativeSyncStorageProvider::capabilities() const
 {
     return {
+#ifdef __linux__
+        .supports_online_only_files = false,
+#else
         .supports_online_only_files = true,
+#endif
         .supports_atomic_rename = false,
         .should_skip_reparse_points = true
     };
@@ -564,9 +595,9 @@ StorageMutationResult NativeSyncStorageProvider::rename_path(
             return {.message = error.message()};
         }
     }
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__linux__)
     if (provider_ == SyncProvider::Dropbox) {
-        const auto result = move_windows_dropbox_path(source, destination, platform_);
+        const auto result = move_local_dropbox_path(source, destination, platform_);
         if (!result.success) {
             return result;
         }

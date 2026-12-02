@@ -4640,6 +4640,41 @@ these cases are skipped.
   file-copy cleanup while preserving the source.
 
 Run these cases with the `[dropbox],[onedrive],[local-fs]` Catch2 filter.
+
+### `tests/unit/test_dropbox_linux.cpp`
+
+Linux fixtures exercise the native Dropbox provider without a running Dropbox
+client or network access:
+
+- `Dropbox Linux detects configured roots with case and symlink boundaries`
+  checks personal/business roots from `info.json`, relocated Unicode paths,
+  aliases, symlink escapes, case differences and similarly prefixed siblings.
+- `Dropbox Linux rejects missing and invalid root configuration` checks invalid
+  JSON, relative paths, missing roots, filesystem roots and non-directory roots.
+- `Dropbox Linux resolves native plugin detection before and after installation`
+  checks the default `~/.dropbox/info.json` lookup, installation detector,
+  bundle registration, native provider selection and Linux capabilities/catalog.
+- `Dropbox Linux moves preserve identity and guard undo against changed contents`
+  checks device/inode identity, content fingerprints, edits with restored write
+  times, expected-metadata binding and persisted `UndoManager` restoration.
+- `Dropbox Linux rejects links special files and destinations created after preflight`
+  checks symlinks, FIFOs, aliases into client metadata and exclusive publication.
+- `Dropbox Linux moves files and folders across filesystems with persisted undo`
+  checks Unicode, nested/hidden/empty entries, preserved write times, destination
+  identities, staging cleanup and persisted undo for files and folders.
+- `Dropbox Linux cross-filesystem copies preserve blocked descendants` checks
+  client metadata, conflicts, symlinks and FIFOs without publishing a destination.
+- `Dropbox Linux retains a complete copy when the source changes during transfer`
+  verifies that cleanup preserves same-size concurrent edits and the completed
+  destination even when the native revision repeats.
+
+Cross-filesystem cases create isolated fixtures in the system temporary directory
+and `/dev/shm`. They skip if `/dev/shm` is unavailable, unwritable or on the same
+filesystem. Rebuild `ai_file_sorter_tests`, then run
+`./build-tests/ai_file_sorter_tests "[dropbox],[onedrive],[local-fs],[storage-registry]"`.
+The signed declarative package case above also runs on Linux and checks signature,
+entitlement, platform restrictions and native/compatibility provider coexistence.
+
 ### `tests/unit/test_storage_plugin_conformance.cpp`
 
 #### Test case: Storage plugin conformance harness validates the mock connector protocol
