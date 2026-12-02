@@ -1085,7 +1085,7 @@ TEST_CASE("StoragePluginManager activates a signed declarative OneDrive package"
     const std::string manifest = R"json({
   "id": "onedrive_storage_support",
   "name": "Cloud Folder Tools",
-  "version": "1.3.0",
+  "version": "1.0.0",
   "provider_ids": ["onedrive"],
   "entry_point_kind": "builtin_bundle",
   "entry_point": "onedrive_storage_bundle",
@@ -1141,7 +1141,7 @@ TEST_CASE("StoragePluginManager activates a signed declarative OneDrive package"
         REQUIRE(manager.install_from_archive(archive, nullptr, &error));
         CHECK(manager.is_installed(plugin_id));
         const auto package_dir =
-            StoragePluginManager::package_directory_for_config_dir(config_dir.path().string()) / plugin_id / "1.3.0";
+            StoragePluginManager::package_directory_for_config_dir(config_dir.path().string()) / plugin_id / "1.0.0";
         CHECK(std::filesystem::is_regular_file(package_dir / "bundle.aifsplugin"));
         CHECK(std::distance(std::filesystem::directory_iterator(package_dir), std::filesystem::directory_iterator()) == 1);
 

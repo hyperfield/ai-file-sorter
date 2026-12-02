@@ -284,7 +284,7 @@ const std::vector<StoragePluginManifest>& manifest_catalog() {
             .name = "Cloud Folder Tools",
             .description = "Enables the built-in OneDrive provider with sync-state detection, move preflight checks, "
                            "and richer undo metadata for synced folders.",
-            .version = "1.1.0",
+            .version = "1.0.0",
             .provider_ids = {"onedrive", "dropbox_native"},
             .platforms = {"windows", "macos", "linux"},
             .remote_manifest_url = env_or_default("AI_FILE_SORTER_ONEDRIVE_PLUGIN_MANIFEST_URL",

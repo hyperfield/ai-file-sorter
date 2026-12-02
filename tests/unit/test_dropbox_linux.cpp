@@ -187,6 +187,7 @@ TEST_CASE("Dropbox Linux resolves native plugin detection before and after insta
   if (PluginBuildConfig::commercial_plugin_actions_enabled()) {
     const auto available = loader.find_plugin_for_provider(NativeSyncStorageProvider::dropbox_provider_id());
     REQUIRE(available);
+    CHECK(available->version == "1.0.0");
     CHECK(storage_plugin_manifest_matches_current_runtime(*available));
   }
 }
