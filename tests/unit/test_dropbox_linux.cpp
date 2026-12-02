@@ -21,6 +21,7 @@
 #include <memory>
 #include <thread>
 #include <sys/stat.h>
+#include <sys/xattr.h>
 
 namespace {
 namespace fs = std::filesystem;
@@ -252,6 +253,48 @@ TEST_CASE("Dropbox Linux rejects links special files and destinations created af
   CHECK_FALSE(racing.move_entry(path_text(source), path_text(destination)).success);
   CHECK(contents(source) == "source");
   CHECK(contents(destination) == "arrived");
+}
+
+TEST_CASE("Dropbox Linux folder undo tolerates sync extended attributes", "[dropbox][linux]") {
+  TempDir fixture;
+  const auto source = fixture.path() / "Folder";
+  const auto destination = fixture.path() / "Sorted" / "Folder";
+  write_file(source / "nested" / "report.txt", "preserve directory contents");
+  const NativeSyncStorageProvider provider(SyncProvider::Dropbox);
+  const auto moved = provider.move_entry(path_text(source), path_text(destination));
+  REQUIRE(moved.success);
+  const auto original_write_time = fs::last_write_time(destination);
+  const auto before = provider.inspect_path(path_text(destination));
+  constexpr auto kMetadataTickDelay = std::chrono::milliseconds(20);
+  std::this_thread::sleep_for(kMetadataTickDelay);
+  constexpr char kSyncState[] = "synthetic sync state";
+  REQUIRE(setxattr(destination.c_str(), "user.com.dropbox.attrs", kSyncState, sizeof(kSyncState) - 1, 0) == 0);
+  CHECK(fs::last_write_time(destination) == original_write_time);
+  CHECK(provider.inspect_path(path_text(destination)).revision_token == before.revision_token);
+
+  SECTION("metadata-only sync updates allow persisted undo") {
+    check_persisted_undo(source, destination, moved, fixture.path() / "undo");
+    CHECK(contents(source / "nested" / "report.txt") == "preserve directory contents");
+  }
+  SECTION("directory entry changes remain guarded") {
+    write_file(destination / "arrived.txt", "new directory entry");
+    fs::last_write_time(destination, original_write_time + std::chrono::seconds(1));
+    CHECK(provider.inspect_path(path_text(destination)).revision_token != before.revision_token);
+    QtAppContext qt;
+    StorageProviderRegistry registry;
+    registry.register_builtin(std::make_shared<NativeSyncStorageProvider>(SyncProvider::Dropbox));
+    UndoManager undo(path_text(fixture.path() / "undo"), &registry);
+    REQUIRE(undo.save_plan(path_text(destination.parent_path()), provider.id(),
+        {UndoManager::Entry{path_text(source), path_text(destination), moved.metadata.size_bytes,
+            moved.metadata.mtime, moved.metadata.stable_identity, moved.metadata.revision_token}}, nullptr));
+    const auto plan = undo.latest_plan_path();
+    REQUIRE(plan);
+    const auto result = undo.undo_plan(*plan);
+    CHECK(result.restored == 0);
+    CHECK(result.skipped == 1);
+    CHECK_FALSE(fs::exists(source));
+    CHECK(contents(destination / "arrived.txt") == "new directory entry");
+  }
 }
 
 TEST_CASE("Dropbox Linux moves files and folders across filesystems with persisted undo", "[dropbox][linux][cross-volume]") {

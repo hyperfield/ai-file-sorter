@@ -4659,6 +4659,9 @@ client or network access:
   times, expected-metadata binding and persisted `UndoManager` restoration.
 - `Dropbox Linux rejects links special files and destinations created after preflight`
   checks symlinks, FIFOs, aliases into client metadata and exclusive publication.
+- `Dropbox Linux folder undo tolerates sync extended attributes` applies Dropbox's
+  sync attribute after a move and verifies persisted undo still restores the
+  directory, while actual directory entry changes continue to block undo.
 - `Dropbox Linux moves files and folders across filesystems with persisted undo`
   checks Unicode, nested/hidden/empty entries, preserved write times, destination
   identities, staging cleanup and persisted undo for files and folders.

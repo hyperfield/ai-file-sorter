@@ -43,7 +43,10 @@ can still use the existing compatibility provider.
 Linux Dropbox support operates on locally synced files. Dropbox's Linux client
 does not offer online-only files; selectively excluded folders are absent from
 the local scan. Linux providers report no online-only support. Native Linux
-metadata uses device/inode identity and nanosecond modification/change times;
+metadata uses device/inode identity and nanosecond modification times. Regular
+file revisions also include change times; directory revisions ignore ctime-only
+sync attribute updates so those metadata updates do not invalidate folder undo.
+Directory entry modification times remain checked. In addition,
 regular files also receive a bounded SHA-256 content snapshot for undo when
 available. Moves protect existing destinations and stage cross-filesystem copies
 before comparing source contents with the published copy and removing unchanged

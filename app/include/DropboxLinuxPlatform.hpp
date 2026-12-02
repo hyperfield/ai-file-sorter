@@ -19,6 +19,7 @@ SyncRootDetection detect_linux_dropbox_root(const std::filesystem::path &path,
  * @brief Inspects local Linux metadata without following a leaf symlink or opening contents.
  * @param path Entry to inspect, including an unoccupied move destination.
  * @return Device/inode identity and nanosecond revision, with unsafe entries blocked.
+ * @note Directory revisions ignore ctime-only sync attribute updates and retain entry modification times.
  */
 PathInspection inspect_linux_sync_path(const std::filesystem::path &path);
 

@@ -92,9 +92,13 @@ PathInspection describe(const struct stat &metadata) {
                       .arg(static_cast<quint64>(metadata.st_dev))
                       .arg(static_cast<quint64>(metadata.st_ino));
   state.stable_identity = QStringLiteral("onedrive:linux-fileid:%1").arg(id);
-  state.revision_suffix = QStringLiteral("linux-write-v1:%1:%2:%3:%4")
-                             .arg(id).arg(metadata.st_size)
-                             .arg(time_token(metadata.st_mtim), time_token(metadata.st_ctim));
+  const auto contents = QStringLiteral("%1:%2:%3").arg(id).arg(metadata.st_size)
+                            .arg(time_token(metadata.st_mtim));
+  // Dropbox adds sync attributes to newly imported directories. That changes
+  // ctime without changing their identity or entries, so folder undo uses mtime.
+  state.revision_suffix = regular
+      ? QStringLiteral("linux-write-v1:%1:%2").arg(contents, time_token(metadata.st_ctim))
+      : QStringLiteral("linux-directory-v1:%1").arg(contents);
   state.can_capture_content_revision = regular;
   return result;
 }
