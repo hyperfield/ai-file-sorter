@@ -97,6 +97,34 @@ class RunWrapperTests(unittest.TestCase):
         )
         self.assertEqual((backend, directory), ("vulkan", str(vulkan)))
 
+    def test_incomplete_cuda_payload_falls_back_to_vulkan(self):
+        self.runtime("precompiled/cpu/bin")
+        cuda = self.runtime("precompiled/cuda/bin")
+        (cuda / "libllama-common.so").unlink()
+        vulkan = self.runtime("precompiled/vulkan/bin")
+        for arguments in ((), ("--cuda=on",)):
+            with self.subTest(arguments=arguments):
+                backend, directory, library_path = self.launch(
+                    *arguments, libraries="libcudart.so.12\nlibvulkan.so.1",
+                )
+                self.assertEqual((backend, directory), ("vulkan", str(vulkan)))
+                self.assertNotIn(str(cuda), library_path)
+
+    def test_incomplete_gpu_payloads_fall_back_to_cpu(self):
+        cpu = self.runtime("precompiled/cpu/bin")
+        for directory in ("precompiled/cuda/bin", "precompiled/vulkan/bin"):
+            runtime = self.runtime(directory)
+            (runtime / "libllama-common.so").unlink()
+        for arguments in ((), ("--cuda=on",), ("--vulkan=on",)):
+            with self.subTest(arguments=arguments):
+                backend, directory, library_path = self.launch(
+                    *arguments, libraries="libcudart.so.12\nlibvulkan.so.1",
+                )
+                self.assertEqual((backend, directory), ("cpu", str(cpu)))
+                self.assertTrue(library_path.startswith(str(cpu) + ":"))
+                self.assertNotIn("precompiled/cuda/bin", library_path)
+                self.assertNotIn("precompiled/vulkan/bin", library_path)
+
     def test_packaged_vulkan_payload_can_supply_cpu_backend(self):
         vulkan = self.runtime("precompiled/vulkan/bin")
         backend, directory, _library_path = self.launch(*CPU_ARGUMENTS)

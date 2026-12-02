@@ -259,8 +259,11 @@ symlinks. The ELF inspection case requires GCC and `readelf`.
 `tests/packaging/test_run_wrapper.py` generates and executes installed launchers
 against temporary package layouts. It covers packaged CPU/CUDA/Vulkan directory
 selection, CUDA priority when both GPU runtimes are available, shared-library
-search paths, legacy CPU directory support, and CPU
-fallback using the Vulkan payload.
+search paths, legacy CPU directory support, and CPU fallback using the Vulkan
+payload. Incomplete GPU payloads (including older runtimes missing
+`libllama-common`) fall back to a complete Vulkan or CPU runtime for automatic
+selection and explicit GPU requests, without adding incomplete directories to
+the library search path. Run `python3 tests/packaging/test_run_wrapper.py -v`.
 
 The `verify-ubuntu-package` GitHub Actions job installs the Ubuntu artifact in
 a fresh `ubuntu:24.04` container with runtime dependencies only, then runs the
