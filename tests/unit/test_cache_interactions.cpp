@@ -1084,7 +1084,7 @@ TEST_CASE("StoragePluginManager activates a signed declarative OneDrive package"
     const auto archive = archive_dir.path() / "onedrive.aifsplugin";
     const std::string manifest = R"json({
   "id": "onedrive_storage_support",
-  "name": "OneDrive Storage Support",
+  "name": "Cloud Folder Tools",
   "version": "1.3.0",
   "provider_ids": ["onedrive"],
   "entry_point_kind": "builtin_bundle",
@@ -1385,7 +1385,7 @@ TEST_CASE("StoragePluginManager installs builtin plugin ids from local archives"
     const auto plugin_payload = read_binary_file(storage_plugin_stub_path());
     const std::string manifest = R"json({
   "id": "onedrive_storage_support",
-  "name": "OneDrive Storage Support",
+  "name": "Cloud Folder Tools",
   "description": "Local archive install for the builtin OneDrive plugin id.",
   "version": "9.9.9",
   "provider_ids": ["onedrive"],
@@ -2078,7 +2078,7 @@ TEST_CASE("StorageProviderRegistry resolves installed OneDrive external connecto
     EnvVarGuard onedrive_guard("OneDrive", onedrive_root.path().string());
 
     const auto archive_path = create_signed_stub_storage_plugin_archive(
-        archive_dir.path(), "onedrive_storage_support", "OneDrive Storage Support", "onedrive", "9.9.9");
+        archive_dir.path(), "onedrive_storage_support", "Cloud Folder Tools", "onedrive", "9.9.9");
     StoragePluginManager plugin_manager(config_dir.path().string(), {}, storage_package_test_keys());
     REQUIRE(plugin_manager.install_from_archive(archive_path));
 

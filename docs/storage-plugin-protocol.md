@@ -27,7 +27,7 @@ names a provider bundle registered in the app. Its only payload file is
 `manifest.json`. The app retains and revalidates the signed archive on reload
 and checks the local entitlement before enabling a paid provider.
 
-Synced Folder Tools uses the `onedrive_storage_bundle` built into the Windows
+Cloud Folder Tools uses the `onedrive_storage_bundle` built into the Windows
 and macOS app. The signed provider list can enable OneDrive and native Dropbox
 support. Dropbox paths are verified against Apple File Provider domain
 metadata on macOS or Cloud Files sync-root registration on Windows. Moves

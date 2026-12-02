@@ -281,7 +281,7 @@ const std::vector<StoragePluginManifest>& manifest_catalog() {
     static const std::vector<StoragePluginManifest> catalog = {
         StoragePluginManifest{
             .id = "onedrive_storage_support",
-            .name = "OneDrive Storage Support",
+            .name = "Cloud Folder Tools",
             .description = "Enables the built-in OneDrive provider with sync-state detection, move preflight checks, "
                            "and richer undo metadata for synced folders.",
             .version = "1.1.0",

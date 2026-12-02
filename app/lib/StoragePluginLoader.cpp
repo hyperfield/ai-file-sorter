@@ -51,7 +51,7 @@ bool validate_synced_folder_bundle(const StoragePluginManifest& manifest, std::s
         return true;
     }
     if (error) {
-        *error = "Synced Folder Tools requires a supported provider list and matching licensed plugin and product IDs.";
+        *error = "Cloud Folder Tools requires a supported provider list and matching licensed plugin and product IDs.";
     }
     return false;
 }
