@@ -27,16 +27,39 @@ names a provider bundle registered in the app. Its only payload file is
 `manifest.json`. The app retains and revalidates the signed archive on reload
 and checks the local entitlement before enabling a paid provider.
 
-Cloud Folder Tools uses the `onedrive_storage_bundle` built into the Windows
-and macOS app. The signed provider list can enable OneDrive and native Dropbox
-support. Dropbox paths are verified against Apple File Provider domain
-metadata on macOS or Cloud Files sync-root registration on Windows. Moves
-require locally available Dropbox files and protect existing destinations.
+Cloud Folder Tools uses the `onedrive_storage_bundle` built into the app.
+The signed provider list can enable OneDrive and native Dropbox support.
+Dropbox paths are verified against Apple File Provider domain metadata on macOS,
+Cloud Files sync-root registration on Windows, or the configured roots in
+`~/.dropbox/info.json` on Linux. Linux matching resolves symlinks and respects
+case and directory boundaries, including relocated personal and business roots.
+Moves require locally available Dropbox files and protect existing destinations.
 The provider checks undo against a content fingerprint when it can read the
 file without downloading it.
 
 Native Dropbox uses a separate provider ID so earlier Dropbox undo records
 can still use the existing compatibility provider.
+
+Linux Dropbox support operates on locally synced files. Dropbox's Linux client
+does not offer online-only files; selectively excluded folders are absent from
+the local scan. Linux providers report no online-only support. Native Linux
+metadata uses device/inode identity and nanosecond modification/change times;
+regular files also receive a bounded SHA-256 content snapshot for undo when
+available. Moves protect existing destinations and stage cross-filesystem copies
+before comparing source contents with the published copy and removing unchanged
+source entries. The content check also covers same-size edits whose Linux
+timestamps repeat. Client metadata, conflicted copies,
+symlinks and special files are protected. This does not query server-side sync
+status or add a Linux OneDrive client integration.
+
+To distribute Linux Dropbox support, the signed manifest must include `linux`
+in its platform list (or have no platform restriction) and enable
+`dropbox_native` alongside `onedrive`. Existing Windows/macOS-only signed archives
+remain restricted to those platforms; changing the host cannot extend their
+signed platform lists.
+
+Dropbox documents the [Linux folder configuration](https://help.dropbox.com/installs/locate-dropbox-folder)
+and [Linux sync behavior](https://help.dropbox.com/sync/sync-icons-linux).
 
 Package paths must be relative, use forward slashes, and stay inside the package
 root. Storage manifests may use top-level `entry_point`/`package_paths` for a
