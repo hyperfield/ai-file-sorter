@@ -1983,12 +1983,6 @@ Supports: Nvidia (CUDA), Apple (Metal), CPU.</source>
             <translation>런타임</translation>
         </message>
         <message>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1293"></location>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1641"></location>
-            <source>Download URL setting</source>
-            <translation>다운로드 URL 설정</translation>
-        </message>
-        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1296"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1631"></location>
             <source>Model ID</source>

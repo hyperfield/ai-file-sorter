@@ -2076,7 +2076,7 @@ Run: `./build-tests/ai_file_sorter_tests "LLM selection dialog switches between 
 Purpose: Keep long URLs and local paths behind See details in the text-model and visual-file download sections.
 Setup: Configure Qwen text and projector URLs containing a long path segment, open Downloads, and show the dialog.
 Procedure: Expand and collapse each details panel, inspect the URL, local path, and metadata, then switch to Gemma with its URL unset.
-Expected outcome: Details start hidden, show selectable technical information when expanded, and do not significantly widen the dialog. Switching models updates metadata and clears the previous URL when the new model has no configured download.
+Expected outcome: Details start hidden, show selectable technical information without the internal download URL setting in text-model and visual-file metadata, and do not significantly widen the dialog. Switching models updates metadata and clears the previous URL when the new model has no configured download.
 Run: `./build-tests/ai_file_sorter_tests "LLM selection dialog keeps technical download details collapsed and compact"`
 
 #### Test case: LLM selection dialog restores saved API and custom dropdown selections

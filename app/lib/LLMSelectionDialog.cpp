@@ -1344,9 +1344,7 @@ void LLMSelectionDialog::update_download_info()
             + QStringLiteral("<br>")
             + format_markup_label(tr("File type"), tr("GGUF text model"), text_color)
             + QStringLiteral("<br>")
-            + format_markup_label(tr("Runtime"), QStringLiteral("llama.cpp"), text_color)
-            + QStringLiteral("<br>")
-            + format_markup_label(tr("Download URL setting"), QString::fromUtf8(entry->url_env), text_color);
+            + format_markup_label(tr("Runtime"), QStringLiteral("llama.cpp"), text_color);
         if (entry->visual_backend_id) {
             metadata += QStringLiteral("<br>")
                 + format_markup_label(tr("Model ID"), QString::fromUtf8(entry->visual_backend_id), text_color);
@@ -1692,9 +1690,6 @@ void LLMSelectionDialog::setup_visual_llm_download_entry(VisualLlmDownloadEntry&
                               palette().color(QPalette::Text).name())
         + QStringLiteral("<br>")
         + format_markup_label(tr("Runtime"), QStringLiteral("llama.cpp (MTMD)"),
-                              palette().color(QPalette::Text).name())
-        + QStringLiteral("<br>")
-        + format_markup_label(tr("Download URL setting"), QString::fromUtf8(artifact.url_env),
                               palette().color(QPalette::Text).name()));
 
     entry.file_size_label = new QLabel(group);

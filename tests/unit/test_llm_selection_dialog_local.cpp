@@ -260,7 +260,7 @@ TEST_CASE("LLM selection dialog keeps technical download details collapsed and c
         CHECK(path->text().contains(QString::fromStdString(config_dir.path().string())));
         CHECK(metadata->text().contains(QStringLiteral("GGUF")));
         CHECK(metadata->text().contains(QStringLiteral("llama.cpp")));
-        CHECK(metadata->text().contains(QStringLiteral("Download URL setting")));
+        CHECK_FALSE(metadata->text().contains(QStringLiteral("Download URL setting")));
         CHECK(metadata->text().contains(QStringLiteral("qwen3.5-4b")));
         CHECK(dialog.width() <= compact_width + 32);
 
