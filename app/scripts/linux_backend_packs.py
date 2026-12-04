@@ -50,16 +50,16 @@ def stage(source, destination):
     return manifest
 
 
-def package(source, light_directory, output, backends, website=None):
+def package(source, light_directory, output, backends, website=None, runtimes=RUNTIMES):
     manifest_path = light_directory / "BackendPacks.json"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     build_id = file_hash(manifest_path)
-    reverse = {value: key for key, value in RUNTIMES.items()}
+    reverse = {value: key for key, value in runtimes.items()}
     output.mkdir(parents=True, exist_ok=True)
     for backend in backends:
         archive_path = output / f"aifilesorter-backends-{manifest['architecture']}-{backend}.zip"
         with zipfile.ZipFile(archive_path, "w", compression=zipfile.ZIP_DEFLATED) as archive:
-            for runtime in dict.fromkeys(("wocuda", RUNTIMES[backend])):
+            for runtime in dict.fromkeys(("wocuda", runtimes[backend])):
                 for entry in manifest["runtimes"][runtime]:
                     path = source / reverse[runtime] / "bin" / entry["name"]
                     if path.stat().st_size != entry["size"] or file_hash(path) != entry["sha256"]:

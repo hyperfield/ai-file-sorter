@@ -7,9 +7,10 @@
 #include "WindowsGgmlRuntime.hpp"
 #include "BackendInstallPaths.hpp"
 #include "BackendMaintenance.hpp"
+#include "BackendArchiveInstaller.hpp"
 #include "BackendHardwarePolicy.hpp"
 #include "LocalBackendRuntime.hpp"
-#include "LinuxGgmlRuntime.hpp"
+#include "UnixGgmlRuntime.hpp"
 
 #include <QApplication>
 #include <QCloseEvent>
@@ -43,12 +44,14 @@ QString backend_name(const QString& id)
 {
     if (id == "cuda") return QStringLiteral("CUDA (NVIDIA)");
     if (id == "vulkan") return QStringLiteral("Vulkan");
+    if (id == "metal") return QStringLiteral("Metal");
     return QCoreApplication::translate("BackendSetupDialog", "CPU only");
 }
 
 int backend_preference(const QString& id)
 {
     if (id == "cuda") return 0;
+    if (id == "metal") return 0;
     if (id == "vulkan") return 1;
     return 2;
 }
@@ -69,6 +72,9 @@ BackendSetupDialog::BackendSetupDialog(Options options, QWidget* parent)
       catalog_(options_.application_directory, options_.download_base_url)
 {
     if (options_.runtime_directory.empty()) options_.runtime_directory = BackendInstallPaths::root(options_.application_directory);
+#ifdef __APPLE__
+    options_.defer_installation = true;
+#endif
 #ifdef AI_FILE_SORTER_LIGHT
     options_.defer_installation |= LocalBackendRuntime::available();
 #endif
@@ -220,10 +226,10 @@ void BackendSetupDialog::update_choice()
     guidance_->setText(pack.id == "cpu" ? tr("Runs on the CPU. Smallest download.")
         : tr("Uses the selected GPU backend and includes a separate CPU backend for fallback."));
     size_label_->setText(tr("Installed size %1").arg(QString::fromStdString(Utils::format_size(pack.installed_bytes))));
-    const auto runtime = pack.id == "cpu" ? "wocuda" : (pack.id == "cuda" ? "wcuda" : "wvulkan");
+    const auto runtime = BackendMaintenance::runtime_name(pack.id).toStdString();
     const auto cpu_directory = options_.runtime_directory / "lib/ggml/wocuda";
     const auto directory = options_.runtime_directory / "lib/ggml" / runtime;
-    const auto manifest = options_.application_directory / "BackendPacks.json";
+    const auto manifest = BackendInstallPaths::manifest_path(options_.application_directory);
     const BackendMaintenance maintenance(options_.application_directory, options_.runtime_directory);
     try { queued_ = maintenance.pending(pack.id) == BackendMaintenance::Pending::Install; }
     catch (const std::exception& error) { show_failure(QString::fromUtf8(error.what())); return; }
@@ -252,6 +258,9 @@ void BackendSetupDialog::set_busy(bool busy)
     busy_ = busy;
     backend_combo_->setEnabled(!busy);
     close_button_->setEnabled(!installing_);
+#ifdef __APPLE__
+    close_button_->setEnabled(true);
+#endif
     update_completion_controls();
 }
 
@@ -321,6 +330,7 @@ void BackendSetupDialog::install_from_zip()
 
 void BackendSetupDialog::install_archive(const std::filesystem::path& archive)
 {
+    cancel_requested_ = false;
     auto destination = options_.runtime_directory;
     if (options_.defer_installation) {
         try {
@@ -328,19 +338,15 @@ void BackendSetupDialog::install_archive(const std::filesystem::path& archive)
             destination = staging_directory_;
         } catch (const std::exception& error) { show_failure(QString::fromUtf8(error.what())); return; }
     }
-#if defined(AI_FILE_SORTER_LIGHT) && defined(_WIN32)
+#if defined(AI_FILE_SORTER_LIGHT)
     const auto own_directory = Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString());
     if (!options_.defer_installation && options_.application_directory == own_directory) {
-        if (!WindowsGgmlRuntime::unlock_for_installation()) {
-            show_failure(tr("Restart AI File Sorter before changing installed backends."));
-            return;
-        }
-        runtime_lock_released_ = true;
-    }
+#ifdef _WIN32
+        const bool unlocked = WindowsGgmlRuntime::unlock_for_installation();
+#else
+        const bool unlocked = UnixGgmlRuntime::unlock_for_installation();
 #endif
-#if defined(AI_FILE_SORTER_LIGHT) && defined(__linux__)
-    if (!options_.defer_installation && options_.application_directory == Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString())) {
-        if (!LinuxGgmlRuntime::unlock_for_installation()) {
+        if (!unlocked) {
             show_failure(tr("Restart AI File Sorter before changing installed backends."));
             return;
         }
@@ -353,21 +359,48 @@ void BackendSetupDialog::install_archive(const std::filesystem::path& archive)
     progress_->setRange(0, 0);
     progress_->show();
     status_->setText(tr("Verifying and installing..."));
-#ifdef _WIN32
+#ifdef __APPLE__
+    prepare_native_archive(archive, destination);
+#elif defined(_WIN32)
     const auto script = options_.application_directory / "Install-LocalBackends.ps1";
     installer_->start(QStandardPaths::findExecutable(QStringLiteral("powershell.exe")),
         {"-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", QString::fromStdString(Utils::path_to_utf8(script)),
          "-Backend", selected_pack().id, "-Source", QString::fromStdString(Utils::path_to_utf8(archive)),
          "-InstallDirectory", QString::fromStdString(Utils::path_to_utf8(destination)),
-         "-ManifestPath", QString::fromStdString(Utils::path_to_utf8(options_.application_directory / "BackendPacks.json")),
+         "-ManifestPath", QString::fromStdString(Utils::path_to_utf8(BackendInstallPaths::manifest_path(options_.application_directory))),
          "-AllowRunningProcessId", QString::number(QCoreApplication::applicationPid())});
 #else
     installer_->start(QStandardPaths::findExecutable(QStringLiteral("python3")),
         {QString::fromStdString(Utils::path_to_utf8(options_.application_directory / "install_local_backends.py")),
          "--backend", selected_pack().id, "--source", QString::fromStdString(Utils::path_to_utf8(archive)),
-         "--manifest", QString::fromStdString(Utils::path_to_utf8(options_.application_directory / "BackendPacks.json")),
+         "--manifest", QString::fromStdString(Utils::path_to_utf8(BackendInstallPaths::manifest_path(options_.application_directory))),
          "--install-directory", QString::fromStdString(Utils::path_to_utf8(destination))});
 #endif
+}
+
+void BackendSetupDialog::prepare_native_archive(const std::filesystem::path& archive, const std::filesystem::path& destination)
+{
+    const auto backend = selected_pack().id;
+    worker_ = std::jthread([this, archive, destination, backend] {
+        bool scheduling = false;
+        try {
+            BackendArchiveInstaller::prepare(archive, BackendInstallPaths::manifest_path(options_.application_directory),
+                                            destination, backend, cancel_requested_);
+            if (cancel_requested_) throw std::runtime_error("Backend installation cancelled.");
+            scheduling = true;
+            BackendMaintenance(options_.application_directory, options_.runtime_directory).schedule_install(backend, destination);
+            post([](auto& dialog) { dialog.finish_installation(); });
+        } catch (const std::exception& error) {
+            if (!scheduling) {
+                std::error_code cleanup_error;
+                std::filesystem::remove_all(destination, cleanup_error);
+            }
+            post([message = QString::fromUtf8(error.what())](auto& dialog) {
+                dialog.installing_ = false;
+                dialog.show_failure(message);
+            });
+        }
+    });
 }
 
 QString BackendSetupDialog::restore_runtime_lock()
@@ -380,9 +413,9 @@ QString BackendSetupDialog::restore_runtime_lock()
         runtime_lock_released_ = false;
     }
 #endif
-#if defined(AI_FILE_SORTER_LIGHT) && defined(__linux__)
+#if defined(AI_FILE_SORTER_LIGHT) && (defined(__linux__) || defined(__APPLE__))
     if (runtime_lock_released_) {
-        try { LinuxGgmlRuntime::lock_installation(options_.runtime_directory); }
+        try { UnixGgmlRuntime::lock_installation(options_.runtime_directory); }
         catch (const std::exception& error) { return QString::fromUtf8(error.what()); }
         runtime_lock_released_ = false;
     }
@@ -426,6 +459,7 @@ void BackendSetupDialog::finish_installation()
     progress_->setRange(0, kProgressMaximum);
     progress_->setValue(kProgressMaximum);
     update_choice();
+    if (close_requested_) QDialog::accept();
 }
 
 void BackendSetupDialog::show_failure(const QString& message)
@@ -440,6 +474,14 @@ void BackendSetupDialog::show_failure(const QString& message)
 
 void BackendSetupDialog::reject()
 {
+#ifdef __APPLE__
+    if (installing_) {
+        close_requested_ = true;
+        cancel_requested_ = true;
+        close_button_->setEnabled(false);
+        return;
+    }
+#endif
     if (installing_) return;
     if (busy_ && downloader_) {
         close_requested_ = true;
@@ -455,6 +497,9 @@ void BackendSetupDialog::reject()
 void BackendSetupDialog::closeEvent(QCloseEvent* event)
 {
     if (installing_) {
+#ifdef __APPLE__
+        reject();
+#endif
         event->ignore();
         return;
     }

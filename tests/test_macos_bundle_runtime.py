@@ -80,6 +80,31 @@ class MacOSBundleRuntimeTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "Missing runtime dependency:.*libcurl.*libleaf"):
             self.closure.collect()
 
+    def test_light_audit_rejects_payloads_and_direct_inference_imports(self):
+        resources = self.bundle / "Contents/Resources"
+        resources.mkdir()
+        (resources / "BackendPacks.json").write_text("{}")
+        runtime.audit_light(self.bundle, self.executable)
+        payload = self.bundle / "Contents/Frameworks/libggml-metal.dylib"
+        payload.write_bytes(b"forbidden payload")
+        with self.assertRaisesRegex(RuntimeError, "local inference payload"):
+            runtime.audit_light(self.bundle, self.executable)
+        payload.unlink()
+        subprocess.run(["install_name_tool", "-change", str(self.curl), "@rpath/libllama.dylib",
+                        str(self.executable)], check=True, capture_output=True)
+        with self.assertRaisesRegex(RuntimeError, "links local inference"):
+            runtime.audit_light(self.bundle, self.executable)
+
+    def test_light_audit_rejects_statically_linked_inference(self):
+        resources = self.bundle / "Contents/Resources"
+        resources.mkdir()
+        (resources / "BackendPacks.json").write_text("{}")
+        static = self.compile("static-inference", "int llama_backend_init(void) { return 0; }\n"
+                              "int main(void) { return llama_backend_init(); }\n")
+        shutil.copy2(static, self.executable)
+        with self.assertRaisesRegex(RuntimeError, "statically linked inference"):
+            runtime.audit_light(self.bundle, self.executable)
+
     def test_original_rpath_takes_precedence_over_a_stale_staged_library(self):
         subprocess.run(["install_name_tool", "-change", str(self.curl),
                         "@rpath/libcurl.4.dylib", str(self.executable)], check=True, capture_output=True)

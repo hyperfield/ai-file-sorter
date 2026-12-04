@@ -22,6 +22,8 @@ MACOS_CANONICAL_APP_NAME := AIFileSorter
 MACOS_CANONICAL_APP_BUNDLE := ./$(MACOS_CANONICAL_APP_NAME).app
 MACOS_LEGACY_APP_BUNDLES := ./AIFileSorter-M1.app ./AIFileSorter-M2-M3.app ./AIFileSorter-M2-M5.app ./AIFileSorter-Intel.app
 MACOS_RELEASE_VERIFY_SCRIPT := ./scripts/verify_macos_release.sh
+MACOS_DIST_DIR ?= $(if $(AI_FILE_SORTER_DIST_DIR),$(AI_FILE_SORTER_DIST_DIR),$(HOME)/projects/dist/ai-file-sorter)
+MACOS_FULL_BUNDLE_DIR := $(MACOS_DIST_DIR)/macos-bundles/full
 
 # Goals that should not require toolchain/dependency discovery.
 NON_BUILD_GOALS := clean
@@ -36,17 +38,22 @@ endif
 # Usage: make LLAMA_MULTI_VARIANT=1
 LLAMA_MULTI_VARIANT ?= 0
 LIGHT ?= 0
+ifeq ($(UNAME),Darwin)
+LIGHT_BACKEND_SOURCE_DIR ?= $(MACOS_DIST_DIR)/macos-backend-runtime/$(if $(MACOS_ARCH),$(MACOS_ARCH),$(UNAME_M))
+else
 LIGHT_BACKEND_SOURCE_DIR ?= ./lib/precompiled
+endif
 ifneq ($(filter $(LIGHT),0 1),$(LIGHT))
 $(error LIGHT must be 0 or 1)
 endif
 ifeq ($(LIGHT),1)
-ifneq ($(UNAME),Linux)
-$(error LIGHT=1 is supported only on Linux; use the Windows build script's -Light switch on Windows)
+ifeq ($(filter Linux Darwin,$(UNAME)),)
+$(error LIGHT=1 requires Linux or macOS; use the Windows build script's -Light switch on Windows)
 endif
 BIN_DIR := ./bin/light
 OBJ_DIR := $(OBJ_ROOT)/light
 CXXFLAGS += -DAI_FILE_SORTER_LIGHT -DAI_FILE_SORTER_LIGHT_USER_BACKENDS
+CXXFLAGS += -DAI_FILE_SORTER_UPDATE_MODE_NOTIFY_ONLY
 endif
 GGML_PRECOMPILED_SUBDIR ?= precompiled
 
@@ -88,6 +95,9 @@ endif
 
 else ifeq ($(UNAME), Darwin)
     MACOS_ARCH ?= $(UNAME_M)
+ifeq ($(LIGHT),1)
+    BIN_DIR := ./bin/light/$(MACOS_ARCH)
+endif
     DEFAULT_BREW_PREFIX := $(shell if [ "$(MACOS_ARCH)" = "arm64" ]; then echo /opt/homebrew; else echo /usr/local; fi)
 ifeq ($(origin BREW_PREFIX),undefined)
     ifeq ($(MACOS_ARCH),x86_64)
@@ -125,6 +135,9 @@ endif
     export CPPFLAGS += -I$(LIBFFI_PREFIX)/include
     PLATFORM := MacOS
     CXXFLAGS += -DMACOS -DAI_FILE_SORTER_HAS_MTMD -Wno-deprecated -Iinclude/llama -mmacosx-version-min=$(MACOSX_DEPLOYMENT_TARGET)
+ifeq ($(LIGHT),1)
+    CXXFLAGS := $(filter-out -Iinclude/llama,$(CXXFLAGS))
+endif
     ifneq ($(MACOS_ARCH),x86_64)
     CXXFLAGS += -DENABLE_METAL -DGGML_USE_METAL
     endif
@@ -187,7 +200,10 @@ endif
     LDFLAGS += $(QT_LDFLAGS)
 
     LDFLAGS += -lcurl -ljsoncpp -lsqlite3 -lcrypto -lfmt -lspdlog -lssl -lllama-common -lllama -lggml -lggml-base -lmtmd -lintl -pthread
-	LDFLAGS += -framework Metal -framework Foundation
+ifeq ($(LIGHT),1)
+    LDFLAGS := $(filter-out -lllama-common -lllama -lggml -lggml-base -lmtmd,$(LDFLAGS))
+endif
+	LDFLAGS += -framework Metal -framework Foundation -framework CoreGraphics
     LDFLAGS += -Wl,-rpath,@loader_path/lib -Wl,-rpath,@loader_path/../lib/$(GGML_PRECOMPILED_SUBDIR)
     BIN_SUBDIR := $(patsubst ./bin/%,%,$(BIN_DIR))
     ifneq ($(BIN_SUBDIR),$(BIN_DIR))
@@ -346,6 +362,11 @@ endif
 
 # Enable mtmd progress callback only when the linked libmtmd provides it.
 MTMD_PROGRESS_CALLBACK ?= auto
+ifeq ($(LIGHT),1)
+ifeq ($(MTMD_PROGRESS_CALLBACK),auto)
+MTMD_PROGRESS_CALLBACK := $(if $(shell sed -n '/MTMD_API.*mtmd_helper_set_progress_callback/p' include/external/llama.cpp/tools/mtmd/mtmd-helper.h 2>/dev/null),1,0)
+endif
+endif
 MTMD_LIB_CANDIDATES :=
 ifeq ($(UNAME), Linux)
 MTMD_LIB_CANDIDATES := ./lib/precompiled/cpu/bin/libmtmd.so ./lib/precompiled/libmtmd.so
@@ -381,6 +402,11 @@ endif
 
 # Enable mtmd log callback only when the linked libmtmd provides it.
 MTMD_LOG_CALLBACK ?= auto
+ifeq ($(LIGHT),1)
+ifeq ($(MTMD_LOG_CALLBACK),auto)
+MTMD_LOG_CALLBACK := $(if $(shell sed -n '/MTMD_API.*mtmd_helper_log_set/p' include/external/llama.cpp/tools/mtmd/mtmd-helper.h 2>/dev/null),1,0)
+endif
+endif
 ifeq ($(MTMD_LOG_CALLBACK),auto)
 MTMD_LOG_CALLBACK := $(shell \
 	if command -v nm >/dev/null 2>&1; then \
@@ -550,7 +576,7 @@ SRCS = main.cpp $(wildcard $(SRC_DIR)/*.cpp)
 SRCS := $(filter-out $(SRC_DIR)/MainAppTestAccess.cpp,$(SRCS))
 OBJS = $(patsubst %.cpp, $(OBJ_DIR)/%.o, $(notdir $(SRCS)))
 ifeq ($(UNAME),Darwin)
-OBJS += $(OBJ_DIR)/OneDriveMacMutations.o
+OBJS += $(OBJ_DIR)/OneDriveMacMutations.o $(OBJ_DIR)/MacMetalProbe.o
 else
 SRCS := $(filter-out $(SRC_DIR)/OneDriveMac%.cpp,$(SRCS))
 endif
@@ -573,7 +599,9 @@ endif
 PRECOMPILED_LLAMA :=
 ifeq ($(UNAME), Darwin)
 ifneq ($(LLAMA_MULTI_VARIANT),0)
+ifneq ($(LIGHT),1)
 PRECOMPILED_LLAMA := precompiled_llama
+endif
 endif
 endif
 
@@ -588,7 +616,11 @@ light:
 
 ifeq ($(LIGHT),1)
 stage_light_backends:
+ifeq ($(UNAME),Darwin)
+	python3 scripts/macos_backend_packs.py --stage --source "$(LIGHT_BACKEND_SOURCE_DIR)" --light-directory "$(BIN_DIR)" --arch "$(MACOS_ARCH)"
+else
 	python3 scripts/linux_backend_packs.py --stage --source $(LIGHT_BACKEND_SOURCE_DIR) --light-directory $(BIN_DIR)
+endif
 all: stage_light_backends
 install: stage_light_backends
 endif
@@ -611,12 +643,16 @@ endif
 define MACOS_RELEASE_TEMPLATE
 $1:
 ifeq ($(UNAME), Darwin)
+ifeq ($(LIGHT),1)
+	$(MAKE) MACOS_RELEASE_LIGHT MACOS_ARCH=$(if $(filter intel,$5),x86_64,arm64)
+else
 	@echo "Preparing macOS release target $1..."
 	rm -rf $6 $3 $(MACOS_CANONICAL_APP_BUNDLE) $(MACOS_LEGACY_APP_BUNDLES) $4
 	$(MAKE) $2
-	bash ./scripts/create_macos_bundle.sh --$5
-	REBUILD_BUNDLE_BEFORE_PACKAGE=0 bash ./scripts/create_dmg.sh --$5
-	bash $(MACOS_RELEASE_VERIFY_SCRIPT) --bundle "$(CURDIR)/AIFileSorter.app" --dmg "$(CURDIR)/$4" --app-display-name "$7"
+	AI_FILE_SORTER_DIST_DIR="$(MACOS_DIST_DIR)" bash ./scripts/create_macos_bundle.sh --$5
+	AI_FILE_SORTER_DIST_DIR="$(MACOS_DIST_DIR)" REBUILD_BUNDLE_BEFORE_PACKAGE=0 bash ./scripts/create_dmg.sh --$5
+	bash $(MACOS_RELEASE_VERIFY_SCRIPT) --bundle "$(MACOS_FULL_BUNDLE_DIR)/AIFileSorter.app" --dmg "$(MACOS_DIST_DIR)/macos-dmg/full/$(notdir $4)" --app-display-name "$7"
+endif
 else
 	@echo "$1 is only supported on macOS."
 endif
@@ -628,6 +664,15 @@ $(eval $(call MACOS_RELEASE_TEMPLATE,MACOS_RELEASE_INTEL,MACOS_LLAMA_INTEL,./bin
 
 MACOS_RELEASE_ALL: MACOS_RELEASE_M1 MACOS_RELEASE_M2
 	@printf "\nFinished building AI File Sorter for %s\n" "$(PLATFORM)"
+
+.PHONY: MACOS_RELEASE_LIGHT
+MACOS_RELEASE_LIGHT:
+ifeq ($(UNAME),Darwin)
+	$(MAKE) LIGHT=1 all
+	AI_FILE_SORTER_DIST_DIR="$(MACOS_DIST_DIR)" BUNDLE_ARCH="$(MACOS_ARCH)" EXECUTABLE_SRC="$(CURDIR)/bin/light/$(MACOS_ARCH)/aifilesorter" bash ./scripts/create_dmg.sh --light --default
+else
+	@echo "MACOS_RELEASE_LIGHT is only supported on macOS."
+endif
 
 $(TARGET): $(OBJS) $(QRC_OBJ) $(TRANSLATIONS_QRC_OBJ) $(DOC_LIBS) | doc_runtime_libs $(DOC_RUNTIME_DEPS)
 	mkdir -p $(BIN_DIR)
@@ -669,7 +714,7 @@ $(OBJ_DIR)/%.o: $(SRC_DIR)/%.cpp $(DOC_DEPS_HEADERS) $(BUILD_CONFIG_STAMP)
 	$(CXX) $(CXXFLAGS) $(INCLUDE_DIRS) -MMD -MP -MF $(@:.o=.d) -c $< -o $@
 
 ifeq ($(UNAME),Darwin)
-$(OBJ_DIR)/OneDriveMacMutations.o: $(SRC_DIR)/OneDriveMacMutations.mm $(DOC_DEPS_HEADERS) $(BUILD_CONFIG_STAMP)
+$(OBJ_DIR)/%.o: $(SRC_DIR)/%.mm $(DOC_DEPS_HEADERS) $(BUILD_CONFIG_STAMP)
 	mkdir -p $(OBJ_DIR)
 	$(CXX) $(CXXFLAGS) $(INCLUDE_DIRS) -fobjc-arc -MMD -MP -MF $(@:.o=.d) -c $< -o $@
 endif

@@ -94,12 +94,12 @@ UI-neutral headless flow used by integrations.
   Startup checks core DLL identities against that manifest, using matching CPU
   fallback or API mode when older portable installations leave incompatible DLLs.
   Windows uses the additional `-Light` switch for Installer and portable builds.
-  Linux uses `LIGHT=1` or the independent `make light` target. Its optional API
+  Linux and macOS use `LIGHT=1` or the independent `make light` target. Their optional API
   dispatch resolves symbols from verified shared libraries instead of creating
-  ELF startup dependencies. `NativeChatTemplate` uses a matching optional chat
+  startup inference dependencies. `NativeChatTemplate` uses a matching optional chat
   bridge, including native JSON schema compilation, so common-library C++ symbols
   also remain outside the Light executable.
-  Installer and Linux builds keep optional runtimes in per-user storage keyed by
+  Installer, Linux and macOS builds keep optional runtimes in per-user storage keyed by
   the bundled manifest hash; portable Windows keeps its existing runtime layout.
 - Local-model confirmation in the Light GUI opens `BackendSetupDialog` when
   runtimes are missing. `BackendPackCatalog` binds endpoint URLs to the exact
@@ -113,6 +113,13 @@ UI-neutral headless flow used by integrations.
   owners persist the selected model before requesting restart; save or launch
   failures leave the current app open. Linux uses a Python ZIP verifier with
   file locking and rollback.
+  macOS uses a native libzip archive preparer on a cancellable worker thread;
+  initial installations also enter the maintenance transaction. `UnixGgmlRuntime`
+  shares verified optional loading with Linux and selects `.dylib` names on macOS.
+  The macOS catalog exposes CPU/Metal, and an Objective-C++ probe checks Metal
+  availability without loading inference libraries. Downloaded signed libraries
+  remain outside the bundle. Dependency-closure audits reject inference payloads
+  in Light packaging; pack hashes are generated after signing.
   `BackendManagementDialog` exposes inventory, hardware rechecks and maintenance
   from Settings and model selection, including unsupported installed backends.
   `BackendMaintenance` queues verified replacements and removals without touching
@@ -128,7 +135,7 @@ UI-neutral headless flow used by integrations.
   management dialog so queued changes can be reviewed or cancelled.
   Linux runtime selection also filters installed GPU packs by detected driver
   support before choosing a GPU library directory or its CPU fallback.
-  The website development endpoint supports Windows and Linux immutable packs,
+  The website development endpoint supports Windows, Linux and macOS immutable packs,
   HEAD requests and resumable byte ranges under the manifest fingerprint.
 - New registry/settings/integration paths should use `HFStudio`. Compatibility
   code may still need to read or clean legacy `Quicknode` locations.

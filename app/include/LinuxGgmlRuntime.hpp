@@ -1,30 +1,5 @@
 #pragma once
-#include <filesystem>
+#include "UnixGgmlRuntime.hpp"
 
-/** @brief Loads an optional Linux runtime without creating ELF startup dependencies. */
-namespace LinuxGgmlRuntime {
-/** @brief Loads a verified GPU runtime or its CPU fallback, if installed.
- * @param application_directory Directory containing the release manifest.
- */
-void initialize(const std::filesystem::path& application_directory);
-/** @brief Reports whether a local runtime was loaded at process startup. */
-bool available();
-/** @brief Acquires the shared installation lock for this process.
- * @param directory Runtime installation root.
- */
-void lock_installation(const std::filesystem::path& directory);
-/** @brief Releases the installation lock only while local libraries are unloaded. */
-bool unlock_for_installation();
-/** @brief Resolves an API from the loaded runtime or reports missing backend setup.
- * @param name Exported C API name.
- */
-void* symbol(const char* name);
-/** @brief Resolves an API using its original header declaration for type checking.
- * @tparam Function Original function pointer type.
- * @param name Exported C API name.
- */
-template<class Function> Function function(const char* name)
-{
-    return reinterpret_cast<Function>(symbol(name));
-}
-}
+/** @brief Compatibility name for the shared Linux/macOS optional runtime. */
+namespace LinuxGgmlRuntime = UnixGgmlRuntime;

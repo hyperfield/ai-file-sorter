@@ -797,7 +797,9 @@ overrides. Linux/macOS builds do not embed or install a separate CA bundle.
    ```
 
    Set `EXECUTABLE_SRC` and `BUNDLE_OUTPUT_DIR` for a CMake executable or a separate
-   output directory. The packager copies the linked dependency closure, verifies
+   output directory. Full bundles default to
+   `~/projects/dist/ai-file-sorter/macos-bundles/full`; DMGs use `macos-dmg/full`
+   under that artifact root. The packager copies the linked dependency closure, verifies
    architectures, removes developer search paths, and checks actual loaded images
    from `/` with all `DYLD_*` overrides removed. System library references remain
    system references. Developer ID signing, notarization, and DMG creation are
@@ -972,7 +974,13 @@ Option A - CMake + vcpkg (recommended)
    CMake builds use `-DAI_FILE_SORTER_LIGHT=ON` in a separate build directory.
    The executable starts without llama/ggml shared libraries and loads verified
    optional runtimes from build-specific per-user storage after setup and restart.
-   macOS does not support Light mode.
+   macOS also supports Light through `make -C app light`, `LIGHT=1`, or
+   `-DAI_FILE_SORTER_LIGHT=ON`. Build its optional CPU/Metal runtimes with
+   `bash app/scripts/build_macos_light_backends.sh --arch arm64` first.
+   macOS packaging accepts `-Light` or `--light`, keeps separate bundles/DMGs,
+   and installs optional runtimes outside the signed app without developer tools.
+   See [macOS Light builds](docs/macos-light-builds.md) for Make/CMake, Intel,
+   signing, distribution and validation commands.
 
    Build Linux runtime artifacts with `app/scripts/build_llama_linux.sh` before
    building Light so its manifest identifies the matching optional packs. Then run:

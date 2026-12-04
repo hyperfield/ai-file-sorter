@@ -1,5 +1,8 @@
 #include "BackendHardwareProbe.hpp"
 #include "WindowsCudaProbe.hpp"
+#ifdef __APPLE__
+#include "MacMetalProbe.hpp"
+#endif
 #include <QLibrary>
 #include <QScopeGuard>
 #include <cstdint>
@@ -74,7 +77,9 @@ bool has_vulkan_device()
 BackendHardwareSupport detect_backend_hardware()
 {
     BackendHardwareSupport support;
-#ifdef _WIN32
+#if defined(__APPLE__)
+    support.metal = has_usable_metal_device();
+#elif defined(_WIN32)
     const auto driver = WindowsCudaProbe::probe_driver();
     support.cuda = driver.driver_initialized && driver.device_count > 0;
     support.cuda_driver_version = driver.driver_version;

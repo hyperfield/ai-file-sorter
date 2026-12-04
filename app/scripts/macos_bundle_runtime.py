@@ -18,6 +18,7 @@ MACHO_MAGICS = {bytes.fromhex(value) for value in (
     "cafebabf", "bfbafeca")}
 LOAD_COMMANDS = {"LC_LOAD_DYLIB", "LC_LOAD_WEAK_DYLIB", "LC_REEXPORT_DYLIB",
                  "LC_LOAD_UPWARD_DYLIB", "LC_LAZY_LOAD_DYLIB"}
+INFERENCE_PAYLOAD = re.compile(r"^(?:lib)?(?:llama|ggml|mtmd|aifs-chat)(?:[.\-]|$)|\.(?:metal|metallib|gguf)$", re.IGNORECASE)
 
 
 def run(*command):
@@ -67,6 +68,23 @@ def macho_files(bundle):
                 if stream.read(4) in MACHO_MAGICS:
                     images.add(path.resolve())
     return sorted(images)
+
+
+def audit_light(bundle, executable):
+    """Reject inference files and imports even when dependency staging copied them indirectly."""
+    if not (bundle / "Contents/Resources/BackendPacks.json").is_file():
+        raise RuntimeError("Light bundle is missing BackendPacks.json in Resources")
+    for path in bundle.rglob("*"):
+        if INFERENCE_PAYLOAD.search(path.name):
+            raise RuntimeError(f"Light bundle contains local inference payload: {path}")
+    for path in macho_files(bundle):
+        for dependency in inspect(path).dependencies:
+            if INFERENCE_PAYLOAD.search(Path(dependency).name):
+                raise RuntimeError(f"Light image links local inference: {path} -> {dependency}")
+    # Full CMake builds can embed static inference code with no dylib imports.
+    symbols = run("nm", "-g", "-j", "-U", str(executable)).splitlines()
+    if any(name.startswith(("_llama_", "_ggml_", "_mtmd_")) for name in symbols):
+        raise RuntimeError(f"Light executable contains statically linked inference: {executable}")
 
 
 def expand_path(value, loader, executable):
@@ -226,14 +244,19 @@ def verify_loaded(bundle, executable):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=("prepare", "verify-loaded"))
+    parser.add_argument("action", choices=("prepare", "verify-loaded", "audit-light"))
     parser.add_argument("--bundle", required=True, type=Path)
     parser.add_argument("--executable", required=True, type=Path)
     parser.add_argument("--runtime-subdir", default="precompiled")
     parser.add_argument("--source-executable", type=Path, help="Original executable before staging")
     parser.add_argument("--arch", choices=("arm64", "x86_64", "universal"))
     parser.add_argument("--files", type=Path, help="Write a NUL-delimited signing inventory")
+    parser.add_argument("--light", action="store_true", help="Reject local inference payloads and dependencies")
     args = parser.parse_args()
+    if args.light or args.action == "audit-light":
+        audit_light(args.bundle, args.executable)
+    if args.action == "audit-light":
+        return
     if args.action == "verify-loaded":
         verify_loaded(args.bundle, args.executable)
         return
@@ -243,6 +266,8 @@ def main():
     closure.collect()
     closure.rewrite(args.arch)
     closure.audit()
+    if args.light:
+        audit_light(args.bundle, args.executable)
     args.files.write_bytes(b"".join(os.fsencode(path) + b"\0" for path in sorted(closure.images)))
     print(f"Prepared {len(closure.images)} bundle images ({args.arch})")
 

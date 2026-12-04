@@ -15,7 +15,7 @@ TEST_CASE("Restart planning preserves user context and refreshes backend detecti
     const auto executable = QString::fromStdString(Utils::path_to_utf8(temp.path() / "aifilesorter-bin.exe"));
     QProcessEnvironment environment;
     const QStringList bindings = {"AI_FILE_SORTER_GGML_DIR", "AI_FILE_SORTER_GPU_BACKEND", "GGML_DISABLE_CUDA",
-        "LLAMA_ARG_DEVICE", "AI_FILE_SORTER_CUDA_RUNTIME_DIR", "AI_FILE_SORTER_VULKAN_RUNTIME_DLL"};
+        "LLAMA_ARG_DEVICE", "AI_FILE_SORTER_CUDA_RUNTIME_DIR", "AI_FILE_SORTER_VULKAN_RUNTIME_DLL", "GGML_METAL_PATH_RESOURCES"};
     for (const auto& key : bindings) environment.insert(key, "stale-backend");
     environment.insert("AI_FILE_SORTER_CONFIG_DIR", "nondefault-profile");
     environment.insert("AI_FILE_SORTER_BACKEND_PACK_BASE_URL", "http://localhost:8000/download/backends");

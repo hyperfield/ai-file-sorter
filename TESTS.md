@@ -4849,8 +4849,55 @@ Run `python3 tests/integration/test_linux_light.py --app <light-executable>
 --cpu-pack <matching-cpu-pack.zip> -v`.
 The Arch packaging regression includes a Light archive that retains setup files
 and Python runtime requirements while excluding all inference libraries.
-The Makefile regression checks isolated Light outputs, removal of backend link
-dependencies, and rejection of Light mode on macOS.
+The Makefile regression checks isolated Linux/macOS Light outputs and removal of
+backend link dependencies.
+
+### macOS Light backend setup
+
+`tests/packaging/test_macos_backend_packs.py` (`macos_backend_packs` in CTest)
+builds signed native Mach-O fixtures and verifies alias normalization, exact
+signed-byte identities, CPU fallback inside Metal packs, immutable website paths,
+Unicode/non-default install and reinstall, tampering, incomplete/unsafe/symlink
+archives, architecture/family rejection, active locks and storage redirects.
+The CLI case verifies custom artifact-root propagation through staging and pack output.
+`macos_bundle_runtime` also rejects inference payloads, imports and statically
+linked inference code in Light bundles.
+`make_build_config` checks independent Linux/macOS Light outputs, omitted
+inference link flags and custom macOS artifact-root propagation to runtime
+sources. Rebuild native targets before running their checks.
+`macos_light_options` (or `python3 tests/test_macos_light_options.py -v`) checks `-Light`/`--light` parsing
+on the bundle, DMG and verification scripts, including existing bundle variants.
+
+`tests/unit/test_backend_archive_installer.cpp` (`[backend-archive]`, also included
+in backend setup/management filters) checks native streamed verification, signed
+byte tampering, extra/missing/unsafe/duplicate entries, symlink rejection,
+architecture mismatch, cancellation, staging ownership and deferred Metal/CPU
+maintenance. A bundle relocation case verifies manifest lookup in sealed Resources
+and stable per-user release identity. macOS GUI tests use native preparation and
+restart-time publication.
+`tests/integration/test_macos_light_bundle.py --bundle <Light.app> --cpu-pack <zip>
+--metal-pack <zip> -v` verifies signed bundles, Unicode/read-only relocation,
+queued install/reinstall/removal, preserved settings/models, and text/image API
+use after removal, followed by strict signature and inference-payload audits.
+`[backend-live-management]` additionally uses actually loaded signed CPU dylibs
+when `AIFS_TEST_BACKEND_APPLICATION` and `AIFS_TEST_CPU_PACK` are supplied with an
+isolated profile. It drives native GUI reinstall, deferred removal, active-lock
+exclusion and cancellation while verifying loaded files remain unchanged.
+
+```sh
+python3 tests/integration/test_macos_light.py --app <Light-executable> \
+  --cpu-pack <matching-cpu.zip> --metal-pack <matching-metal.zip> -v
+```
+
+The production suite checks Mach-O imports and API-only startup, loopback text
+and image analysis, missing-runtime guidance, JSON/status contracts, restart
+handoff, queued installation/removal, preserved models, relocated/read-only app
+directories, real CPU/Metal loading, explicit CPU fallback, tamper rejection and
+active locks. Platform skips distinguish macOS coverage from Windows/Linux runs.
+`AIFS_TEST_BACKEND_APPLICATION=<manifest-directory>` enables runtime-dependent
+native chat/schema/context unit tests in Light with matching packs installed in
+an isolated `AI_FILE_SORTER_CONFIG_DIR`. These tests skip without that fixture;
+the full build continues using linked inference libraries.
 
 ### Guided GUI backend setup
 

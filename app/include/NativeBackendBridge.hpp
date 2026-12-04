@@ -4,7 +4,7 @@
 
 struct llama_model;
 
-/** @brief Release-matched native helpers exported by the optional Linux runtime. */
+/** @brief Release-matched native helpers exported by optional Unix runtimes. */
 extern "C" {
 /** @brief Formats the loaded model's chat prompt.
  * @param model Loaded model.

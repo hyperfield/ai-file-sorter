@@ -10,13 +10,13 @@ public:
     /** @brief A backend's requested change for the next process start. */
     enum class Pending { None, Install, Remove };
     /** @brief Binds maintenance to this release and its writable runtime storage.
-     * @param application_directory Directory containing the release manifest.
+     * @param application_directory Executable directory used to resolve the release manifest.
      * @param runtime_directory Installation root, or empty for the normal platform storage.
      */
     explicit BackendMaintenance(std::filesystem::path application_directory,
                                 std::filesystem::path runtime_directory = {});
     /** @brief Returns the fixed runtime directory name for a validated backend identifier.
-     * @param backend One of cpu, cuda or vulkan.
+     * @param backend One of cpu, cuda, vulkan or metal.
      */
     static QString runtime_name(const QString& backend);
     /** @brief Lists backend identifiers in fallback-first order. */

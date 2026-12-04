@@ -4,8 +4,11 @@
 #include "TestHooks.hpp"
 #include "TestHelpers.hpp"
 #include "Utils.hpp"
+#include "OptionalLlamaApi.hpp"
+#include "OptionalBackendTestSupport.hpp"
 
 TEST_CASE("llama context defaults expose valid callbacks through the configured headers") {
+    require_optional_test_runtime();
     const auto params = llama_context_default_params();
     CHECK(params.n_threads > 0);
     CHECK(params.n_threads_batch > 0);

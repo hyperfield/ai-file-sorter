@@ -72,6 +72,11 @@ private:
     void install_from_zip();
     /** @brief Invokes the shipped integrity-checking installer without a console window. */
     void install_archive(const std::filesystem::path& archive);
+    /** @brief Prepares and queues a native archive on the installation worker.
+     * @param archive Release-matched ZIP selected on the UI thread.
+     * @param destination Private maintenance staging directory.
+     */
+    void prepare_native_archive(const std::filesystem::path& archive, const std::filesystem::path& destination);
     /** @brief Handles transaction completion and restores the application runtime lock. */
     void installer_finished(int exit_code);
     /** @brief Finishes installation after deferred verification/queueing has completed. */

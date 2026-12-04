@@ -122,6 +122,10 @@ and packages install `libwebp7` for the fallback when Qt's WebP plugin is absent
   `python3 tests/test_macos_bundle_runtime.py -v`), then build a signed app using
   `app/scripts/create_macos_bundle.sh`. Its runtime audit verifies relocation and
   actual loaded paths in addition to the production TLS self-test.
+  For macOS Light, also run CTest's `macos_backend_packs`, the shared
+  `[backend-setup],[backend-management],[application-restart]` native cases, and
+  `tests/integration/test_macos_light.py` with matching CPU/Metal ZIPs.
+  See [macOS Light builds](macos-light-builds.md) for commands and signing checks.
 - Windows Vulkan startup: build the production app, its launcher when present,
   and `aifs_incompatible_vulkan_loader`, then run CTest's `windows_vulkan_startup`.
   Isolated process checks cover loader precedence, CPU fallback before GGML

@@ -9,7 +9,7 @@
 class BackendHardwareMonitor : public QObject {
 public:
     /** @brief Binds the monitor to a release and normal per-user/portable backend storage.
-     * @param application_directory Directory containing BackendPacks.json.
+     * @param application_directory Executable directory for the release.
      */
     explicit BackendHardwareMonitor(std::filesystem::path application_directory);
     /** @brief Joins driver probing before releasing callback ownership. */

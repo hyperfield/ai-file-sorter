@@ -6,6 +6,7 @@
 #include "LLMSelectionDialog.hpp"
 #include "LLMSelectionDialogTestAccess.hpp"
 #include "TestHelpers.hpp"
+#include "OptionalBackendTestSupport.hpp"
 
 #include <QComboBox>
 #include <QCryptographicHash>
@@ -102,6 +103,13 @@ public:
 #ifdef _WIN32
     static constexpr const char* library_name = "llama.dll";
     static constexpr const char* architecture = "windows-x64";
+#elif defined(__APPLE__)
+    static constexpr const char* library_name = "libllama.dylib";
+#if defined(__arm64__)
+    static constexpr const char* architecture = "macos-arm64";
+#else
+    static constexpr const char* architecture = "macos-x64";
+#endif
 #elif defined(__aarch64__)
     static constexpr const char* library_name = "libllama.so.0";
     static constexpr const char* architecture = "linux-arm64";
@@ -122,6 +130,8 @@ public:
         std::vector<QByteArray> payloads;
 #ifdef _WIN32
         const QStringList names = {"llama.dll", "llama-common.dll", "ggml.dll", "ggml-base.dll", "ggml-cpu.dll", "mtmd.dll"};
+#elif defined(__APPLE__)
+        const QStringList names = {"libllama.dylib", "libllama-common.dylib", "libggml.dylib", "libggml-base.dylib", "libggml-cpu.dylib", "libmtmd.dylib", "libaifs-chat.dylib"};
 #else
         const QStringList names = {"libllama.so.0", "libllama-common.so", "libggml.so.0", "libggml-base.so.0", "libggml-cpu.so", "libmtmd.so.0", "libaifs-chat.so"};
 #endif
@@ -146,7 +156,7 @@ public:
         cuda_files.append(QJsonObject{{"name", "cudart64_13.dll"}, {"size", 1},
             {"sha256", QString::fromLatin1(QCryptographicHash::hash("x", QCryptographicHash::Sha256).toHex())}});
         manifest = QJsonDocument(QJsonObject{{"schema_version", 1}, {"architecture", architecture},
-            {"runtimes", QJsonObject{{"wocuda", files}, {"wcuda", cuda_files}, {"wvulkan", files}}}}).toJson();
+            {"runtimes", QJsonObject{{"wocuda", files}, {"wcuda", cuda_files}, {"wvulkan", files}, {"wmetal", files}}}}).toJson();
         QFile manifest_file(QString::fromStdString(Utils::path_to_utf8(app / "BackendPacks.json")));
         if (!manifest_file.open(QIODevice::WriteOnly) || manifest_file.write(manifest) != manifest.size()) {
             throw std::runtime_error("Cannot write backend manifest fixture.");
@@ -162,6 +172,13 @@ public:
 #endif
     }
 
+    void apply_native_pending(const std::filesystem::path& directory = {}) const
+    {
+#ifdef __APPLE__
+        REQUIRE(BackendMaintenance(app, directory.empty() ? app : directory).apply_pending().isEmpty());
+#endif
+    }
+
     BackendSetupDialog::Options options(QString url, BackendHardwareSupport support = {}) const
     {
         return {app, temp.path() / "cache", std::move(url), support, app};
@@ -169,16 +186,88 @@ public:
 };
 } // namespace
 
+#if defined(__APPLE__) && defined(AI_FILE_SORTER_LIGHT)
+TEST_CASE("Native GUI maintenance stages changes while the signed CPU runtime is loaded", "[backend-live-management][gui]")
+{
+    const auto* application = std::getenv("AIFS_TEST_BACKEND_APPLICATION");
+    const auto* archive = std::getenv("AIFS_TEST_CPU_PACK");
+    if (!application || !archive) SKIP("Requires isolated installed CPU packs and AIFS_TEST_CPU_PACK.");
+    QtAppContext qt;
+    require_optional_test_runtime();
+    TempDir temporary;
+    BackendSetupDialog::Options options;
+    options.application_directory = Utils::utf8_to_path(application);
+    options.cache_directory = temporary.path();
+    options.hardware = BackendHardwareSupport{};
+    BackendMaintenance maintenance(options.application_directory);
+    const auto installed = maintenance.runtime_directory() / "lib/ggml/wocuda/libllama.dylib";
+    REQUIRE(std::filesystem::is_regular_file(installed));
+    const auto original_time = std::filesystem::last_write_time(installed);
+    BackendManagementDialog manager(options);
+    auto* inventory = manager.findChild<QTreeWidget*>("backendInventory");
+    REQUIRE(inventory->topLevelItemCount() == 2);
+    inventory->setCurrentItem(inventory->topLevelItem(0));
+    bool submitted = false;
+    bool completed = false;
+    QElapsedTimer deadline;
+    deadline.start();
+    QTimer automation;
+    constexpr int kPollMilliseconds = 10;
+    QObject::connect(&automation, &QTimer::timeout, &manager, [&] {
+        for (auto* dialog : manager.findChildren<QDialog*>()) {
+            auto* setup = dynamic_cast<BackendSetupDialog*>(dialog);
+            if (!setup) continue;
+            if (!submitted) {
+                submitted = true;
+                BackendSetupDialogTestAccess::install_archive(*setup, Utils::utf8_to_path(archive));
+            }
+            if (setup->installation_ready()) {
+                completed = true;
+                setup->findChild<QPushButton*>("backendRestartLaterButton")->click();
+            } else if (deadline.elapsed() > kUiTimeoutMilliseconds) setup->close();
+        }
+    });
+    automation.start(kPollMilliseconds);
+    {
+        EnvVarGuard no_developer_tools("PATH", "/no-developer-tools");
+        manager.findChild<QPushButton*>("backendManageInstall")->click();
+    }
+    automation.stop();
+    REQUIRE(completed);
+    CHECK(maintenance.pending("cpu") == BackendMaintenance::Pending::Install);
+    CHECK((std::filesystem::last_write_time(installed) == original_time));
+    CHECK_FALSE(maintenance.apply_pending().isEmpty());
+    manager.findChild<QPushButton*>("backendCancelPending")->click();
+    CHECK_FALSE(maintenance.has_pending());
+    maintenance.schedule_remove("all");
+    CHECK(std::filesystem::is_regular_file(installed));
+    CHECK_FALSE(maintenance.apply_pending().isEmpty());
+    maintenance.cancel_pending();
+    CHECK(LocalBackendRuntime::available());
+    CHECK((std::filesystem::last_write_time(installed) == original_time));
+}
+#endif
+
 TEST_CASE("Backend catalog binds download URLs to the bundled manifest and includes CPU fallback", "[backend-setup]")
 {
     BackendFixture fixture;
     const BackendPackCatalog catalog(fixture.app, "http://localhost:8000/download/backends/");
+    #ifdef __APPLE__
+    REQUIRE(catalog.packs().size() == 2);
+    CHECK(catalog.backend_ids() == QStringList{"cpu", "metal"});
+#else
     REQUIRE(catalog.packs().size() == 3);
+#endif
     const auto expected = QString::fromLatin1(QCryptographicHash::hash(fixture.manifest, QCryptographicHash::Sha256).toHex());
     CHECK(catalog.build_id() == expected);
     CHECK(catalog.packs()[0].download_url.endsWith("/" + QString::fromLatin1(BackendFixture::architecture) + "/" + expected + "/cpu.zip"));
+#ifdef __APPLE__
+    CHECK(catalog.packs()[1].id == "metal");
+    CHECK(catalog.packs()[1].installed_bytes == 2 * catalog.packs()[0].installed_bytes);
+#else
     CHECK(catalog.packs()[1].installed_bytes == 2 * catalog.packs()[0].installed_bytes + 1);
     CHECK(catalog.packs()[1].minimum_cuda_driver == 13000);
+#endif
 }
 
 TEST_CASE("Backend dialog offers supported hardware and reuses the model download bar style", "[backend-setup][gui]")
@@ -190,14 +279,23 @@ TEST_CASE("Backend dialog offers supported hardware and reuses the model downloa
     REQUIRE(choices);
     REQUIRE(choices->count() == 1);
     CHECK(choices->currentData().toString() == "cpu");
-    BackendSetupDialog gpu(fixture.options("https://example.test/backends", {true, true, 13000}));
+    BackendSetupDialog gpu(fixture.options("https://example.test/backends", {true, true, 13000, true}));
     choices = gpu.findChild<QComboBox*>("backendPackCombo");
+#ifdef __APPLE__
+    REQUIRE(choices->count() == 2);
+    CHECK(choices->currentData().toString() == "metal");
+#else
     REQUIRE(choices->count() == 3);
     CHECK(choices->currentData().toString() == "cuda");
-    BackendSetupDialog older_driver(fixture.options("https://example.test/backends", {true, true, 12000}));
+#endif
+    BackendSetupDialog older_driver(fixture.options("https://example.test/backends", {true, true, 12000, true}));
     auto* fallback_choices = older_driver.findChild<QComboBox*>("backendPackCombo");
     REQUIRE(fallback_choices->count() == 2);
+#ifdef __APPLE__
+    CHECK(fallback_choices->currentData().toString() == "metal");
+#else
     CHECK(fallback_choices->currentData().toString() == "vulkan");
+#endif
     QProgressBar reference;
     DownloadProgressStyle::configure(&reference);
     auto* progress = gpu.findChild<QProgressBar*>("backendDownloadProgress");
@@ -265,12 +363,16 @@ TEST_CASE("Explicit CPU setup acknowledges hardware without requesting an immedi
 {
     QtAppContext qt;
     BackendFixture fixture;
-    auto options = fixture.options("https://example.test/backends", {true, true, 13000});
+    auto options = fixture.options("https://example.test/backends", {true, true, 13000, true});
     options.preferred_backend = "cpu";
     BackendSetupDialog setup(std::move(options));
     CHECK(setup.findChild<QComboBox*>("backendPackCombo")->currentData().toString() == "cpu");
     BackendMaintenance maintenance(fixture.app, fixture.app);
+#ifdef __APPLE__
+    CHECK_FALSE(maintenance.observe_hardware("metal,cpu", true));
+#else
     CHECK_FALSE(maintenance.observe_hardware("cuda,vulkan,cpu", true));
+#endif
 }
 
 TEST_CASE("Backend management lists unsupported installs and queues cancellable removal", "[backend-management][gui]")
@@ -278,12 +380,17 @@ TEST_CASE("Backend management lists unsupported installs and queues cancellable 
     QtAppContext qt;
     BackendFixture fixture;
     std::filesystem::create_directories(fixture.app / "lib/ggml/wocuda");
-    std::filesystem::create_directories(fixture.app / "lib/ggml/wcuda");
+#ifdef __APPLE__
+    const QString gpu = "metal";
+#else
+    const QString gpu = "cuda";
+#endif
+    std::filesystem::create_directories(fixture.app / "lib/ggml" / BackendMaintenance::runtime_name(gpu).toStdString());
     BackendMaintenance maintenance(fixture.app, fixture.app);
     BackendManagementDialog manager(fixture.options("https://example.test/backends", {false, true, 0}));
     manager.show();
     auto* inventory = manager.findChild<QTreeWidget*>("backendInventory");
-    REQUIRE(inventory->topLevelItemCount() == 3);
+    REQUIRE(inventory->topLevelItemCount() == BackendPackCatalog(fixture.app).backend_ids().size());
     inventory->setCurrentItem(inventory->topLevelItem(0));
     CHECK_FALSE(manager.findChild<QPushButton*>("backendManageRemove")->isEnabled());
     inventory->setCurrentItem(inventory->topLevelItem(1));
@@ -299,12 +406,12 @@ TEST_CASE("Backend management lists unsupported installs and queues cancellable 
     });
     confirmation.start(0);
     manager.findChild<QPushButton*>("backendManageRemove")->click();
-    CHECK(maintenance.pending("cuda") == BackendMaintenance::Pending::Remove);
-    CHECK(maintenance.installed("cuda"));
+    CHECK(maintenance.pending(gpu) == BackendMaintenance::Pending::Remove);
+    CHECK(maintenance.installed(gpu));
     CHECK(manager.findChild<QPushButton*>("backendManagementRestart")->isVisible());
     manager.findChild<QPushButton*>("backendCancelPending")->click();
     CHECK_FALSE(maintenance.has_pending());
-    CHECK(maintenance.installed("cuda"));
+    CHECK(maintenance.installed(gpu));
     CHECK_FALSE(manager.findChild<QPushButton*>("backendManagementRestart")->isVisible());
 }
 
@@ -336,7 +443,7 @@ TEST_CASE("Backend management opens reinstall setup even when a backend already 
     CHECK_FALSE(manager.restart_requested());
 }
 
-#if defined(_WIN32) || defined(__linux__)
+#if defined(_WIN32) || defined(__linux__) || defined(__APPLE__)
 TEST_CASE("Deferred backend setup stages a verified offline pack without changing active files", "[backend-management][gui]")
 {
     QtAppContext qt;
@@ -376,6 +483,7 @@ TEST_CASE("Backend dialog downloads verifies and installs a CPU pack without a t
     REQUIRE(wait_until([&] { return dialog.installation_ready(); }));
     if (!preview.isEmpty()) dialog.grab().save(preview + ".complete.png");
     CHECK(progress->value() == 100);
+    fixture.apply_native_pending();
     CHECK(std::filesystem::file_size(fixture.app / "lib/ggml/wocuda" / BackendFixture::library_name) == kFixturePayloadBytes);
     CHECK(server.last_path.endsWith("/cpu.zip"));
     CHECK(dialog.findChild<QLabel*>("backendSetupStatus")->text().contains("Restart"));
@@ -422,6 +530,7 @@ TEST_CASE("Backend dialog rejects a corrupted pack and can retry a repaired down
     server.body = correct.zip_bytes;
     download->click();
     REQUIRE(wait_until([&] { return dialog.installation_ready(); }));
+    corrupt.apply_native_pending();
     CHECK(std::filesystem::file_size(corrupt.app / "lib/ggml/wocuda" / BackendFixture::library_name) == kFixturePayloadBytes);
 }
 
@@ -433,6 +542,7 @@ TEST_CASE("Backend dialog installs a matching offline ZIP with no network reques
     dialog.show();
     BackendSetupDialogTestAccess::install_archive(dialog, fixture.archive);
     REQUIRE(wait_until([&] { return dialog.installation_ready(); }));
+    fixture.apply_native_pending();
     CHECK(std::filesystem::exists(fixture.app / "lib/ggml/wocuda" / BackendFixture::library_name));
 }
 
@@ -446,6 +556,7 @@ TEST_CASE("Backend dialog installs outside the application directory", "[backend
     BackendSetupDialog dialog(std::move(options));
     BackendSetupDialogTestAccess::install_archive(dialog, fixture.archive);
     REQUIRE(wait_until([&] { return dialog.installation_ready(); }));
+    fixture.apply_native_pending(destination);
     CHECK(std::filesystem::exists(destination / "lib/ggml/wocuda" / BackendFixture::library_name));
     CHECK_FALSE(std::filesystem::exists(fixture.app / "lib/ggml/wocuda" / BackendFixture::library_name));
 }
@@ -456,6 +567,14 @@ TEST_CASE("Backend restart choice reaches the model selection settings owner", "
     BackendFixture fixture;
     EnvVarGuard profile("AI_FILE_SORTER_CONFIG_DIR", Utils::path_to_utf8(fixture.temp.path() / "profile"));
     Settings settings;
+    settings.set_analyze_images_by_content(false);
+    const auto model = fixture.temp.path() / "fixture.gguf";
+    std::ofstream(model, std::ios::binary) << "GGUF";
+    CustomLLM custom;
+    custom.name = "Restart fixture";
+    custom.path = Utils::path_to_utf8(model);
+    settings.set_active_custom_llm_id(settings.upsert_custom_llm(custom));
+    settings.set_llm_choice(LLMChoice::Custom);
     BackendSetupDialog setup(fixture.options("https://unavailable.invalid/backends"));
     setup.show();
     CHECK_FALSE(setup.findChild<QPushButton*>("backendRestartButton")->isVisible());

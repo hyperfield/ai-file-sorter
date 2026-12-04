@@ -143,6 +143,8 @@ class WindowsLightTests(headless.HeadlessOutputTests):
             application.mkdir()
             for name in (self.app_path.name, "BackendPacks.json", "install_local_backends.py"):
                 shutil.copy2(self.directory / name, application / name)
+            if sys.platform == "darwin" and (self.directory / "libpdfium.dylib").is_file():
+                shutil.copy2(self.directory / "libpdfium.dylib", application / "libpdfium.dylib")
         destination = self.backend_directory(application)
         maintenance = destination / ".backend-maintenance"
         stage_id = uuid.uuid4().hex
@@ -173,7 +175,8 @@ class WindowsLightTests(headless.HeadlessOutputTests):
         self.assertTrue(runtime.is_dir())
         self.assertFalse(pending.exists())
         self.assertFalse(stage.exists())
-        self.assertIn("Loaded Windows ggml runtime" if sys.platform == "win32" else "Loaded Linux local runtime", result.stderr)
+        runtime_message = {"win32": "Loaded Windows ggml runtime", "darwin": "Loaded macOS local runtime"}.get(sys.platform, "Loaded Linux local runtime")
+        self.assertIn(runtime_message, result.stderr)
         pending.write_text(json.dumps({"schema_version": 1, "build_id": fingerprint,
                                       "changes": {name: None for name in ("cpu", "cuda", "vulkan")}}), encoding="utf-8")
         if sys.platform == "win32":
@@ -185,7 +188,7 @@ class WindowsLightTests(headless.HeadlessOutputTests):
         self.assertFalse(runtime.exists())
         self.assertFalse(pending.exists())
         self.assertEqual(model.read_bytes(), b"model-must-survive")
-        self.assertNotIn("Loaded Windows ggml runtime" if sys.platform == "win32" else "Loaded Linux local runtime", removed.stderr)
+        self.assertNotIn(runtime_message, removed.stderr)
 
     def test_text_api_analysis_creates_a_review_plan(self):
         requests = self.start_api(lambda _: 'Documents')

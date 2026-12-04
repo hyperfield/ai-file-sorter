@@ -66,7 +66,7 @@ ApplicationRestart::LaunchPlan ApplicationRestart::make_plan(
 #endif
     for (const auto* name : {"AI_FILE_SORTER_GGML_DIR", "AI_FILE_SORTER_GPU_BACKEND",
                             "AI_FILE_SORTER_CUDA_RUNTIME_DIR", "AI_FILE_SORTER_VULKAN_RUNTIME_DLL",
-                            "GGML_DISABLE_CUDA", "LLAMA_ARG_DEVICE"}) environment.remove(QString::fromLatin1(name));
+                            "GGML_DISABLE_CUDA", "GGML_METAL_PATH_RESOURCES", "LLAMA_ARG_DEVICE"}) environment.remove(QString::fromLatin1(name));
     environment.insert(QString::fromLatin1(kParentPidEnvironment), QString::number(parent_pid));
     return {std::move(executable), std::move(arguments), std::move(environment)};
 }

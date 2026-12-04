@@ -18,6 +18,7 @@ QString setup_text(const char* text) { return QCoreApplication::translate("Backe
 QString backend_label(const QString& id)
 {
     if (id == "cpu") return setup_text("CPU only");
+    if (id == "metal") return QStringLiteral("Metal");
     return id == "cuda" ? QStringLiteral("CUDA (NVIDIA)") : QStringLiteral("Vulkan");
 }
 }
@@ -118,7 +119,7 @@ void BackendManagementDialog::refresh()
     const QSignalBlocker block(inventory_);
     inventory_->clear();
     try {
-        for (const auto& id : BackendMaintenance::backend_ids()) {
+        for (const auto& id : catalog_.backend_ids()) {
             QString state = maintenance_.installed(id) ? tr("Installed") : tr("Not installed");
             const auto pending = maintenance_.pending(id);
             if (pending == BackendMaintenance::Pending::Install) state = tr("Installation pending");
@@ -154,7 +155,10 @@ void BackendManagementDialog::update_removal_actions()
     if (detecting_) return;
     try {
         const auto id = selected_backend();
-        const bool gpu = maintenance_.installed_after_restart("cuda") || maintenance_.installed_after_restart("vulkan");
+        const auto backends = catalog_.backend_ids();
+        const bool gpu = std::any_of(backends.begin(), backends.end(), [&](const auto& backend) {
+            return backend != "cpu" && maintenance_.installed_after_restart(backend);
+        });
         const bool selected = !id.isEmpty() && maintenance_.installed_after_restart(id);
         remove_->setEnabled(selected && (id != "cpu" || !gpu));
         remove_all_->setEnabled(gpu || maintenance_.installed_after_restart("cpu"));

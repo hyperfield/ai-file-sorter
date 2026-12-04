@@ -186,6 +186,9 @@ class HeadlessOutputTests(unittest.TestCase):
         runtime = relocated / "libpdfium.dylib"
         shutil.copy2(self.app_path, executable)
         shutil.copy2(self.app_path.parent / runtime.name, runtime)
+        manifest = self.app_path.parent / "BackendPacks.json"
+        if manifest.is_file():
+            shutil.copy2(manifest, relocated / manifest.name)
         result = self.launch(
             "--headless", "--operation", "categorize", "--path", str(self.source),
             "--review-only", "--status-file", str(self.status),

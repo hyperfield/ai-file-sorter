@@ -43,7 +43,7 @@
 #include "GgmlRuntimePaths.hpp"
 #include "BackendInstallPaths.hpp"
 #include "BackendMaintenance.hpp"
-#include "LinuxGgmlRuntime.hpp"
+#include "UnixGgmlRuntime.hpp"
 #include "LocalBackendRuntime.hpp"
 #include "HeadlessAnalysisCommand.hpp"
 #include "ImageAnalyzer.hpp"
@@ -1064,10 +1064,10 @@ int run_application(const ParsedArguments& parsed_args) {
         if (!error.isEmpty()) qputenv("AI_FILE_SORTER_BACKEND_MAINTENANCE_ERROR", error.toUtf8());
     }
 #endif
-#if defined(__APPLE__)
+#if (defined(__linux__) || defined(__APPLE__)) && defined(AI_FILE_SORTER_LIGHT)
+    UnixGgmlRuntime::initialize(Utils::utf8_to_path(Utils::get_executable_path()).parent_path());
+#elif defined(__APPLE__)
     ensure_ggml_backend_dir();
-#elif defined(__linux__) && defined(AI_FILE_SORTER_LIGHT)
-    LinuxGgmlRuntime::initialize(Utils::utf8_to_path(Utils::get_executable_path()).parent_path());
 #elif defined(_WIN32)
     ensure_windows_ggml_backend_env();
     preload_windows_vulkan_runtime_if_requested();

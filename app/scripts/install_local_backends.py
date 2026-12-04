@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify and transactionally install a matching Linux backend ZIP without root access."""
+"""Developer CLI: verify and transactionally install Linux/macOS backend ZIPs with the app closed."""
 import argparse
 import hashlib
 import json
@@ -7,17 +7,22 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import sys
 import tempfile
 import zipfile
 
-RUNTIMES = {"cpu": "wocuda", "cuda": "wcuda", "vulkan": "wvulkan"}
+RUNTIMES = {"cpu": "wocuda", "cuda": "wcuda", "vulkan": "wvulkan", "metal": "wmetal"}
 COPY_CHUNK_BYTES = 1024 * 1024
 
 
 def expected_files(manifest, backend):
-    architecture = {"x86_64": "linux-x64", "aarch64": "linux-arm64"}.get(platform.machine())
+    architectures = {"arm64": "macos-arm64", "x86_64": "macos-x64"} if sys.platform == "darwin" else {"x86_64": "linux-x64", "aarch64": "linux-arm64"}
+    architecture = architectures.get(platform.machine())
     if manifest.get("schema_version") != 1 or manifest.get("architecture") != architecture:
         raise ValueError("This backend manifest does not match the system architecture.")
+    allowed = ("cpu", "metal") if sys.platform == "darwin" else ("cpu", "cuda", "vulkan")
+    if backend not in allowed:
+        raise ValueError("This backend is not supported on the current platform.")
     expected = {}
     for runtime in dict.fromkeys(("wocuda", RUNTIMES[backend])):
         entries = manifest.get("runtimes", {}).get(runtime, [])
@@ -40,7 +45,9 @@ def extract_verified(archive, work, expected):
         seen = set()
         for member in source.infolist():
             entry = expected.get(member.filename)
-            if not entry or member.filename in seen or member.file_size != entry["size"]:
+            file_type = (member.external_attr >> 16) & 0o170000
+            if (not entry or member.filename in seen or member.file_size != entry["size"]
+                    or member.flag_bits & 1 or (member.create_system == 3 and file_type not in (0, 0o100000))):
                 raise ValueError(f"Unexpected or incomplete backend archive entry: {member.filename}")
             seen.add(member.filename)
             destination = work / member.filename
@@ -83,9 +90,9 @@ def install(archive, manifest_path, install_directory, backend):
     expected = expected_files(manifest, backend)
     root = Path(install_directory).resolve()
     runtime_root = root / "lib/ggml"
-    runtime_root.mkdir(parents=True, exist_ok=True)
     if not runtime_root.resolve().is_relative_to(root):
         raise ValueError("Backend installation is outside the selected storage directory.")
+    runtime_root.mkdir(parents=True, exist_ok=True)
     with (root / "backend-install.lock").open("a+b") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)

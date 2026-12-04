@@ -50,7 +50,7 @@ void save_json(const std::filesystem::path& path, const QJsonObject& object)
 
 QString build_id(const std::filesystem::path& application)
 {
-    QFile manifest(native(application / "BackendPacks.json"));
+    QFile manifest(native(BackendInstallPaths::manifest_path(application)));
     if (!manifest.open(QIODevice::ReadOnly)) throw std::runtime_error("Cannot read the backend manifest.");
     return QString::fromLatin1(QCryptographicHash::hash(manifest.readAll(), QCryptographicHash::Sha256).toHex());
 }
@@ -252,7 +252,11 @@ bool remains_installed(const std::filesystem::path& root, const QJsonObject& cha
 
 void require_cpu_fallback(const std::filesystem::path& root, const QJsonObject& changes)
 {
-    if (!remains_installed(root, changes, "cpu") && (remains_installed(root, changes, "cuda") || remains_installed(root, changes, "vulkan")))
+    const auto backends = BackendMaintenance::backend_ids();
+    const bool has_gpu = std::any_of(backends.begin(), backends.end(), [&](const auto& id) {
+        return id != "cpu" && remains_installed(root, changes, id);
+    });
+    if (!remains_installed(root, changes, "cpu") && has_gpu)
         throw std::runtime_error("CPU fallback is required by installed GPU backends. Remove those first, or remove all backends.");
 }
 }
@@ -260,15 +264,23 @@ void require_cpu_fallback(const std::filesystem::path& root, const QJsonObject& 
 BackendMaintenance::BackendMaintenance(std::filesystem::path application, std::filesystem::path runtime)
     : application_(std::move(application)), root_(runtime.empty() ? BackendInstallPaths::root(application_) : std::move(runtime)),
       maintenance_(root_ / ".backend-maintenance")
-{}
+{
+#ifdef __APPLE__
+    // Resolve macOS system aliases such as /var -> /private/var before enforcing
+    // the no-symlink policy inside the explicitly selected runtime storage.
+    root_ = std::filesystem::weakly_canonical(root_);
+    maintenance_ = root_ / ".backend-maintenance";
+#endif
+}
 
-QStringList BackendMaintenance::backend_ids() { return {"cpu", "cuda", "vulkan"}; }
+QStringList BackendMaintenance::backend_ids() { return {"cpu", "cuda", "vulkan", "metal"}; }
 
 QString BackendMaintenance::runtime_name(const QString& backend)
 {
     if (backend == "cpu") return "wocuda";
     if (backend == "cuda") return "wcuda";
     if (backend == "vulkan") return "wvulkan";
+    if (backend == "metal") return "wmetal";
     throw std::runtime_error("Unknown local backend.");
 }
 
@@ -331,7 +343,7 @@ void BackendMaintenance::verify_staged(const QString& backend, const std::filesy
 {
     const auto directory = stage / "lib/ggml" / runtime_name(backend).toStdString();
     require_safe_path(root_, directory);
-    const auto entries = read_json(application_ / "BackendPacks.json").value("runtimes").toObject().value(runtime_name(backend)).toArray();
+    const auto entries = read_json(BackendInstallPaths::manifest_path(application_)).value("runtimes").toObject().value(runtime_name(backend)).toArray();
     if (entries.isEmpty()) throw std::runtime_error("Missing matching backend metadata.");
     for (const auto& entry : entries) {
         const auto object = entry.toObject();
