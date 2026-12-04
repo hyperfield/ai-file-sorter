@@ -3221,11 +3221,25 @@ Expected outcome: The matching Johnny.Decimal product is entitled, while unrelat
 Run: `./build-tests/ai_file_sorter_tests "PluginEntitlementService verifies signed device receipts"`
 
 #### Test case: PluginEntitlementService rejects invalid receipts
-Purpose: Ensure cached entitlement receipts are not accepted when tampered, expired, or bound to another device.
-Setup: Build signed test receipts with an altered payload, an expired offline window, and a mismatched device id.
+Purpose: Preserve signature, signer trust, active-entitlement, and device checks without periodic renewal.
+Setup: Build receipts with an altered payload, an untrusted signer id, revoked/refunded/expired entitlement status, and a mismatched device id.
 Procedure: Attempt to store each invalid receipt and query the Johnny.Decimal entitlement state.
 Expected outcome: Every invalid receipt is rejected and no local entitlement is granted.
 Run: `./build-tests/ai_file_sorter_tests "PluginEntitlementService rejects invalid receipts"`
+
+#### Test case: PluginEntitlementService keeps cached activations after the legacy offline window
+Purpose: Ensure upgrading the app restores existing activations without reentering a key or contacting the activation service.
+Setup: Write a signed, device-bound legacy receipt with an elapsed offline window directly into an isolated receipt directory.
+Procedure: Reopen the entitlement service and query matching and non-matching product/plugin IDs.
+Expected outcome: The matching activation remains usable; unrelated products and plugins stay locked, and the receipt bytes are unchanged.
+Run: `./build-tests/ai_file_sorter_tests "PluginEntitlementService keeps cached activations after the legacy offline window"`
+
+#### Test case: PluginEntitlementService stores activations without a renewal deadline
+Purpose: Ensure a signed activation can be stored and reopened without a recurring expiry requirement.
+Setup: Sign device-bound active receipts whose legacy offline window has elapsed, is absent, or is null.
+Procedure: Store each receipt, reopen the service, and query the licensed product.
+Expected outcome: All three receipts grant the matching entitlement without a new activation.
+Run: `./build-tests/ai_file_sorter_tests "PluginEntitlementService stores activations without a renewal deadline"`
 
 #### Test case: FolderStructurePluginManager installs signed declarative plugins
 Purpose: Verify signed `.aifsplugin` packages can contribute folder-structure templates and recognition guidance.
@@ -3250,7 +3264,7 @@ Run: `./build-tests/ai_file_sorter_tests "FolderStructurePluginManager requires 
 
 #### Test case: FolderStructurePluginManager installs licensed plugins with entitlement receipts
 Purpose: Ensure licensed folder-structure plugins install and load when a valid local entitlement receipt exists.
-Setup: Store a signed Johnny.Decimal entitlement receipt, then build a signed licensed Johnny.Decimal archive.
+Setup: Store a signed Johnny.Decimal entitlement receipt with an elapsed legacy offline window, then build a signed licensed Johnny.Decimal archive.
 Procedure: Install the archive and query installed plugins/profiles.
 Expected outcome: Installation succeeds and the licensed profile enables the enhanced index; disabling the plugin or removing its receipt restores the basic view.
 Run: `./build-tests/ai_file_sorter_tests "FolderStructurePluginManager installs licensed plugins with entitlement receipts"`

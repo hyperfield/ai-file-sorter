@@ -240,6 +240,12 @@ Install and manage folder-structure plugins from the **Plugins** menu. The app
 can suggest Numbered Folder Tools when it recognizes a compatible archive.
 Some plugins require a separate license and activation.
 
+After initial activation, the app verifies the signed receipt locally on that
+device. Activation does not require monthly online confirmation or repeated
+license-key entry. Existing receipts keep working after their legacy
+`offline_until` date. Removing the receipt or moving to another device requires
+activation again.
+
 Existing-folder sorting supports destination folders up to eight levels below
 the selected destination root. The app checks the destination in the background
 and checks it again before analysis. If a deeper folder is found, select a more

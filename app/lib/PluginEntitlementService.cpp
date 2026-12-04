@@ -4,7 +4,6 @@
 #include <openssl/evp.h>
 
 #include <QCryptographicHash>
-#include <QDateTime>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -157,19 +156,6 @@ std::vector<PluginEntitlementPublicKey> parse_public_key_list(std::string value)
     return keys;
 }
 
-QDateTime parse_utc_datetime(const QString& value) {
-    QDateTime parsed = QDateTime::fromString(value, Qt::ISODateWithMs);
-    if (!parsed.isValid()) {
-        parsed = QDateTime::fromString(value, Qt::ISODate);
-    }
-    return parsed.isValid() ? parsed.toUTC() : QDateTime();
-}
-
-bool receipt_window_is_active(const QJsonObject& payload) {
-    const QDateTime offline_until = parse_utc_datetime(payload.value("offline_until").toString().trimmed());
-    return offline_until.isValid() && QDateTime::currentDateTimeUtc() <= offline_until;
-}
-
 bool receipt_matches_any_device(const QJsonObject& payload, const std::vector<std::string>& expected_device_ids) {
     const std::string receipt_device_id = payload.value("device_id").toString().trimmed().toStdString();
     return !receipt_device_id.empty() &&
@@ -280,12 +266,7 @@ std::optional<QJsonObject> parse_verified_payload(const QByteArray& payload, con
         }
         return std::nullopt;
     }
-    if (!receipt_window_is_active(object)) {
-        if (error) {
-            *error = "Entitlement receipt has expired or is missing an offline window.";
-        }
-        return std::nullopt;
-    }
+    // Legacy offline_until values do not require periodic license confirmation.
     if (!receipt_has_active_entitlement(object)) {
         if (error) {
             *error = "Entitlement receipt does not contain an active entitlement.";

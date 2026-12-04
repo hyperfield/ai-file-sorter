@@ -24,9 +24,9 @@ struct PluginEntitlementPublicKey {
 /**
  * @brief Verifies locally cached plugin entitlement receipts.
  *
- * The server remains authoritative. This service only verifies signed receipt
- * payloads issued by the server and answers whether a plugin/product is locally
- * unlocked within the receipt's offline window.
+ * Initial activation is authorized by the server. This service verifies the
+ * signed active entitlement and its device binding locally. Cached activations
+ * do not expire with the legacy offline window or require periodic online checks.
  */
 class PluginEntitlementService {
    public:
