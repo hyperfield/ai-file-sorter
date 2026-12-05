@@ -1,6 +1,15 @@
 ﻿# Changelog
 
-## [2.0.0] - Unreleased
+## [2.1.0] - Unreleased
+
+- Get started with the smaller **Light** edition on Windows, macOS, and Linux. Connect to an AI service or use guided setup to run AI models on your computer.
+- Sort files in locally synced Dropbox folders on Windows, macOS, and Linux with **Cloud Folder Tools**, which also supports OneDrive.
+- Move files between drives more reliably. Undo offers better protection for files edited after a move in a synced folder.
+- Johnny.Decimal Support is now called **Numbered Folder Tools**. Your existing installation and activation carry over.
+- Keep using activated plugins on the same computer without periodic online license checks.
+- Improved handling of non-English filenames on Windows.
+
+## [2.0.0] - 2026-11-19
 
 - Sort files into your existing folder structure by default, or choose to create category folders. Choose a separate destination, see why a folder was suggested, and decide whether new folders may be added.
 - Improved folder choices and filename suggestions, including more consistent results when reusing earlier suggestions or limiting categories with a whitelist.
@@ -8,7 +17,7 @@
 - Get a clear warning when a destination contains folders more than eight levels deep, with guidance on choosing a more specific destination.
 - Clearer sorting and renaming options, with more consistent file-type filters, subfolder scanning, and saved preferences.
 - Create starter folder layouts, including a broader Downloads layout, and choose the language of new folder names separately from your category language.
-- Add Numbered Folder Tools for Johnny.Decimal-compatible numbered folders, archive indexes, and structure checks. If you already installed it as Johnny.Decimal Support, the new name appears automatically without reinstalling or reactivating it.
+- Add optional Johnny.Decimal plugins for numbered folders, archive indexes, and checks for problems in an archive's structure. Some plugins require a separate license.
 - Use **Qwen3.5 4B** by default for local text and image analysis, with simpler model lists. Gemma models remain available. Existing Mistral 7B setups still work, although new Mistral downloads are no longer offered.
 - Fixed custom AI connections, including local LM Studio and Ollama servers, being blocked by an unrelated internet connection check.
 - Analyze images through OpenAI-compatible connections, including local servers, without downloading a separate image model. You are asked to confirm image uploads when enabling this option.

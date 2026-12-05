@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD046 -->
 # AI File Sorter
 
-[![Code Version](https://img.shields.io/badge/Code-2.0.0-blue)](#)
+[![Code Version](https://img.shields.io/badge/Code-2.1.0-blue)](#)
 [![Release Version](https://img.shields.io/github/v/release/hyperfield/ai-file-sorter?label=Release)](#)
 ![filesorter.app Downloads](https://filesorter.app/download-stats/badge.svg)
 [![SourceForge Downloads](https://img.shields.io/sourceforge/dt/ai-file-sorter.svg?label=SourceForge%20downloads)](https://sourceforge.net/projects/ai-file-sorter/files/latest/download)
@@ -164,8 +164,10 @@ the main entry page, use these technical references:
 
 ## Changelog
 
-See [what's new in 2.0.0](CHANGELOG.md#200---unreleased) for the latest release
-highlights, or the [full changelog](CHANGELOG.md) for earlier releases.
+The upcoming 2.1.0 release adds a smaller Light edition, support for synced
+Dropbox folders, and more reliable moves between drives.
+See [what's new in 2.1.0](CHANGELOG.md#210---unreleased) or browse the
+[full changelog](CHANGELOG.md).
 
 ---
 

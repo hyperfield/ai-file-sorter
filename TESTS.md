@@ -3907,8 +3907,8 @@ Run: `./build-tests/ai_file_sorter_tests "Quick Start guide content follows the 
 #### Test case: What's New content is packaged for the current app version
 Purpose: Ensure the first-run-per-version What's New popup has packaged Markdown content for the active `APP_VERSION`, and that localized What's New resources still load when a version ships them.
 Setup: Initialize the Qt test app context with embedded resources.
-Procedure: Load What's New markdown for `APP_VERSION`, verify that existing-folder sorting leads and Qwen3.5 appears third across all interface languages, then check the filename-limit highlight, earlier localized notes, and invalid-version handling.
-Expected outcome: The current version returns its release highlights, previous release notes remain packaged, localized resources for the translated fixture version differ from the English fallback, and invalid version strings return no content.
+Procedure: Load What's New Markdown for `APP_VERSION` across all interface languages. Check the Light and plugin highlights, the existing-folder sorting and Qwen3.5 highlights in the 2.0.0 notes, earlier localized notes, and invalid-version handling.
+Expected outcome: Each locale returns the current release highlights in its own language, previous release notes remain packaged, and invalid version strings return no content.
 Run: `./build-tests/ai_file_sorter_tests "What's New content is packaged for the current app version"`
 
 #### Test case: Interface language action labels are translated for the newly added Nordic UI languages
@@ -4797,10 +4797,10 @@ Johnny.Decimal tabs/placeholders, cache and storage dialogs, and model-artifact 
 canonical folder paths, backend IDs, and external or signed metadata remain unchanged.
 Rebuild, then run `ai_file_sorter_tests "[localization-gaps]"`.
 
-The `[release-notes]` native test loads the current release and releases 1.9.2
-and 1.9.1 for all 18 non-English languages, requiring translated bundled
-content rather than English fallback. `[help]` checks bundled Quick Start
-content in the selected interface language.
+The `[release-notes]` native test checks the current release and preserves
+coverage for the bundled notes for 2.0.0, 1.9.2, and 1.9.1. It checks the
+localized notes to catch unexpected English fallback. `[help]` checks bundled
+Quick Start content in the selected interface language.
 
 ### Windows build test options
 
