@@ -370,7 +370,15 @@ std::filesystem::path StoragePluginManager::download_directory_for_config_dir(co
 
 std::vector<StoragePluginManifest> StoragePluginManager::available_plugins() const {
     const std::lock_guard<std::recursive_mutex> lock(mutex_);
-    return merged_available_plugins();
+    auto manifests = merged_available_plugins();
+    if (PluginBuildConfig::commercial_plugin_actions_enabled()) {
+        // Keep legacy installations manageable without advertising the older
+        // compatibility bundle alongside Cloud Folder Tools to new users.
+        std::erase_if(manifests, [this](const StoragePluginManifest& manifest) {
+            return is_bundled_compatibility_mode(manifest) && !installed_plugins_.contains(manifest.id);
+        });
+    }
+    return manifests;
 }
 
 std::optional<StoragePluginManifest> StoragePluginManager::find_plugin(const std::string& plugin_id) const {

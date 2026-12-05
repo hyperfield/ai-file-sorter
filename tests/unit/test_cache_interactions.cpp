@@ -922,6 +922,44 @@ TEST_CASE("StoragePluginLoader backfills builtin entry points for legacy manifes
     CHECK(loader.supports_plugin(*manifest));
 }
 
+TEST_CASE("StoragePluginManager keeps legacy compatibility installations manageable without advertising them",
+          "[storage-catalog]") {
+    TempDir config_dir;
+    StoragePluginManager manager(config_dir.path().string());
+    const auto listed = [](const StoragePluginManager& current, const std::string& id) {
+        const auto manifests = current.available_plugins();
+        return std::any_of(manifests.begin(), manifests.end(), [&id](const auto& manifest) {
+            return manifest.id == id;
+        });
+    };
+    const bool commercial = PluginBuildConfig::commercial_plugin_actions_enabled();
+    CHECK(listed(manager, "onedrive_storage_support") == commercial);
+    CHECK(listed(manager, "cloud_storage_compat") == !commercial);
+    REQUIRE(manager.find_plugin("cloud_storage_compat"));
+
+    // Existing profiles still resolve and expose their installed compatibility
+    // bundle for management, including after the app reloads its saved state.
+    REQUIRE(manager.install("cloud_storage_compat"));
+    CHECK(listed(manager, "cloud_storage_compat"));
+    StoragePluginManager reloaded(config_dir.path().string());
+    CHECK(reloaded.is_installed("cloud_storage_compat"));
+    CHECK(listed(reloaded, "cloud_storage_compat"));
+    const auto installed = reloaded.installed_plugin_manifests();
+    REQUIRE(installed.size() == 1);
+    CHECK(installed.front().id == "cloud_storage_compat");
+    const auto providers = StoragePluginLoader().create_providers_for_installed_plugins(installed);
+    CHECK(std::any_of(providers.begin(), providers.end(), [](const auto& provider) {
+        return provider->id() == "dropbox";
+    }));
+    CHECK(std::any_of(providers.begin(), providers.end(), [](const auto& provider) {
+        return provider->id() == "pcloud";
+    }));
+
+    REQUIRE(reloaded.uninstall("cloud_storage_compat"));
+    CHECK(listed(reloaded, "cloud_storage_compat") == !commercial);
+    CHECK(listed(reloaded, "onedrive_storage_support") == commercial);
+}
+
 TEST_CASE("StoragePluginManager rejects unsupported directory-backed plugin manifests") {
     TempDir config_dir;
     const auto manifest_dir = StoragePluginManager::manifest_directory_for_config_dir(config_dir.path().string());

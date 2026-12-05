@@ -4519,6 +4519,13 @@ Procedure: Analyze the document and inspect both the captured prompt text and th
 Expected outcome: The prompt includes the UTF-8 source filename intact, and the suggested filename preserves the UTF-8 rename result with its original extension.
 Run: `./build-tests/ai_file_sorter_tests "DocumentTextAnalyzer handles UTF-8 filenames"`
 
+#### Test case: StoragePluginManager keeps legacy compatibility installations manageable without advertising them
+Purpose: Avoid offering the old compatibility bundle beside Cloud Folder Tools in commercial builds while retaining existing installs and repository-build behavior.
+Setup: Use an isolated storage-plugin profile and the compiled plugin build policy.
+Procedure: Inspect a fresh catalog, install the legacy bundle, reload its saved state, resolve its Dropbox/pCloud providers, and uninstall it.
+Expected outcome: Commercial fresh profiles offer Cloud Folder Tools without the legacy row; installed compatibility bundles remain visible and functional until uninstalled. Repository builds continue to offer the compatibility bundle.
+Run: `./build-tests/ai_file_sorter_tests "[storage-catalog]"`
+
 #### Test case: StoragePluginManager installs .aifsplugin archives with manifest and assets
 Purpose: Verify signed storage `.aifsplugin` archives can install an external-process connector and register its provider.
 Setup: Build a signed mock storage package containing `manifest.json`, signature metadata, and the connector stub.

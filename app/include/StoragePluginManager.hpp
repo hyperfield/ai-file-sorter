@@ -69,8 +69,9 @@ class StoragePluginManager {
     static std::filesystem::path download_directory_for_config_dir(const std::string& config_dir);
 
     /**
-     * @brief Returns the merged view of built-in, installed, and remote-catalog plugin entries.
-     * @return Available plugin manifests for the current runtime.
+     * @brief Returns plugin entries offered by the manager for the current runtime.
+     * @note Commercial builds omit the uninstalled legacy compatibility offer; existing installs remain visible.
+     * @return Merged built-in, installed, and remote-catalog offers.
      */
     std::vector<StoragePluginManifest> available_plugins() const;
     /**
