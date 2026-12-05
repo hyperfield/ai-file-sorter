@@ -1845,6 +1845,7 @@ if(WIN32)
 
     # Version info resource generated from app_version.hpp
     set(APP_VERSION_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/include/app_version.hpp")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${APP_VERSION_HEADER}")
     file(READ "${APP_VERSION_HEADER}" APP_VERSION_CONTENTS)
     string(REGEX MATCH
         "APP_VERSION[ \t\r\n]*\\([ \t\r\n]*\\{([0-9]+),[ \t\r\n]*([0-9]+),[ \t\r\n]*([0-9]+)\\}[ \t\r\n]*\\)"
