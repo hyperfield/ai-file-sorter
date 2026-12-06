@@ -46,6 +46,45 @@ try {
     if (-not (Test-Path -LiteralPath (Join-Path $website "windows-x64/$buildId/aifilesorter-backends-windows-x64-cuda.zip"))) {
         throw 'Website staging must use the exact manifest fingerprint used by the app.'
     }
+    $portable = Join-Path $fixtureRoot 'portable Light'
+    New-Item -ItemType Directory -Path $portable | Out-Null
+    $portableManifest = Join-Path $portable 'BackendPacks.json'
+    Copy-Item -LiteralPath (Join-Path $install 'BackendPacks.json') -Destination $portableManifest
+    $releaseBuilder = Join-Path $scripts 'package_windows_backend_release.ps1'
+    $releaseRoot = Join-Path $fixtureRoot 'release packs'
+    $buildArgs = @{
+        InstallerLightDirectory = $install
+        PortableLightDirectory = $portable
+        AppDirectory = $app
+        OutputDirectory = $releaseRoot
+    }
+    & $releaseBuilder @buildArgs
+    $releaseDirectory = Join-Path $releaseRoot "windows-x64/$buildId"
+    foreach ($backend in @('cpu', 'cuda', 'vulkan')) {
+        $archiveName = "aifilesorter-backends-windows-x64-$backend.zip"
+        $releaseHash = (Get-FileHash -LiteralPath (Join-Path $releaseDirectory $archiveName)).Hash
+        if ($releaseHash -ne (Get-FileHash -LiteralPath (Join-Path $packs $archiveName)).Hash) {
+            throw "Release $backend pack differs from the single-build pack."
+        }
+    }
+    Add-Content -LiteralPath $portableManifest -Value ''
+    $buildArgs.OutputDirectory = Join-Path $fixtureRoot 'mismatched release packs'
+    $mismatchRejected = $false
+    try { & $releaseBuilder @buildArgs }
+    catch { $mismatchRejected = $_.Exception.Message -like '*different backend manifests*' }
+    if (-not $mismatchRejected -or (Test-Path -LiteralPath $buildArgs.OutputDirectory)) {
+        throw 'Release packaging must reject different manifests before creating any files.'
+    }
+    Copy-Item -LiteralPath (Join-Path $install 'BackendPacks.json') -Destination $portableManifest -Force
+    $buildArgs.OutputDirectory = Join-Path $fixtureRoot 'incomplete release packs'
+    Set-Content -LiteralPath (Join-Path $app 'lib/precompiled/vulkan/bin/ggml-vulkan.dll') -Value 'changed runtime'
+    $changedRuntimeRejected = $false
+    try { & $releaseBuilder @buildArgs }
+    catch { $changedRuntimeRejected = $_.Exception.Message -like 'Runtime changed since the Light build was staged:*' }
+    if (-not $changedRuntimeRejected -or
+        (Get-ChildItem -LiteralPath (Join-Path $buildArgs.OutputDirectory 'windows-x64') -Force)) {
+        throw 'A failed backend pack must leave no partial release or staging files.'
+    }
     $cpu = Join-Path $packs 'aifilesorter-backends-windows-x64-cpu.zip'
     & (Join-Path $scripts 'Install-LocalBackends.ps1') -Backend Cpu -Source $cpu -InstallDirectory $install
     # A reinstall replaces a whole directory, removing obsolete DLLs.

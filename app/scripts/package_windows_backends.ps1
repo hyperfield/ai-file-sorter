@@ -40,7 +40,8 @@ foreach ($backend in $Backends | Select-Object -Unique) {
             }
             foreach ($file in $files) {
                 $source = Join-Path $sources[$name] $file.name
-                if ((Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne $file.sha256) {
+                if ((Get-Item -LiteralPath $source).Length -ne $file.size -or
+                    (Get-FileHash -LiteralPath $source -Algorithm SHA256).Hash -ne $file.sha256) {
                     throw "Runtime changed since the Light build was staged: $source"
                 }
                 [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive, $source, "$name/$($file.name)") | Out-Null
