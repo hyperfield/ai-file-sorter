@@ -4824,8 +4824,10 @@ Run `powershell -NoProfile -File tests/test_windows_backend_packs.ps1` or CTest'
 
 `tests/integration/test_windows_light.py` exercises the compiled Light app and
 launcher without local DLLs, checks the production TLS self-test, runs text and
-image analysis through a loopback API, and verifies a normal headless failure
-when a local model is requested before backend setup. It also checks the output
+image analysis through a loopback API, and verifies a blocked headless status
+with `actionRequired: select_llm` when a local model is requested before backend
+setup. The shared Linux and macOS checks require the same setup action and verify
+that the source file remains unchanged. It also checks the output
 folder for accidentally shipped inference DLLs and verifies that an active
 backend installer blocks runtime startup. A portable-upgrade fixture leaves old
 DLLs in place and verifies continued API analysis through both Windows entry points.

@@ -407,8 +407,13 @@ files. A routing explanation or `targetFolderSuggestedNew: true` cannot bypass t
 - Treat stdout/status-file JSON as the contract. Stderr is diagnostic output.
 - A nonempty stderr stream alone does not indicate failure; check the exit code
   and terminal JSON status.
-- Stable status values include `running`, `review_required`, `completed`, and
-  `failed`.
+- Stable status values include `running`, `review_required`, `completed`,
+  `blocked`, and `failed`.
+- Model setup failures report `status: blocked` and `actionRequired: select_llm`.
+  This includes a selected local model whose inference backends are not installed
+  in Light. Integrations can open `--show-llm-selection` to let the user configure
+  an API connection or install matching local backends and restart the app, then
+  retry the original task. The error retains the detailed setup guidance.
 - Display messages may be translated using the saved or overridden interface
   language, through a UI-neutral translation manager. JSON field names, status
   identifiers and schemas remain stable; consumers must not parse display text

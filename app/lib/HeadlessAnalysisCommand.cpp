@@ -25,6 +25,7 @@
 #include <atomic>
 #include <cctype>
 #include <chrono>
+#include <iterator>
 #include <sstream>
 #include <string_view>
 #include <system_error>
@@ -123,20 +124,24 @@ private:
 bool message_indicates_llm_setup_required(const std::string& message)
 {
     const std::string lower = lower_copy(message);
-    const auto contains = [&](const char* needle) {
+    const auto contains = [&](std::string_view needle) {
         return lower.find(needle) != std::string::npos;
     };
 
-    return contains("llm is not selected") ||
-           contains("api key is missing") ||
-           (contains("missing") && contains("api key")) ||
-           contains("credentials are missing") ||
-           contains("selected custom api endpoint is missing") ||
-           contains("selected custom llm is missing") ||
-           contains("custom visual llm") ||
-           contains("visual backend is missing required model") ||
-           contains("required local llm model path is not configured") ||
-           contains("failed to load model");
+    constexpr std::string_view setup_errors[] = {
+        "llm is not selected",
+        "api key is missing",
+        "credentials are missing",
+        "selected custom api endpoint is missing",
+        "selected custom llm is missing",
+        "custom visual llm",
+        "visual backend is missing required model",
+        "required local llm model path is not configured",
+        "failed to load model",
+        "local backends are not installed",
+    };
+    return std::any_of(std::begin(setup_errors), std::end(setup_errors), contains) ||
+           (contains("missing") && contains("api key"));
 }
 
 QJsonObject llm_setup_required_payload()

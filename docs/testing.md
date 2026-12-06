@@ -63,7 +63,8 @@ and packages install `libwebp7` for the fallback when Qt's WebP plugin is absent
   Run `windows_backend_packs` for backend pack creation, installation and rejected
   input handling. Build the Light profile and run
   `python tests/integration/test_windows_light.py --directory app/build-windows-light/Release -v`
-  to check real API analysis and graceful missing-backend failures.
+  to check real API analysis and missing-backend recovery through
+  `blocked` status with `actionRequired: select_llm`.
   Rebuild `ai_file_sorter_tests` and run `[backend-setup],[application-restart]` for hardware filtering,
   shared progress styling, GUI transfer/installation, confirmation cancellation,
   cancellation during a stalled HEAD request, restart choices and relaunch failures.

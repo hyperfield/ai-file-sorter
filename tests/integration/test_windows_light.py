@@ -287,8 +287,14 @@ class WindowsLightTests(headless.HeadlessOutputTests):
         result = self.launch("--headless", "--operation", "categorize", "--path", str(source),
                              "--review-only", "--status-file", str(self.status))
         self.assertEqual(result.returncode, 1, result.stderr)
-        self.assert_status_stream(result, "failed")
-        self.assertIn("Install-LocalBackends.ps1", result.stdout + result.stderr)
+        self.assert_status_stream(result, "blocked")
+        status = json.loads(self.status.read_text(encoding="utf-8"))
+        self.assertEqual(status.get("actionRequired"), "select_llm")
+        self.assertEqual(status.get("actionLabel"), "Select LLM")
+        self.assertIn("Local backends are not installed", status["error"])
+        self.assertIn("Install-LocalBackends.ps1", status["error"])
+        self.assertTrue(source.is_file())
+        self.assertEqual(source.read_text(encoding="utf-8"), "Fixture")
 
 
 if __name__ == "__main__":
