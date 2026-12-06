@@ -405,6 +405,9 @@ files. A routing explanation or `targetFolderSuggestedNew: true` cannot bypass t
   Argument errors print diagnostics/usage to stderr and return a nonzero exit code;
   they may exit before emitting any JSON status.
 - Treat stdout/status-file JSON as the contract. Stderr is diagnostic output.
+- Windows status and review-plan writes retry brief atomic-replacement failures
+  within a bounded 300 ms delay budget. Persistent failures preserve the prior file,
+  return failure from the serializer and report diagnostics to stderr and the core log.
 - A nonempty stderr stream alone does not indicate failure; check the exit code
   and terminal JSON status.
 - Stable status values include `running`, `review_required`, `completed`,

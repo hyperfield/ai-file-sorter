@@ -1,6 +1,7 @@
 #include "HeadlessStatusJson.hpp"
 
 #include "CategoryLanguage.hpp"
+#include "Logger.hpp"
 #include "Utils.hpp"
 
 #include <QByteArray>
@@ -13,7 +14,9 @@
 #include <QSaveFile>
 #include <QString>
 
+#include <chrono>
 #include <cstdlib>
+#include <thread>
 #include <system_error>
 #include <utility>
 
@@ -117,6 +120,19 @@ QJsonObject status_to_json(const HeadlessAnalysisCommand::Options& options,
     return object;
 }
 
+bool save_json_payload(const std::filesystem::path& path,
+                       const QByteArray& payload,
+                       std::string& error)
+{
+    QSaveFile file(to_qstring(path));
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate) ||
+        file.write(payload) != payload.size() || !file.commit()) {
+        error = to_utf8(file.errorString());
+        return false;
+    }
+    return true;
+}
+
 bool write_json_file(const std::filesystem::path& path,
                      const QJsonDocument& document,
                      std::string* error)
@@ -133,28 +149,27 @@ bool write_json_file(const std::filesystem::path& path,
         }
     }
 
-    QSaveFile file(to_qstring(path));
-    if (!file.open(QIODevice::WriteOnly | QIODevice::Truncate)) {
-        if (error) {
-            *error = to_utf8(file.errorString());
-        }
-        return false;
-    }
-
+#ifdef _WIN32
+    constexpr unsigned kJsonWriteAttempts = 6;
+#else
+    constexpr unsigned kJsonWriteAttempts = 1;
+#endif
+    constexpr auto kJsonWriteRetryDelay = std::chrono::milliseconds(20);
     const QByteArray payload = document.toJson(QJsonDocument::Indented);
-    if (file.write(payload) != payload.size()) {
-        if (error) {
-            *error = to_utf8(file.errorString());
+    for (unsigned attempt = 0; attempt < kJsonWriteAttempts; ++attempt) {
+        std::string attempt_error;
+        if (save_json_payload(path, payload, attempt_error)) {
+            if (error) error->clear();
+            return true;
         }
-        return false;
-    }
-    if (!file.commit()) {
-        if (error) {
-            *error = to_utf8(file.errorString());
+        if (attempt + 1 == kJsonWriteAttempts) {
+            if (error) *error = std::move(attempt_error);
+            return false;
         }
-        return false;
+        // Windows readers and scanners can briefly prevent atomic replacement.
+        std::this_thread::sleep_for(kJsonWriteRetryDelay * (attempt + 1));
     }
-    return true;
+    return false;
 }
 
 QString file_type_to_json(FileType type)
@@ -377,6 +392,9 @@ bool HeadlessStatusJson::emit_status(
 
     std::string file_error;
     if (!write_json_file(*options.status_file, document, &file_error)) {
+        if (const auto logger = Logger::get_logger("core_logger")) {
+            logger->error("Could not write headless status file: {}", file_error);
+        }
         err << "Could not write headless status file: " << file_error << '\n';
         return false;
     }

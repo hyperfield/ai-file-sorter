@@ -1139,6 +1139,13 @@ Run: `./build-tests/ai_file_sorter_tests "HeadlessSettingsOverridesJson parses d
 
 ### `tests/unit/test_headless_status_json.cpp`
 
+#### Test case: HeadlessStatusJson handles temporary Windows replacement locks
+Purpose: Ensure status publication survives a reader temporarily denying atomic replacement on Windows.
+Procedure: Hold a status file open without delete sharing, publish on a worker, then either release the reader or retain it through the bounded retry window.
+Expected: A temporary lock permits a complete new status; a persistent lock reports failure and preserves the previous valid JSON.
+Run: `./build-tests/ai_file_sorter_tests "[status-sharing]"`
+
+
 #### Test case: HeadlessStatusJson exports authoritative review destinations and routing explanations
 
 Uses the real apply service in dry-run mode for existing trees, proposed folders, generated

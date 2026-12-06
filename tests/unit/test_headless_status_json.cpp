@@ -10,10 +10,18 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 
+#include <chrono>
 #include <filesystem>
+#include <future>
+#include <memory>
+#include <sstream>
 #include <fstream>
 #include <string>
 #include <vector>
+
+#ifdef _WIN32
+#include <windows.h>
+#endif
 
 namespace {
 
@@ -231,3 +239,51 @@ TEST_CASE("HeadlessStatusJson exports authoritative review destinations and rout
     CHECK_FALSE(std::filesystem::exists(root / "bad-count.json"));
     CHECK_FALSE(std::filesystem::exists(root / "bad-source.json"));
 }
+
+#ifdef _WIN32
+TEST_CASE("HeadlessStatusJson handles temporary Windows replacement locks", "[headless][status-sharing]")
+{
+    QTemporaryDir directory;
+    REQUIRE(directory.isValid());
+    const auto path = std::filesystem::path(directory.filePath(QStringLiteral("status.json")).toStdWString());
+    QFile original(QString::fromStdWString(path.wstring()));
+    REQUIRE(original.open(QIODevice::WriteOnly));
+    REQUIRE(original.write("{\"status\":\"running\"}") > 0);
+    original.close();
+    const HANDLE handle = CreateFileW(path.c_str(), GENERIC_READ,
+                                       FILE_SHARE_READ | FILE_SHARE_WRITE,
+                                       nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    REQUIRE(handle != INVALID_HANDLE_VALUE);
+    std::unique_ptr<void, decltype(&CloseHandle)> reader(handle, &CloseHandle);
+    bool temporary_lock = true;
+    SECTION("a temporary lock is retried") {}
+    SECTION("a persistent lock fails without damaging the prior status") { temporary_lock = false; }
+    HeadlessAnalysisCommand::Options options;
+    options.status_file = path;
+    options.job_id = "headless-status-sharing";
+    std::ostringstream out;
+    std::ostringstream err;
+    std::promise<void> started;
+    auto publication = std::async(std::launch::async, [&]() {
+        started.set_value();
+        return HeadlessStatusJson::emit_status(options, "blocked", "Setup required", {},
+                                                std::nullopt, out, err);
+    });
+    started.get_future().wait();
+    constexpr auto kReaderHoldTime = std::chrono::milliseconds(50);
+    if (temporary_lock) {
+        (void)publication.wait_for(kReaderHoldTime);
+        reader.reset();
+    }
+    const bool written = publication.get();
+    reader.reset();
+    CHECK(written == temporary_lock);
+    QFile result(QString::fromStdWString(path.wstring()));
+    REQUIRE(result.open(QIODevice::ReadOnly));
+    const auto status = QJsonDocument::fromJson(result.readAll()).object();
+    CHECK(status.value(QStringLiteral("status")).toString() ==
+          (temporary_lock ? QStringLiteral("blocked") : QStringLiteral("running")));
+    if (temporary_lock) CHECK(err.str().empty());
+    else CHECK(err.str().find("Could not write headless status file") != std::string::npos);
+}
+#endif

@@ -85,7 +85,8 @@ and packages install `libwebp7` for the fallback when Qt's WebP plugin is absent
 - Prompt or taxonomy changes: run the prompt-builder and categorization-focused
   tests first.
 - Headless or Explorer-adjacent changes: run focused `Headless*` tests and keep
-  `TESTS.md` in sync.
+  `TESTS.md` in sync. On Windows, `[status-sharing]` checks that a temporary reader
+  lock is retried and a persistent lock leaves the previous valid status intact.
 - Headless process output: with Python 3 available at configure time, building
   `ai_file_sorter_tests` also builds the production executable. Run
   `ctest --test-dir build-tests -C Release -R '^headless_stdout_contract$' --output-on-failure`.
