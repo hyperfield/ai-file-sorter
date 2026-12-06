@@ -169,7 +169,7 @@ These guides cover the app's architecture, settings, and integration behavior.
 
 The upcoming 2.1.0 release adds a smaller Light edition, support for synced
 Dropbox folders, and more reliable moves between drives.
-See [what's new in 2.1.0](CHANGELOG.md#210---unreleased) or browse the
+See [what's new in 2.1.0](CHANGELOG.md#210---2026-12-06) or browse the
 [full changelog](CHANGELOG.md).
 
 ---

@@ -1,6 +1,6 @@
 ﻿# Changelog
 
-## [2.1.0] - Unreleased
+## [2.1.0] - 2026-12-06
 
 - Get started with the smaller **Light** edition on Windows, macOS, and Linux. Connect to an AI service or use guided setup to run AI models on your computer.
 - Sort files in locally synced Dropbox folders on Windows, macOS, and Linux with **Cloud Folder Tools**, which also supports OneDrive.
