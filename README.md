@@ -246,9 +246,7 @@ Johnny.Decimal. It lets you create the next numbered folder, browse the archive
 index, and check the folder structure for issues.
 
 Install and manage folder-structure plugins from the **Plugins** menu. The app
-can suggest Numbered Folder Tools when it recognizes a compatible archive. If
-you installed it as Johnny.Decimal Support, your installation and activation
-carry over.
+can suggest Numbered Folder Tools when it recognizes a compatible archive.
 
 Some plugins require a separate license. After activation, the app checks the
 license on that computer without periodic online renewal.
@@ -945,12 +943,13 @@ Option A - CMake + vcpkg (recommended)
    building Light, then create matching backend packs outside the checkout:
 
    ```powershell
-   app\scripts\package_windows_backends.ps1 `
-       -LightDirectory app\build-windows-light\Release `
-       -Backends Cpu,Cuda,Vulkan
+   app\scripts\package_windows_backend_release.ps1 `
+       -InstallerLightDirectory app\build-windows-light\Release `
+       -PortableLightDirectory app\build-windows-standalone-light\Release
    ```
 
-   The default pack destination is `..\dist\ai-file-sorter\backend-packs`.
+   The script checks that both Light builds share a manifest and creates all
+   three packs under `..\dist\ai-file-sorter\backend-packs\windows-x64\<manifest-sha256>`.
    Distribute each pack alongside its matching Light release. Each GPU pack
    includes CPU fallback. Confirming a local model in the LLM selection dialog
    opens guided backend setup when runtimes are missing. The dialog detects
@@ -973,9 +972,11 @@ Option A - CMake + vcpkg (recommended)
    Backend downloads use `https://filesorter.app/download/backends` and the exact
    bundled manifest fingerprint. For a local website development server, set
    `AI_FILE_SORTER_BACKEND_PACK_BASE_URL=http://127.0.0.1:8000/download/backends`
-   before launching Light. Add `-WebsiteDirectory <backend-storage-root>` when
-   packaging to stage archives in the website endpoint's build-specific layout.
-   Store that directory outside Git worktrees. The local `filesorter_web`
+   before launching Light. Use `-OutputDirectory <backend-storage-root>` with
+   the release packaging script to choose a different location. For a single
+   Light build, `package_windows_backends.ps1` accepts `-Backends` and can stage
+   the website layout with `-WebsiteDirectory <backend-storage-root>`.
+   Keep the output outside Git worktrees. The local `filesorter_web`
    development Compose service mounts `dist/ai-file-sorter/backend-packs`
    under the shared projects directory.
 

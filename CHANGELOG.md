@@ -1,11 +1,15 @@
 ﻿# Changelog
 
+## [Unreleased]
+
+- Fixed Explorer tasks getting stuck when Windows temporarily prevents a progress status file from being replaced.
+- Light now reports missing local backends as a model-setup action for Explorer tasks.
+
 ## [2.1.0] - 2026-12-06
 
 - Get started with the smaller **Light** edition on Windows, macOS, and Linux. Connect to an AI service or use guided setup to run AI models on your computer.
 - Sort files in locally synced Dropbox folders on Windows, macOS, and Linux with **Cloud Folder Tools**, which also supports OneDrive.
 - Move files between drives more reliably. Undo offers better protection for files edited after a move in a synced folder.
-- Johnny.Decimal Support is now called **Numbered Folder Tools**. Your existing installation and activation carry over.
 - Keep using activated plugins on the same computer without periodic online license checks.
 - Improved handling of non-English filenames on Windows.
 

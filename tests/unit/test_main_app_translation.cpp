@@ -977,7 +977,8 @@ TEST_CASE("What's New content is packaged for the current app version", "[releas
         REQUIRE(notes.contains(QStringLiteral("**Cloud Folder Tools**")));
         REQUIRE(notes.contains(QStringLiteral("Dropbox")));
         REQUIRE(notes.contains(QStringLiteral("OneDrive")));
-        REQUIRE(notes.contains(QStringLiteral("**Numbered Folder Tools**")));
+        REQUIRE_FALSE(notes.contains(QStringLiteral("Johnny.Decimal Support")));
+        REQUIRE(notes.count(QStringLiteral("\n- ")) == 5);
         const QString localized_v2_0 = WhatsNewContent::markdown_for_version(v2_0_version, locale.id);
         REQUIRE(localized_v2_0.section(QStringLiteral("\n- "), 3, 3).contains(QStringLiteral("Qwen3.5 4B")));
         if (locale.id != Language::English) {
