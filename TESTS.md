@@ -4889,6 +4889,11 @@ signed-byte identities, CPU fallback inside Metal packs, immutable website paths
 Unicode/non-default install and reinstall, tampering, incomplete/unsafe/symlink
 archives, architecture/family rejection, active locks and storage redirects.
 The CLI case verifies custom artifact-root propagation through staging and pack output.
+Release-wrapper cases exercise `package_macos_backend_release.py` with sealed
+bundle and loose-build manifests, byte-level mismatches, CPU-only releases,
+immutable output, signed-source changes, invalid inventories, and cleanup after
+runtime or manifest changes during packaging. Complete releases appear together
+under the exact manifest fingerprint; failed runs leave no staging or partial ZIPs.
 `macos_bundle_runtime` also rejects inference payloads, imports and statically
 linked inference code in Light bundles.
 `make_build_config` checks independent Linux/macOS Light outputs, omitted

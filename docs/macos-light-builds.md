@@ -73,6 +73,27 @@ executable. Updates remain notification-only by platform default.
 runtime. Hashes describe signed bytes. Set `AI_FILE_SORTER_BACKEND_PACK_BASE_URL`
 to use a development endpoint.
 
+For an existing Light release, create its complete immutable download directory
+without regenerating the manifest or re-signing any runtime:
+
+```sh
+python3 app/scripts/package_macos_backend_release.py \
+  --light-bundle "$HOME/projects/dist/ai-file-sorter/macos-bundles/light/AIFileSorter-Light.app" \
+  --light-directory "$HOME/projects/dist/ai-file-sorter/macos-light-build/arm64"
+```
+
+Repeat `--light-directory` or `--light-bundle` to require byte-identical manifests
+across matching builds. The runtime source defaults to the release architecture's
+`macos-backend-runtime/<arch>` directory; `--source` overrides it. The script audits
+signatures, architecture, libraries, licenses and exact manifest hashes, then
+publishes all advertised CPU/Metal ZIPs together under
+`backend-packs/<architecture>/<manifest-sha256>/`. `--output-directory` overrides
+that release root. CPU-only manifests produce a CPU-only release. Existing
+release directories are never replaced, and failures leave no partial release.
+Upload the entire fingerprint directory beneath the website's configured
+`BACKEND_PACKS_ROOT/<architecture>/`. The application requests `cpu.zip` or
+`metal.zip`; Django maps those URLs to the archive filenames inside that directory.
+
 Ad-hoc signing is the default development flow. Set `AIFS_CODESIGN_IDENTITY` and
 `AIFS_HARDENED_RUNTIME=1` consistently on the runtime builder and bundle packager
 for Developer ID distribution. Downloaded libraries must satisfy the app's

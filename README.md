@@ -997,6 +997,8 @@ Option A - CMake + vcpkg (recommended)
    `bash app/scripts/build_macos_light_backends.sh --arch arm64` first.
    macOS packaging accepts `-Light` or `--light`, keeps separate bundles/DMGs,
    and installs optional runtimes outside the signed app without developer tools.
+   Package the matching immutable CPU/Metal download release with
+   `python3 app/scripts/package_macos_backend_release.py --light-bundle <Light.app>`.
    See [macOS Light builds](docs/macos-light-builds.md) for Make/CMake, Intel,
    signing, distribution and validation commands.
 

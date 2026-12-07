@@ -17,6 +17,7 @@ SCRIPTS = Path(__file__).resolve().parents[2] / "app/scripts"
 sys.path.insert(0, str(SCRIPTS))
 import macos_backend_packs as packs
 import install_local_backends as installer
+import package_macos_backend_release as release
 
 
 @unittest.skipUnless(sys.platform == "darwin", "native macOS signing and Mach-O tools")
@@ -44,7 +45,12 @@ class MacOSBackendPackTests(unittest.TestCase):
         (built / "libllama.0.dylib").symlink_to("libllama.dylib")
         for backend in ("cpu", "metal"):
             directory = self.source / backend / "bin"
-            packs.normalize(built, directory, architecture)
+            runtime_source = built
+            if backend == "metal":
+                runtime_source = self.root / "built-metal"
+                shutil.copytree(built, runtime_source, symlinks=True)
+                shutil.copyfile(built / "libllama.dylib", runtime_source / "libggml-metal.dylib")
+            packs.normalize(runtime_source, directory, architecture)
             (directory / "LICENSE-fixture.txt").write_text("Fixture licence\n")
         self.metadata = packs.stage(self.source, self.light, architecture)
         self.manifest = self.light / "BackendPacks.json"
@@ -144,6 +150,115 @@ class MacOSBackendPackTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside"):
             self.install()
         self.assertFalse((external / "ggml/wocuda").exists())
+
+    def test_release_cli_matches_bundle_and_loose_build_without_modifying_manifests(self):
+        bundle = self.root / "AI File Sorter Light.app"
+        resources = bundle / "Contents/Resources"
+        resources.mkdir(parents=True)
+        bundled_manifest = resources / "BackendPacks.json"
+        shutil.copyfile(self.manifest, bundled_manifest)
+        before = self.manifest.read_bytes()
+        output = self.root / "release packs"
+        result = subprocess.run([sys.executable, str(SCRIPTS / "package_macos_backend_release.py"),
+            "--light-bundle", str(bundle), "--light-directory", str(self.light),
+            "--source", str(self.source), "--output-directory", str(output)],
+            text=True, capture_output=True, check=True)
+        directory = output / self.metadata["architecture"] / hashlib.sha256(before).hexdigest()
+        self.assertIn(str(directory), result.stdout)
+        for backend in ("cpu", "metal"):
+            archive = directory / self.archive(backend).name
+            self.assertEqual(packs.file_hash(archive), packs.file_hash(self.archive(backend)))
+        self.assertEqual(self.manifest.read_bytes(), before)
+        self.assertEqual(bundled_manifest.read_bytes(), before)
+        self.assertEqual(release.manifest_path(bundle / "Contents/MacOS"), bundled_manifest)
+
+    def test_release_mismatched_or_unsupported_manifests_leave_no_output(self):
+        other = self.root / "other build"
+        other.mkdir()
+        (other / "BackendPacks.json").write_bytes(self.manifest.read_bytes() + b"\n")
+        output = self.root / "rejected release"
+        with self.assertRaisesRegex(ValueError, "different backend manifests"):
+            release.package_release([self.light, other], self.source, output)
+        self.assertFalse(output.exists())
+        for value in ([], {**self.metadata, "schema_version": 2},
+                {**self.metadata, "architecture": "windows-x64"},
+                {**self.metadata, "runtimes": {"wcuda": []}}):
+            with self.subTest(metadata=value):
+                self.manifest.write_text(json.dumps(value))
+                with self.assertRaises(ValueError):
+                    release.package_release([self.light], self.source, output)
+                self.assertFalse(output.exists())
+
+    def test_release_cpu_only_and_existing_release_are_immutable(self):
+        self.metadata["runtimes"].pop("wmetal")
+        self.manifest.write_text(json.dumps(self.metadata))
+        output = self.root / "CPU releases"
+        directory = release.package_release([self.light], self.source, output)
+        archive = directory / self.archive("cpu").name
+        self.assertEqual({path.name for path in directory.iterdir()}, {archive.name})
+        before = archive.read_bytes()
+        with self.assertRaisesRegex(ValueError, "already exist"):
+            release.package_release([self.light], self.source, output)
+        self.assertEqual(archive.read_bytes(), before)
+
+    def test_release_rejects_changed_unsigned_and_incomplete_sources(self):
+        output = self.root / "invalid sources"
+        licence = self.source / "cpu/bin/LICENSE-fixture.txt"
+        original_licence = licence.read_bytes()
+        licence.write_bytes(b"changed licence")
+        with self.assertRaisesRegex(ValueError, "Runtime changed"):
+            release.package_release([self.light], self.source, output)
+        licence.write_bytes(original_licence)
+        library = self.source / "cpu/bin/libllama.dylib"
+        original_library = library.read_bytes()
+        subprocess.run(["codesign", "--remove-signature", str(library)], check=True, capture_output=True)
+        with self.assertRaises(subprocess.CalledProcessError):
+            release.package_release([self.light], self.source, output)
+        library.write_bytes(original_library)
+        (self.source / "metal/bin/libggml-metal.dylib").unlink()
+        with self.assertRaisesRegex(ValueError, "inventory differs"):
+            release.package_release([self.light], self.source, output)
+        self.assertFalse(output.exists())
+
+    def test_release_rejects_unsafe_duplicate_and_missing_metal_metadata(self):
+        original = self.manifest.read_bytes()
+        runtime = self.metadata["runtimes"]["wocuda"]
+        for name in ("../escape.dylib", "..", "folder\\escape.dylib", runtime[0]["name"]):
+            with self.subTest(name=name):
+                metadata = json.loads(original)
+                metadata["runtimes"]["wocuda"].append({"name": name, "size": 1, "sha256": "0" * 64})
+                self.manifest.write_text(json.dumps(metadata))
+                with self.assertRaisesRegex(ValueError, "Unsafe or duplicate"):
+                    release.package_release([self.light], self.source, self.root / "unsafe release")
+        metadata = json.loads(original)
+        metadata["runtimes"]["wmetal"] = [entry for entry in metadata["runtimes"]["wmetal"]
+                                         if entry["name"] != "libggml-metal.dylib"]
+        self.manifest.write_text(json.dumps(metadata))
+        with self.assertRaisesRegex(ValueError, "Incomplete wmetal"):
+            release.package_release([self.light], self.source, self.root / "unsafe release")
+        self.assertFalse((self.root / "unsafe release").exists())
+
+    def test_release_late_failures_leave_no_partial_release_or_staging(self):
+        package = packs.package
+        library = self.source / "metal/bin/libggml-metal.dylib"
+        original_library = library.read_bytes()
+        original_manifest = self.manifest.read_bytes()
+        for change in ("runtime", "manifest"):
+            with self.subTest(change=change):
+                library.write_bytes(original_library)
+                self.manifest.write_bytes(original_manifest)
+                output = self.root / ("late-" + change)
+
+                def change_during_packaging(*args, **kwargs):
+                    if change == "runtime":
+                        library.write_bytes(b"changed after preflight")
+                    package(*args, **kwargs)
+                    self.manifest.write_bytes(original_manifest + b"\n")
+
+                with patch.object(release.packs, "package", side_effect=change_during_packaging):
+                    with self.assertRaisesRegex(ValueError, "changed"):
+                        release.package_release([self.light], self.source, output)
+                self.assertEqual(list((output / self.metadata["architecture"]).iterdir()), [])
 
 
 if __name__ == "__main__":
