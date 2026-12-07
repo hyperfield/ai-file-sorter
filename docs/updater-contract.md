@@ -11,6 +11,8 @@ per-platform streams from:
 - `update.windows`
 - `update.macos`
 - `update.linux`
+- `update.windows_light` for the Windows Light Installer
+- `update.windows_light_portable` for Windows Light Portable
 
 Older clients may still depend on the flat compatibility fields directly under
 `update`, so keep those fields populated if you still support older versions.
@@ -35,6 +37,11 @@ Windows streams may also provide:
 When both fields are present, the app can download, verify, and launch the
 installer directly. `installer_url` may point to an `.exe`, an `.msi`, or a ZIP
 archive containing exactly one installer payload.
+
+The Light Installer reads the URL and checksum from its own stream. Light
+Portable uses `download_url` for its portable ZIP. Windows Light builds require
+their matching stream and skip updates when it is missing. Publish the ZIPs
+before publishing a feed that points to them.
 
 ## Feed selection
 

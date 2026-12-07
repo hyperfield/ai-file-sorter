@@ -71,8 +71,7 @@ function Resolve-WindowsBuildVariants {
         $variant | Add-Member -NotePropertyName Light -NotePropertyValue ([bool]$Light)
         if ($Light) {
             $variant.BuildDir += '-light'
-            $variant.UpdateMode = 'NOTIFY_ONLY'
-            $variant.Description = 'Optional local backends; notification-only updates'
+            $variant.Description = 'Optional local backends; ' + $definition.Description
         }
         $variant
     }

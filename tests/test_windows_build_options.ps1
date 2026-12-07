@@ -68,9 +68,9 @@ foreach ($Generator in @('Ninja', 'Visual Studio 18 2026')) {
         if ($buildVariant.PackageKind -ne $original.PackageKind) {
             throw 'Light must preserve the selected packaging target.'
         }
-        $expectedUpdateMode = if ($buildVariant.Light) { 'NOTIFY_ONLY' } else { $original.UpdateMode }
-        if ($buildVariant.UpdateMode -ne $expectedUpdateMode) {
-            throw 'Light must retain notification-only updates until dedicated release installers are available.'
+        if ($buildVariant.UpdateMode -ne $original.UpdateMode -or
+            $arguments -notcontains "-DAI_FILE_SORTER_UPDATE_MODE=$($original.UpdateMode)") {
+            throw 'Each variant must preserve its update mode when selecting Light.'
         }
         $expectedDirectory = $original.BuildDir + $(if ($buildVariant.Light) { '-light' } else { '' })
         if ($buildVariant.BuildDir -ne $expectedDirectory) { throw 'Light builds must use isolated output directories.' }

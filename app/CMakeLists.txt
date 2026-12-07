@@ -68,6 +68,9 @@ if(WIN32 AND AI_FILE_SORTER_LIGHT AND
     message(FATAL_ERROR
         "AI_FILE_SORTER_LIGHT supports STANDARD and STANDALONE packaging only.")
 endif()
+if(WIN32 AND AI_FILE_SORTER_LIGHT AND AI_FILE_SORTER_WINDOWS_PACKAGE_KIND STREQUAL "STANDALONE")
+    set_source_files_properties(lib/UpdateFeed.cpp PROPERTIES COMPILE_DEFINITIONS AI_FILE_SORTER_WINDOWS_LIGHT_PORTABLE)
+endif()
 if(AI_FILE_SORTER_LIGHT AND (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux" OR AI_FILE_SORTER_WINDOWS_PACKAGE_KIND STREQUAL "STANDARD"))
     add_compile_definitions(AI_FILE_SORTER_LIGHT_USER_BACKENDS)
 endif()
@@ -191,7 +194,7 @@ endif()
 
 set(_aifs_effective_update_mode "${AI_FILE_SORTER_UPDATE_MODE}")
 if(_aifs_effective_update_mode STREQUAL "PLATFORM_DEFAULT")
-    if(WIN32)
+    if(WIN32 AND NOT (AI_FILE_SORTER_LIGHT AND AI_FILE_SORTER_WINDOWS_PACKAGE_KIND STREQUAL "STANDALONE"))
         set(_aifs_effective_update_mode "AUTO_INSTALL")
     else()
         set(_aifs_effective_update_mode "NOTIFY_ONLY")

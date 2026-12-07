@@ -35,6 +35,8 @@ class UpdateFeed
 public:
     enum class Platform {
         Windows,
+        WindowsLight,
+        WindowsLightPortable,
         MacOS,
         Linux
     };
