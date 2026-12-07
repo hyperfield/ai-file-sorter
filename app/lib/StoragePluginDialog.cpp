@@ -8,11 +8,15 @@
 #include <QFileDialog>
 #include <QHeaderView>
 #include <QHBoxLayout>
+#include <QInputDialog>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMetaObject>
 #include <QMessageBox>
 #include <QPointer>
 #include <QPushButton>
+#include <QSignalBlocker>
+#include <QThread>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
 #include <QVBoxLayout>
@@ -47,6 +51,7 @@ StoragePluginDialog::StoragePluginDialog(std::shared_ptr<StoragePluginManager> p
     layout->addWidget(plugin_list_, 1);
 
     description_label_ = new QLabel(this);
+    description_label_->setTextFormat(Qt::PlainText);
     description_label_->setWordWrap(true);
     description_label_->setMinimumHeight(72);
     layout->addWidget(description_label_);
@@ -55,6 +60,8 @@ StoragePluginDialog::StoragePluginDialog(std::shared_ptr<StoragePluginManager> p
     check_updates_button_ = button_row->addButton(tr("Check for updates"), QDialogButtonBox::ActionRole);
     import_button_ = button_row->addButton(tr("Install from File…"), QDialogButtonBox::ActionRole);
     install_button_ = button_row->addButton(tr("Install"), QDialogButtonBox::ActionRole);
+    activate_button_ = button_row->addButton(tr("Activate License..."), QDialogButtonBox::ActionRole);
+    activate_button_->setObjectName(QStringLiteral("activateStoragePluginLicense"));
     uninstall_button_ = button_row->addButton(tr("Uninstall"), QDialogButtonBox::ActionRole);
     check_updates_button_->setVisible(PluginBuildConfig::remote_catalogs_enabled());
     button_row->setCenterButtons(true);
@@ -72,6 +79,9 @@ StoragePluginDialog::StoragePluginDialog(std::shared_ptr<StoragePluginManager> p
     });
     connect(install_button_, &QPushButton::clicked, this, [this]() {
         install_selected_plugin();
+    });
+    connect(activate_button_, &QPushButton::clicked, this, [this]() {
+        activate_selected_plugin_license();
     });
     connect(uninstall_button_, &QPushButton::clicked, this, [this]() {
         uninstall_selected_plugin();
@@ -91,6 +101,7 @@ void StoragePluginDialog::populate_plugins()
     }
 
     const std::string current_plugin_id = selected_plugin_id();
+    const QSignalBlocker blocker(plugin_list_);
     plugin_list_->clear();
     for (const auto& plugin : plugin_manager_->available_plugins()) {
         const bool installed = plugin_manager_->is_installed(plugin.id);
@@ -107,6 +118,7 @@ void StoragePluginDialog::populate_plugins()
 
         if (installed && supported && can_update) {
             auto* button = new QPushButton(tr("Update"), plugin_list_);
+            button->setEnabled(plugin_manager_->has_required_entitlement(plugin));
             connect(button, &QPushButton::clicked, this, [this, item, plugin_id = plugin.id]() {
                 if (plugin_list_) {
                     plugin_list_->setCurrentItem(item);
@@ -141,22 +153,18 @@ void StoragePluginDialog::populate_plugins()
 
 void StoragePluginDialog::update_selection_state()
 {
-    if (!plugin_manager_ || !plugin_list_ || !description_label_ || !check_updates_button_ || !import_button_ ||
-        !install_button_ || !uninstall_button_) {
-        return;
-    }
-
-    const bool refresh_active = refresh_in_progress_.load();
-    plugin_list_->setEnabled(!refresh_active);
-    check_updates_button_->setEnabled(!refresh_active && plugin_manager_->can_check_for_updates());
-    import_button_->setEnabled(!refresh_active);
+    const bool busy = refresh_in_progress_.load() || activation_in_progress_;
+    plugin_list_->setEnabled(!busy);
+    check_updates_button_->setEnabled(!busy && plugin_manager_ && plugin_manager_->can_check_for_updates());
+    import_button_->setEnabled(!busy && plugin_manager_);
+    install_button_->setEnabled(false);
+    activate_button_->setEnabled(false);
+    activate_button_->hide();
+    uninstall_button_->setEnabled(false);
 
     auto* current = plugin_list_->currentItem();
-    if (!current) {
+    if (!plugin_manager_ || !current) {
         description_label_->clear();
-        import_button_->setEnabled(!refresh_active);
-        install_button_->setEnabled(false);
-        uninstall_button_->setEnabled(false);
         return;
     }
 
@@ -164,9 +172,6 @@ void StoragePluginDialog::update_selection_state()
     const auto plugin = plugin_manager_->find_plugin(plugin_id);
     if (!plugin.has_value()) {
         description_label_->setText(tr("Unknown plugin."));
-        import_button_->setEnabled(!refresh_active);
-        install_button_->setEnabled(false);
-        uninstall_button_->setEnabled(false);
         return;
     }
 
@@ -174,6 +179,14 @@ void StoragePluginDialog::update_selection_state()
     const bool installed = plugin_manager_->is_installed(plugin_id);
     const bool supported = plugin_manager_->supports_plugin(plugin_id);
     const bool can_update = plugin_manager_->can_update(plugin_id);
+    const bool entitled = plugin_manager_->has_required_entitlement(*plugin);
+    if (plugin->requires_entitlement()) {
+        QString license_status = entitled ? tr("Active") : tr("Activation needed");
+        if (activation_in_progress_) {
+            license_status = tr("Activating license...");
+        }
+        description += QStringLiteral("\n\n") + tr("License: %1").arg(license_status);
+    }
     if (!supported) {
         description +=
             QStringLiteral("\n\n") +
@@ -185,8 +198,12 @@ void StoragePluginDialog::update_selection_state()
     }
     description_label_->setText(description);
 
-    install_button_->setEnabled(!refresh_active && !installed && supported);
-    uninstall_button_->setEnabled(!refresh_active && installed);
+    const bool can_activate = PluginBuildConfig::commercial_plugin_actions_enabled() && supported &&
+                              plugin->requires_entitlement() && !plugin->product_id.empty() && !entitled;
+    activate_button_->setVisible(can_activate);
+    activate_button_->setEnabled(can_activate && !busy);
+    install_button_->setEnabled(!busy && !installed && supported && entitled);
+    uninstall_button_->setEnabled(!busy && installed);
 }
 
 void StoragePluginDialog::start_catalog_refresh(bool interactive)
@@ -195,7 +212,7 @@ void StoragePluginDialog::start_catalog_refresh(bool interactive)
         return;
     }
 
-    if (!plugin_manager_ || refresh_in_progress_.exchange(true)) {
+    if (!plugin_manager_ || activation_in_progress_ || refresh_in_progress_.exchange(true)) {
         return;
     }
 
@@ -296,6 +313,56 @@ void StoragePluginDialog::install_selected_plugin()
 
     populate_plugins();
     update_selection_state();
+}
+
+void StoragePluginDialog::activate_selected_plugin_license()
+{
+    if (!activate_button_->isEnabled()) {
+        return;
+    }
+    const auto plugin = plugin_manager_->find_plugin(selected_plugin_id());
+    if (!plugin || plugin_manager_->has_required_entitlement(*plugin)) {
+        update_selection_state();
+        return;
+    }
+
+    bool accepted = false;
+    const QString license_key = QInputDialog::getText(
+        this, tr("Activate Plugin License"),
+        tr("Paste the license key for %1:").arg(QString::fromStdString(plugin->name)),
+        QLineEdit::Normal, QString(), &accepted).trimmed();
+    if (!accepted || license_key.isEmpty()) {
+        return;
+    }
+
+    activation_in_progress_ = true;
+    update_selection_state();
+
+    auto result = std::make_shared<PluginLicenseActivationResult>();
+    auto* worker = QThread::create([manager = plugin_manager_, manifest = *plugin, key = license_key.toStdString(),
+                                    result]() {
+        *result = manager->activate_license(manifest, key);
+    });
+    connect(worker, &QThread::finished, this, [this, result]() {
+        finish_license_activation(result->activated, result->message);
+    });
+    connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+    worker->start();
+}
+
+void StoragePluginDialog::finish_license_activation(bool success, const std::string& error)
+{
+    activation_in_progress_ = false;
+    populate_plugins();
+    update_selection_state();
+    if (!success) {
+        QMessageBox warning(QMessageBox::Warning, tr("Activation failed"),
+                            error.empty() ? tr("Failed to activate the plugin license.")
+                                          : QString::fromStdString(error),
+                            QMessageBox::Ok, this);
+        warning.setTextFormat(Qt::PlainText);
+        warning.exec();
+    }
 }
 
 void StoragePluginDialog::update_selected_plugin(const std::string& plugin_id)

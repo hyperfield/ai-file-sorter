@@ -56,6 +56,9 @@ TEST_CASE("French storage plugin dialog uses its extracted translation context",
     auto* plugins = dialog.findChild<QTreeWidget*>();
     REQUIRE(plugins);
     CHECK(plugins->headerItem()->text(1) == QCoreApplication::translate("StoragePluginDialog", "Action"));
+    auto* activate = dialog.findChild<QPushButton*>(QStringLiteral("activateStoragePluginLicense"));
+    REQUIRE(activate);
+    CHECK(activate->text() == QStringLiteral("Activer la licence..."));
     for (auto* button : dialog.findChildren<QPushButton*>()) {
         CHECK(button->text() != "Install");
         CHECK(button->text() != "Uninstall");

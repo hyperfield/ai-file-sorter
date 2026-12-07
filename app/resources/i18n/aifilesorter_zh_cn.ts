@@ -3908,6 +3908,51 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Failed to uninstall plugin.</source>
             <translation>卸载插件失败。</translation>
         </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="63"></location>
+            <source>Activate License...</source>
+            <translation>激活许可证...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Active</source>
+            <translation>已激活</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Activation needed</source>
+            <translation>需要激活</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="186"></location>
+            <source>Activating license...</source>
+            <translation>正在激活许可证...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="188"></location>
+            <source>License: %1</source>
+            <translation>许可证：%1</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="331"></location>
+            <source>Activate Plugin License</source>
+            <translation>激活插件许可证</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="332"></location>
+            <source>Paste the license key for %1:</source>
+            <translation>粘贴 %1 的许可证密钥：</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="359"></location>
+            <source>Activation failed</source>
+            <translation>激活失败</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="360"></location>
+            <source>Failed to activate the plugin license.</source>
+            <translation>激活插件许可证失败。</translation>
+        </message>
     </context>
     <context>
         <name>UiTranslator</name>

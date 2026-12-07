@@ -3910,6 +3910,51 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Failed to uninstall plugin.</source>
             <translation>Не вдалося видалити плагін.</translation>
         </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="63"></location>
+            <source>Activate License...</source>
+            <translation>Активувати ліцензію...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Active</source>
+            <translation>Активний</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Activation needed</source>
+            <translation>Потрібна активація</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="186"></location>
+            <source>Activating license...</source>
+            <translation>Активація ліцензії...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="188"></location>
+            <source>License: %1</source>
+            <translation>Ліцензія: %1</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="331"></location>
+            <source>Activate Plugin License</source>
+            <translation>Активувати ліцензію плагіна</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="332"></location>
+            <source>Paste the license key for %1:</source>
+            <translation>Вставте ліцензійний ключ для %1:</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="359"></location>
+            <source>Activation failed</source>
+            <translation>Активація не вдалася</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="360"></location>
+            <source>Failed to activate the plugin license.</source>
+            <translation>Не вдалося активувати ліцензію плагіна.</translation>
+        </message>
     </context>
     <context>
         <name>UiTranslator</name>

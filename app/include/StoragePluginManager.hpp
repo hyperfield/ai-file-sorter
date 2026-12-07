@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "PluginEntitlementService.hpp"
+#include "PluginLicenseActivator.hpp"
 #include "StoragePluginLoader.hpp"
 #include "StoragePluginManifest.hpp"
 #include "StoragePluginPackageFetcher.hpp"
@@ -131,6 +132,20 @@ class StoragePluginManager {
      */
     std::vector<StoragePluginManifest> installed_plugin_manifests() const;
     /**
+     * @brief Checks whether a storage plugin's license requirement is satisfied locally.
+     * @param manifest Manifest describing the licensing requirement.
+     * @return True for a free plugin or a plugin unlocked by a local entitlement.
+     */
+    bool has_required_entitlement(const StoragePluginManifest& manifest) const;
+    /**
+     * @brief Activates a storage plugin license and verifies access to the selected plugin.
+     * @param manifest Manifest of the selected licensed plugin.
+     * @param license_key User-provided license key.
+     * @return Activation result with a failure message if the selected plugin remains locked.
+     */
+    PluginLicenseActivationResult activate_license(const StoragePluginManifest& manifest,
+                                                   const std::string& license_key) const;
+    /**
      * @brief Installs a plugin by id from local or remote sources.
      * @param plugin_id Plugin identifier.
      * @param error Optional output for a user-facing failure description.
@@ -244,12 +259,6 @@ class StoragePluginManager {
      */
     std::optional<StoragePluginManifest> load_installed_builtin(
         const std::string& plugin_id, const std::string& version) const;
-    /**
-     * @brief Checks a declarative plugin's local license entitlement.
-     * @param manifest Verified manifest describing the licensing requirement.
-     * @return True for a free plugin or a plugin unlocked by a local entitlement.
-     */
-    bool builtin_entitled(const StoragePluginManifest& manifest) const;
     /**
      * @brief Persists a manifest into the managed manifest directory.
      * @param manifest Plugin manifest to persist.

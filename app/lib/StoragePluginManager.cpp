@@ -19,6 +19,7 @@
 #include <utility>
 
 #include "PluginBuildConfig.hpp"
+#include "PluginLicenseActivator.hpp"
 #include "StoragePluginArchiveExtractor.hpp"
 
 namespace {
@@ -568,7 +569,7 @@ std::vector<StoragePluginManifest> StoragePluginManager::installed_plugin_manife
     std::vector<StoragePluginManifest> manifests;
     for (const auto& [id, record] : installed_plugins_) {
         if (record.declarative_manifest) {
-            if (builtin_entitled(*record.declarative_manifest)) {
+            if (has_required_entitlement(*record.declarative_manifest)) {
                 manifests.push_back(*record.declarative_manifest);
             }
         } else if (auto manifest = loader_.find_plugin(id);
@@ -578,6 +579,25 @@ std::vector<StoragePluginManifest> StoragePluginManager::installed_plugin_manife
         }
     }
     return manifests;
+}
+
+bool StoragePluginManager::has_required_entitlement(const StoragePluginManifest& manifest) const {
+    return !manifest.requires_entitlement() || entitlement_service_->has_entitlement(manifest.product_id, manifest.id);
+}
+
+PluginLicenseActivationResult StoragePluginManager::activate_license(const StoragePluginManifest& manifest,
+                                                                    const std::string& license_key) const {
+    if (!PluginBuildConfig::commercial_plugin_actions_enabled() || !manifest.requires_entitlement() ||
+        manifest.product_id.empty()) {
+        return {.message = "In-app license activation is unavailable for this storage plugin."};
+    }
+
+    auto result = PluginLicenseActivator::activate_for_app(*entitlement_service_, manifest.product_id, license_key);
+    if (result.activated && !has_required_entitlement(manifest)) {
+        result.activated = false;
+        result.message = "The license activation did not unlock the selected plugin.";
+    }
+    return result;
 }
 
 bool StoragePluginManager::install(const std::string& plugin_id, std::string* error) {
@@ -1043,7 +1063,7 @@ bool StoragePluginManager::install_manifest(const StoragePluginManifest& manifes
             }
             return false;
         }
-        if (!builtin_entitled(manifest)) {
+        if (!has_required_entitlement(manifest)) {
             if (error) {
                 *error = "A valid license entitlement is required to install this storage plugin.";
             }
@@ -1119,10 +1139,6 @@ std::optional<StoragePluginManifest> StoragePluginManager::load_installed_builti
     manifest->verified_signer_key_id = verification.signer_key_id;
     manifest->source_path = archive;
     return manifest;
-}
-
-bool StoragePluginManager::builtin_entitled(const StoragePluginManifest& manifest) const {
-    return !manifest.license_required || entitlement_service_->has_entitlement(manifest.product_id, manifest.id);
 }
 
 bool StoragePluginManager::persist_manifest(const StoragePluginManifest& manifest, std::string* error) const {

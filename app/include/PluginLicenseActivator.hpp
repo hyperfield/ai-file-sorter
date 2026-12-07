@@ -4,6 +4,8 @@
 #include <filesystem>
 #include <string>
 
+class PluginEntitlementService;
+
 /**
  * @brief Request data used to activate a licensed plugin.
  */
@@ -52,11 +54,32 @@ class PluginLicenseActivator {
     static std::string default_platform();
 
     /**
+     * @brief Activates a plugin license for the current app version and platform.
+     * @param entitlement_service Receipt verifier and store used by the plugin manager.
+     * @param product_id Commercial product id to activate.
+     * @param license_key User-provided license key.
+     * @return Activation result with response details or a user-facing failure.
+     */
+    static PluginLicenseActivationResult activate_for_app(const PluginEntitlementService& entitlement_service,
+                                                          const std::string& product_id,
+                                                          const std::string& license_key);
+
+    /**
      * @brief Activates a license and stores the returned signed entitlement receipt.
      * @param config_dir Application config directory where receipts are cached.
      * @param request Activation request data.
      * @return Activation result with response details or a user-facing failure.
      */
     static PluginLicenseActivationResult activate(const std::filesystem::path& config_dir,
+                                                  const PluginLicenseActivationRequest& request);
+
+   private:
+    /**
+     * @brief Activates a license and verifies the receipt with the supplied service.
+     * @param entitlement_service Receipt verifier and store for this app installation.
+     * @param request Activation request data.
+     * @return Activation result with response details or a user-facing failure.
+     */
+    static PluginLicenseActivationResult activate(const PluginEntitlementService& entitlement_service,
                                                   const PluginLicenseActivationRequest& request);
 };

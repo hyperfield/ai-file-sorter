@@ -64,6 +64,16 @@ private:
      */
     void install_selected_plugin();
     /**
+     * @brief Prompts for a license key and starts activation for the selected plugin.
+     */
+    void activate_selected_plugin_license();
+    /**
+     * @brief Refreshes license state and reports a failed activation on the UI thread.
+     * @param success True when the selected plugin was unlocked.
+     * @param error Optional user-facing failure description.
+     */
+    void finish_license_activation(bool success, const std::string& error);
+    /**
      * @brief Uninstalls the currently selected plugin.
      */
     void uninstall_selected_plugin();
@@ -79,6 +89,8 @@ private:
     QPushButton* check_updates_button_{nullptr};
     QPushButton* import_button_{nullptr};
     QPushButton* install_button_{nullptr};
+    QPushButton* activate_button_{nullptr};
     QPushButton* uninstall_button_{nullptr};
     std::atomic<bool> refresh_in_progress_{false};
+    bool activation_in_progress_{false};
 };

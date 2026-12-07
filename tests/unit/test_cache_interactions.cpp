@@ -3,9 +3,14 @@
 #include <zip.h>
 
 #include <QCryptographicHash>
+#include <QEventLoop>
+#include <QInputDialog>
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QTimer>
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -17,10 +22,12 @@
 #include <fstream>
 #include <memory>
 #include <string>
+#include <thread>
 #include <unordered_set>
 #include <utility>
 
 #include "CategorizationService.hpp"
+#include "ChatCompletionTestServer.hpp"
 #include "CloudCompatibilityProvider.hpp"
 #include "CloudPathDetectorProvider.hpp"
 #include "DatabaseManager.hpp"
@@ -33,6 +40,7 @@
 #include "PluginBuildConfig.hpp"
 #include "ResultsCoordinator.hpp"
 #include "Settings.hpp"
+#include "StoragePluginDialog.hpp"
 #include "StoragePluginLoader.hpp"
 #include "StoragePluginManager.hpp"
 #include "StoragePluginPackageSignature.hpp"
@@ -1116,6 +1124,129 @@ TEST_CASE("StoragePluginManager selects signed runtime-specific storage package 
 }
 
 #if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
+TEST_CASE("StoragePluginDialog activates Cloud Folder Tools before installation", "[onedrive][plugin-activation]") {
+    if (!PluginBuildConfig::commercial_plugin_actions_enabled() || !PluginBuildConfig::remote_catalogs_enabled()) {
+        SKIP("In-app licensed plugin activation or catalog installation is disabled in this build.");
+    }
+
+    QtAppContext qt;
+    TempDir config_dir;
+    TempDir archive_dir;
+    ChatCompletionTestServer activation_server;
+    const std::string catalog_url = "https://plugins.example.invalid/storage/catalog.json";
+    const std::string package_url = "https://plugins.example.invalid/storage/cloud-folder-tools.aifsplugin";
+    EnvVarGuard activation_url("AI_FILE_SORTER_PLUGIN_ACTIVATION_URL", activation_server.url());
+    EnvVarGuard catalog_url_guard("AI_FILE_SORTER_STORAGE_PLUGIN_CATALOG_URL", catalog_url);
+    const auto archive = archive_dir.path() / "cloud-folder-tools.aifsplugin";
+    constexpr auto plugin_id = "onedrive_storage_support";
+    const auto entitlement_service = std::make_shared<PluginEntitlementService>(
+        config_dir.path(), std::vector<PluginEntitlementPublicKey>{
+            {kStoragePackageTestKeyId, kStoragePackageTestPublicKey}});
+    const auto manifest = find_storage_plugin_manifest(plugin_id);
+    REQUIRE(manifest);
+    const auto manifest_path = archive_dir.path() / "manifest.json";
+    REQUIRE(save_storage_plugin_manifest_to_file(*manifest, manifest_path));
+    auto manifest_json = QJsonDocument::fromJson(QByteArray::fromStdString(read_binary_file(manifest_path))).object();
+    manifest_json.remove("remote_manifest_url");
+    create_signed_storage_plugin_archive(archive, QJsonDocument(manifest_json).toJson().toStdString(), {});
+    const auto package_bytes = read_binary_file(archive);
+    manifest_json["package_download_url"] = QString::fromStdString(package_url);
+    manifest_json["package_sha256"] = QString::fromStdString(sha256_hex(package_bytes));
+    const auto catalog = QJsonDocument(QJsonObject{{"plugins", QJsonArray{manifest_json}}}).toJson().toStdString();
+    auto download = [&](const std::string& url, const std::filesystem::path& destination,
+                        StoragePluginPackageFetcher::ProgressCallback, StoragePluginPackageFetcher::CancelCheck) {
+        if (url != catalog_url && url != package_url) {
+            throw std::runtime_error("Unexpected storage plugin URL");
+        }
+        const auto& bytes = url == catalog_url ? catalog : package_bytes;
+        std::ofstream output(destination, std::ios::binary);
+        output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    };
+
+    const auto device_id = QString::fromStdString(entitlement_service->device_id());
+    const auto payload = QJsonDocument(QJsonObject{
+        {"version", "aifs.entitlement.v1"}, {"license_id", "lic_test"}, {"device_id", device_id},
+        {"issued_at", "2026-09-13T00:00:00Z"},
+        {"entitlements", QJsonArray{QJsonObject{
+            {"plugin_id", plugin_id}, {"product_id", plugin_id}, {"status", "active"}}}},
+    }).toJson(QJsonDocument::Compact);
+    const auto encoded = [](const QByteArray& bytes) {
+        return QString::fromLatin1(bytes.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
+    };
+    const auto receipt = QJsonDocument(QJsonObject{{"payload", encoded(payload)},
+        {"signature", encoded(sign_storage_package_payload(payload))}, {"key_id", kStoragePackageTestKeyId}}).toJson();
+    activation_server.respond = [&](const auto& request) -> ChatCompletionTestServer::Reply {
+        if (request.json.value("license_key") == QStringLiteral("test-valid-key")) {
+            return {200, receipt};
+        }
+        return {400, R"({"message":"The test key is invalid."})"};
+    };
+
+    const auto wait_until = [](const auto& complete) {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (!complete() && std::chrono::steady_clock::now() < deadline) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        return complete();
+    };
+    auto manager = std::make_shared<StoragePluginManager>(
+        config_dir.path().string(), download, storage_package_test_keys(), entitlement_service);
+    StoragePluginDialog dialog(manager);
+    auto* activate = dialog.findChild<QPushButton*>(QStringLiteral("activateStoragePluginLicense"));
+    REQUIRE(activate);
+    REQUIRE(wait_until([&] { return activate->isEnabled(); }));
+    QPushButton* install = nullptr;
+    for (auto* button : dialog.findChildren<QPushButton*>()) {
+        if (button->text() == QStringLiteral("Install")) {
+            install = button;
+            break;
+        }
+    }
+    REQUIRE(install);
+    CHECK_FALSE(activate->isHidden());
+    CHECK_FALSE(install->isEnabled());
+
+    const auto enter_key = [&](const QString& key) {
+        QTimer::singleShot(0, &dialog, [&dialog, key] {
+            if (auto* prompt = dialog.findChild<QInputDialog*>()) {
+                prompt->setTextValue(key);
+                prompt->accept();
+            }
+        });
+        activate->click();
+    };
+    QString rejection_message;
+    QTimer dismiss_warning;
+    QObject::connect(&dismiss_warning, &QTimer::timeout, &dialog, [&] {
+        if (auto* warning = dialog.findChild<QMessageBox*>(); warning && warning->isVisible()) {
+            rejection_message = warning->text();
+            warning->accept();
+        }
+    });
+    dismiss_warning.start(10);
+
+    enter_key(QStringLiteral("test-invalid-key"));
+    REQUIRE(wait_until([&] { return !rejection_message.isEmpty(); }));
+    CHECK(rejection_message.contains(QStringLiteral("The test key is invalid.")));
+    CHECK(activate->isEnabled());
+    CHECK_FALSE(install->isEnabled());
+
+    enter_key(QStringLiteral("  test-valid-key  "));
+    REQUIRE(wait_until([&] { return install->isEnabled(); }));
+    CHECK(activate->isHidden());
+    REQUIRE(activation_server.requests.size() == 2);
+    const auto& request = activation_server.requests.back().json;
+    CHECK(request.value("license_key") == QStringLiteral("test-valid-key"));
+    CHECK(request.value("product_id") == QString::fromLatin1(plugin_id));
+    CHECK(request.value("device_id") == device_id);
+    CHECK(manager->has_required_entitlement(*manifest));
+
+    install->click();
+    REQUIRE(manager->is_installed(plugin_id));
+    CHECK(manager->installed_plugin_manifests().size() == 1);
+}
+
 TEST_CASE("StoragePluginManager activates a signed declarative OneDrive package", "[onedrive]") {
     TempDir config_dir;
     TempDir archive_dir;
