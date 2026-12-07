@@ -3923,7 +3923,7 @@ Run: `./build-tests/ai_file_sorter_tests "Quick Start guide content follows the 
 Purpose: Ensure the first-run-per-version What's New popup has packaged Markdown content for the active `APP_VERSION`, and that localized What's New resources still load when a version ships them.
 Setup: Initialize the Qt test app context with embedded resources.
 Procedure: Load What's New Markdown for `APP_VERSION` across all interface languages. Check the Light and plugin highlights, the existing-folder sorting and Qwen3.5 highlights in the 2.0.0 notes, earlier localized notes, and invalid-version handling.
-Expected outcome: Each locale returns the current release highlights in its own language, previous release notes remain packaged, and invalid version strings return no content.
+Expected outcome: Each locale returns the current release highlights in its own language. Versions 2.1.1 and 2.1.2 reuse the unchanged 2.1.0 Highlights, previous release notes remain packaged, and invalid version strings return no content.
 Run: `./build-tests/ai_file_sorter_tests "What's New content is packaged for the current app version"`
 
 #### Test case: Interface language action labels are translated for the newly added Nordic UI languages

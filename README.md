@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD046 -->
 # AI File Sorter
 
-[![Code Version](https://img.shields.io/badge/Code-2.1.1-blue)](#)
+[![Code Version](https://img.shields.io/badge/Code-2.1.2-blue)](#)
 [![Release Version](https://img.shields.io/github/v/release/hyperfield/ai-file-sorter?label=Release)](#)
 ![filesorter.app Downloads](https://filesorter.app/download-stats/badge.svg)
 [![SourceForge Downloads](https://img.shields.io/sourceforge/dt/ai-file-sorter.svg?label=SourceForge%20downloads)](https://sourceforge.net/projects/ai-file-sorter/files/latest/download)
@@ -167,9 +167,10 @@ These guides cover the app's architecture, settings, and integration behavior.
 
 ## Changelog
 
-Version 2.1.1 adds in-app activation for **Cloud Folder Tools** and enables the
-Windows **Light Installer** edition to install future updates from the app.
-See [what's new in 2.1.1](CHANGELOG.md#211---2026-12-07) or browse the
+Version 2.1.2 brings folder-structure and storage plugins together in one manager,
+adds purchase links for **Cloud Folder Tools**, and fixes plugin activation and
+installation in macOS packages.
+See [what's new in 2.1.2](CHANGELOG.md#212---2026-12-07) or browse the
 [full changelog](CHANGELOG.md).
 
 ---

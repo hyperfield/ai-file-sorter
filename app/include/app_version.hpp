@@ -3,4 +3,4 @@
 #include "Version.hpp"
 
 
-const Version APP_VERSION({2, 1, 1});
+const Version APP_VERSION({2, 1, 2});

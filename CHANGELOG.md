@@ -2,6 +2,12 @@
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-07
+
+- Find and manage all plugins from **Plugins → Manage plugins**, with separate tabs for folder structure and storage plugins.
+- Use **Get It** to open a plugin's purchase page, then activate your **Cloud Folder Tools** license and install the plugin from the app.
+- Fixed plugin license activation and installation in macOS packages.
+
 ## [2.1.1] - 2026-12-07
 
 - Activate your **Cloud Folder Tools** license from the app before installing the plugin.
