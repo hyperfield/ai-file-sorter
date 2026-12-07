@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD046 -->
 # AI File Sorter
 
-[![Code Version](https://img.shields.io/badge/Code-2.1.0-blue)](#)
+[![Code Version](https://img.shields.io/badge/Code-2.1.1-blue)](#)
 [![Release Version](https://img.shields.io/github/v/release/hyperfield/ai-file-sorter?label=Release)](#)
 ![filesorter.app Downloads](https://filesorter.app/download-stats/badge.svg)
 [![SourceForge Downloads](https://img.shields.io/sourceforge/dt/ai-file-sorter.svg?label=SourceForge%20downloads)](https://sourceforge.net/projects/ai-file-sorter/files/latest/download)
@@ -167,9 +167,9 @@ These guides cover the app's architecture, settings, and integration behavior.
 
 ## Changelog
 
-The upcoming 2.1.0 release adds a smaller Light edition, support for synced
-Dropbox folders, and more reliable moves between drives.
-See [what's new in 2.1.0](CHANGELOG.md#210---2026-12-06) or browse the
+Version 2.1.1 adds in-app activation for **Cloud Folder Tools** and enables the
+Windows **Light Installer** edition to install future updates from the app.
+See [what's new in 2.1.1](CHANGELOG.md#211---2026-12-07) or browse the
 [full changelog](CHANGELOG.md).
 
 ---
@@ -254,9 +254,9 @@ license on that computer without periodic online renewal.
 ### Synced cloud folders
 
 Use **Cloud Folder Tools** with Dropbox on Windows, macOS, or Linux, or with
-OneDrive on Windows or macOS. Install the plugin from
-**Plugins -> Manage storage plugins…**, activate it, then select a folder
-synced by your Dropbox or OneDrive app.
+OneDrive on Windows or macOS. Open **Plugins -> Manage storage plugins…**,
+select **Cloud Folder Tools**, and enter your key under **Activate License...**.
+Click **Install**, then select a folder synced by your Dropbox or OneDrive app.
 
 Make the files you want to sort available offline in your sync app before
 running the analysis. Review the suggested moves and renames as you would for
@@ -937,7 +937,8 @@ Option A - CMake + vcpkg (recommended)
    `-Variants` selects these two supported variants. Light supports text and image
    APIs and omits local llama.cpp, CPU/BLAS, Vulkan and CUDA runtime payloads.
    The build machine still needs the pinned llama headers and CPU import libraries.
-   Light uses notification-only updates. Select it explicitly when building.
+   The Light Installer can download and launch its own updates. Light Portable
+   shows a notice with a link to the portable ZIP. Select Light explicitly when building.
 
    To distribute optional local inference, stage the desired runtimes before
    building Light, then create matching backend packs outside the checkout:

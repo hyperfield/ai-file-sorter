@@ -973,6 +973,8 @@ TEST_CASE("What's New content is packaged for the current app version", "[releas
     for (const auto& locale : kInterfaceLanguages) {
         CAPTURE(locale.code);
         const QString notes = WhatsNewContent::markdown_for_version(version, locale.id);
+        CHECK(WhatsNewContent::markdown_for_version(QStringLiteral("2.1.1"), locale.id) ==
+              WhatsNewContent::markdown_for_version(QStringLiteral("2.1.0"), locale.id));
         REQUIRE(notes.contains(QStringLiteral("**Light**")));
         REQUIRE(notes.contains(QStringLiteral("**Cloud Folder Tools**")));
         REQUIRE(notes.contains(QStringLiteral("Dropbox")));

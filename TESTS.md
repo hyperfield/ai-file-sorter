@@ -2522,6 +2522,12 @@ Procedure: Parse the feed for each platform enum.
 Expected outcome: Each platform receives its own version and URLs, and the Windows installer checksum is normalized.
 Run: `./build-tests/ai_file_sorter_tests "UpdateFeed selects the correct platform stream"`
 
+#### Test case: UpdateFeed keeps Windows Light editions on their own update streams
+Purpose: Verify installed and portable Light builds select the download for their edition.
+Procedure: Parse a feed containing all three Windows streams, then one containing only the Full stream.
+Expected outcome: Light Installer receives its installer and checksum, Light Portable receives its ZIP, and neither uses the Full installer when its own stream is missing.
+Run: `./build-tests/ai_file_sorter_tests "UpdateFeed keeps Windows Light editions on their own update streams"`
+
 #### Test case: UpdateFeed falls back to the legacy single-stream schema
 Purpose: Preserve compatibility with existing single-stream feeds.
 Setup: Build a feed JSON payload with the original flat `update` object.
@@ -4625,6 +4631,13 @@ Setup: Install a signed test package for `onedrive_storage_support` that points 
 Procedure: Detect a OneDrive-root path, resolve the runtime provider, and request a preflight and move for a locked file.
 Expected outcome: At equal confidence the installed external connector wins over the installation detector, agrees with runtime resolution, and reports the retryable lock for both requests.
 Run: `./build-tests/ai_file_sorter_tests "StorageProviderRegistry resolves installed OneDrive external connector"`
+
+#### Test case: StoragePluginDialog activates Cloud Folder Tools before installation
+Purpose: Verify that users can enter a license for Cloud Folder Tools and install it from the app.
+Setup: Serve test license responses on loopback and provide a signed test package through a mock catalog.
+Procedure: Submit an invalid key, retry with a valid key, and click `Install`.
+Expected outcome: Rejection leaves activation available and installation disabled. A valid signed receipt unlocks the selected plugin and enables installation.
+Run: `./build-tests/ai_file_sorter_tests "[plugin-activation]"`
 
 #### Test case: StoragePluginManager activates a signed declarative OneDrive package
 Purpose: Verify signature and entitlement checks for the in-app OneDrive provider.

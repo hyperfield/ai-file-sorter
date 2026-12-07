@@ -2,8 +2,11 @@
 
 ## [Unreleased]
 
-- Fixed Explorer tasks getting stuck when Windows temporarily prevents a progress status file from being replaced.
-- Light now reports missing local backends as a model-setup action for Explorer tasks.
+## [2.1.1] - 2026-12-07
+
+- Activate your **Cloud Folder Tools** license from the app before installing the plugin.
+- Install future updates directly from the Windows **Light Installer** edition. Light Portable links to its own download.
+- Improved File Explorer tasks on Windows. Fixed progress getting stuck and made it clearer when Light needs local model setup.
 
 ## [2.1.0] - 2026-12-06
 
