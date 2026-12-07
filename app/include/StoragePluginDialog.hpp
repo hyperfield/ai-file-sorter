@@ -11,8 +11,10 @@ class QTreeWidget;
 class QTreeWidgetItem;
 class QLabel;
 class QPushButton;
+class PluginPurchaseButton;
 
 class StoragePluginManager;
+struct StoragePluginManifest;
 
 /**
  * @brief Simple plugin installer dialog for optional storage-provider packages.
@@ -38,6 +40,21 @@ private:
      * @brief Updates button enabled state and the description panel for the current selection.
      */
     void update_selection_state();
+    /**
+     * @brief Updates the selected plugin's details and available actions.
+     * @param plugin Verified or catalog-provided metadata for the current selection.
+     * @param busy True while refreshing metadata or activating a license.
+     */
+    void update_selected_plugin(const StoragePluginManifest& plugin, bool busy);
+    /**
+     * @brief Formats the current plugin's description and status messages.
+     * @param plugin Metadata whose description should be shown.
+     * @param entitled True when the plugin's license requirements are satisfied.
+     * @param supported True when the plugin can run in this app.
+     * @param update_available True when an installed plugin has an available update.
+     */
+    void update_plugin_description(const StoragePluginManifest& plugin, bool entitled,
+                                   bool supported, bool update_available);
     /**
      * @brief Starts a background remote-catalog refresh.
      * @param interactive True when the refresh was triggered explicitly by the user.
@@ -90,6 +107,7 @@ private:
     QPushButton* import_button_{nullptr};
     QPushButton* install_button_{nullptr};
     QPushButton* activate_button_{nullptr};
+    PluginPurchaseButton* obtain_button_{nullptr};
     QPushButton* uninstall_button_{nullptr};
     std::atomic<bool> refresh_in_progress_{false};
     bool activation_in_progress_{false};

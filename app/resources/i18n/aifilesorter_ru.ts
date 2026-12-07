@@ -979,17 +979,6 @@ Click OK to enable this setting or Cancel to leave it disabled.</source>
             <translation>Установить</translation>
         </message>
         <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="201"></location>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Get It</source>
-            <translation>Получить</translation>
-        </message>
-        <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Read more</source>
-            <translation>Подробнее</translation>
-        </message>
-        <message>
             <location filename="../../lib/FolderStructurePluginDialog.cpp" line="267"></location>
             <source>Available</source>
             <translation>Доступно</translation>
@@ -3955,6 +3944,37 @@ Please update to continue. If you choose to quit, the application will close.</s
         </message>
     </context>
     <context>
+        <name>PluginPurchaseButton</name>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Get It</source>
+            <translation>Получить</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Read more</source>
+            <translation>Подробнее</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginsDialog</name>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="21"></location>
+            <source>Manage plugins</source>
+            <translation>Управление плагинами</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="25"></location>
+            <source>Folder structure plugins</source>
+            <translation>Плагины структуры папок</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="27"></location>
+            <source>Storage plugins</source>
+            <translation>Плагины хранилища</translation>
+        </message>
+    </context>
+    <context>
         <name>UiTranslator</name>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="205"></location>
@@ -4072,9 +4092,9 @@ Please update to continue. If you choose to quit, the application will close.</s
             <translation>Выбрать &amp;LLM…</translation>
         </message>
         <message>
-            <location filename="../../lib/UiTranslator.cpp" line="65"></location>
-            <source>Manage storage plugins…</source>
-            <translation>Управление плагинами хранилища…</translation>
+            <location filename="../../lib/UiTranslator.cpp" line="62"></location>
+            <source>Manage plugins</source>
+            <translation>Управление плагинами</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="67"></location>
@@ -4241,11 +4261,6 @@ Please update to continue. If you choose to quit, the application will close.</s
             <location filename="../../lib/UiTranslator.cpp" line="257"></location>
             <source>Create folder structure...</source>
             <translation>Создать структуру папок...</translation>
-        </message>
-        <message>
-            <location filename="../../lib/UiTranslator.cpp" line="63"></location>
-            <source>Manage folder structure plugins...</source>
-            <translation>Управление плагинами структуры папок...</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="230"></location>

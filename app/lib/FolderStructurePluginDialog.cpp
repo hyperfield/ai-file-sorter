@@ -2,28 +2,19 @@
 
 #include <QAbstractItemView>
 #include <QByteArray>
-#include <QColor>
 #include <QCoreApplication>
-#include <QDesktopServices>
 #include <QDialogButtonBox>
 #include <QFileDialog>
 #include <QHBoxLayout>
 #include <QHeaderView>
-#include <QIcon>
 #include <QLabel>
 #include <QMessageBox>
 #include <QMetaObject>
-#include <QPainter>
-#include <QPen>
-#include <QPixmap>
-#include <QPointF>
 #include <QPointer>
 #include <QPushButton>
 #include <QSignalBlocker>
-#include <QSize>
 #include <QTreeWidget>
 #include <QTreeWidgetItem>
-#include <QUrl>
 #include <QVBoxLayout>
 #include <cstddef>
 #include <filesystem>
@@ -37,6 +28,7 @@
 #include "FolderStructurePluginManager.hpp"
 #include "FolderStructureUiText.hpp"
 #include "PluginBuildConfig.hpp"
+#include "PluginPurchaseButton.hpp"
 #include "Utils.hpp"
 
 namespace {
@@ -44,7 +36,6 @@ namespace {
 constexpr int kPluginIdRole = Qt::UserRole;
 constexpr int kInstalledRole = Qt::UserRole + 1;
 constexpr int kPurchaseUrlRole = Qt::UserRole + 2;
-constexpr int kObtainButtonMinimumWidth = 96;
 
 std::string to_utf8(const QString& value) {
     const QByteArray bytes = value.toUtf8();
@@ -99,28 +90,6 @@ std::unordered_map<std::string, FolderStructurePluginManifest> installed_manifes
     return by_id;
 }
 
-QIcon get_it_button_icon() {
-    auto draw_icon = [](const QColor& color) {
-        QPixmap pixmap(18, 18);
-        pixmap.fill(Qt::transparent);
-
-        QPainter painter(&pixmap);
-        painter.setRenderHint(QPainter::Antialiasing, true);
-        painter.setPen(QPen(color, 2.2, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
-        painter.drawLine(QPointF(9.0, 2.5), QPointF(9.0, 10.0));
-        painter.drawLine(QPointF(5.0, 6.8), QPointF(9.0, 10.8));
-        painter.drawLine(QPointF(13.0, 6.8), QPointF(9.0, 10.8));
-        painter.drawLine(QPointF(4.5, 14.5), QPointF(13.5, 14.5));
-        return pixmap;
-    };
-
-    QIcon icon;
-    icon.addPixmap(draw_icon(Qt::white), QIcon::Normal);
-    icon.addPixmap(draw_icon(QColor(245, 247, 250)), QIcon::Active);
-    icon.addPixmap(draw_icon(QColor(160, 170, 180)), QIcon::Disabled);
-    return icon;
-}
-
 FolderStructurePluginInstallError activation_error_from_catalog_entry(
     const FolderStructurePluginCatalogEntry& plugin) {
     FolderStructurePluginInstallError error;
@@ -130,29 +99,6 @@ FolderStructurePluginInstallError activation_error_from_catalog_entry(
     error.plugin_name = plugin.name.empty() ? plugin.id : plugin.name;
     error.purchase_url = plugin.purchase_url;
     return error;
-}
-
-QString get_it_button_style_sheet() {
-    return QStringLiteral(
-        "QPushButton {"
-        "  background-color: #0b67c2;"
-        "  color: white;"
-        "  border: 1px solid #075aa9;"
-        "  border-radius: 4px;"
-        "  padding: 4px 12px;"
-        "  font-weight: 600;"
-        "}"
-        "QPushButton:hover {"
-        "  background-color: #075aa9;"
-        "}"
-        "QPushButton:pressed {"
-        "  background-color: #064b8d;"
-        "}"
-        "QPushButton:disabled {"
-        "  background-color: #eceff3;"
-        "  color: #8a929d;"
-        "  border-color: #d5dbe3;"
-        "}");
 }
 
 }  // namespace
@@ -198,12 +144,7 @@ FolderStructurePluginDialog::FolderStructurePluginDialog(std::shared_ptr<FolderS
     description_label_ = new QLabel(this);
     description_label_->setWordWrap(true);
 
-    obtain_button_ = new QPushButton(tr("Get It"), this);
-    obtain_button_->setIcon(get_it_button_icon());
-    obtain_button_->setIconSize(QSize(18, 18));
-    obtain_button_->setMinimumWidth(kObtainButtonMinimumWidth);
-    obtain_button_->setStyleSheet(get_it_button_style_sheet());
-    obtain_button_->setVisible(PluginBuildConfig::commercial_plugin_actions_enabled());
+    obtain_button_ = new PluginPurchaseButton(this);
     details_row->addWidget(obtain_button_, 0, Qt::AlignTop);
 
     activate_button_ = new QPushButton(tr("Activate License..."), this);
@@ -233,7 +174,6 @@ FolderStructurePluginDialog::FolderStructurePluginDialog(std::shared_ptr<FolderS
     connect(import_button_, &QPushButton::clicked, this, [this]() { import_plugin_archive(); });
     connect(install_button_, &QPushButton::clicked, this, [this]() { install_selected_plugin(); });
     connect(activate_button_, &QPushButton::clicked, this, [this]() { activate_selected_plugin_license(); });
-    connect(obtain_button_, &QPushButton::clicked, this, [this]() { open_selected_plugin_page(); });
     connect(uninstall_button_, &QPushButton::clicked, this, [this]() { uninstall_selected_plugin(); });
 
     populate_plugins();
@@ -314,8 +254,7 @@ void FolderStructurePluginDialog::update_selection_state() {
     install_button_->setEnabled(false);
     activate_button_->setEnabled(false);
     activate_button_->setVisible(false);
-    obtain_button_->setEnabled(false);
-    obtain_button_->setVisible(false);
+    obtain_button_->set_plugin_page({}, false, true);
     uninstall_button_->setEnabled(false);
 
     auto* current = plugin_list_ ? plugin_list_->currentItem() : nullptr;
@@ -373,11 +312,7 @@ void FolderStructurePluginDialog::update_selection_state() {
     activate_button_->setVisible(show_activate_button);
     activate_button_->setEnabled(show_activate_button && !refresh_active);
     const bool show_read_more_button = has_license || (installed && !plugin->license_required);
-    const bool show_obtain_button = PluginBuildConfig::commercial_plugin_actions_enabled() && !purchase_url.isEmpty();
-    obtain_button_->setText(show_read_more_button ? tr("Read more") : tr("Get It"));
-    obtain_button_->setIcon(show_read_more_button ? QIcon() : get_it_button_icon());
-    obtain_button_->setVisible(show_obtain_button);
-    obtain_button_->setEnabled(show_obtain_button && !refresh_active);
+    obtain_button_->set_plugin_page(purchase_url, show_read_more_button, refresh_active);
     uninstall_button_->setEnabled(plugin_manager_ != nullptr && !refresh_active && installed);
 }
 
@@ -536,17 +471,6 @@ void FolderStructurePluginDialog::activate_selected_plugin_license() {
 
     populate_plugins();
     update_selection_state();
-}
-
-void FolderStructurePluginDialog::open_selected_plugin_page() {
-    if (!plugin_list_ || !plugin_list_->currentItem()) {
-        return;
-    }
-    const QString purchase_url = plugin_list_->currentItem()->data(0, kPurchaseUrlRole).toString();
-    if (purchase_url.isEmpty()) {
-        return;
-    }
-    QDesktopServices::openUrl(QUrl(purchase_url));
 }
 
 void FolderStructurePluginDialog::uninstall_selected_plugin() {

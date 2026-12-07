@@ -979,17 +979,6 @@ Cliquez sur OK pour activer ce paramètre ou sur Annuler pour le laisser désact
             <translation>Installer</translation>
         </message>
         <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="201"></location>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Get It</source>
-            <translation>L'obtenir</translation>
-        </message>
-        <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Read more</source>
-            <translation>En savoir plus</translation>
-        </message>
-        <message>
             <location filename="../../lib/FolderStructurePluginDialog.cpp" line="267"></location>
             <source>Available</source>
             <translation>Disponible</translation>
@@ -3957,6 +3946,37 @@ Veuillez mettre à jour pour continuer. Si vous choisissez de quitter, l'applica
         </message>
     </context>
     <context>
+        <name>PluginPurchaseButton</name>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Get It</source>
+            <translation>L'obtenir</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Read more</source>
+            <translation>En savoir plus</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginsDialog</name>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="21"></location>
+            <source>Manage plugins</source>
+            <translation>Gérer les plugins</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="25"></location>
+            <source>Folder structure plugins</source>
+            <translation>Plugins de structure de dossiers</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="27"></location>
+            <source>Storage plugins</source>
+            <translation>Plugins de stockage</translation>
+        </message>
+    </context>
+    <context>
         <name>UiTranslator</name>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="205"></location>
@@ -4074,9 +4094,9 @@ Veuillez mettre à jour pour continuer. Si vous choisissez de quitter, l'applica
             <translation>Sélectionner le &amp;LLM…</translation>
         </message>
         <message>
-            <location filename="../../lib/UiTranslator.cpp" line="65"></location>
-            <source>Manage storage plugins…</source>
-            <translation>Gérer les plugins de stockage…</translation>
+            <location filename="../../lib/UiTranslator.cpp" line="62"></location>
+            <source>Manage plugins</source>
+            <translation>Gérer les plugins</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="67"></location>
@@ -4243,11 +4263,6 @@ Veuillez mettre à jour pour continuer. Si vous choisissez de quitter, l'applica
             <location filename="../../lib/UiTranslator.cpp" line="257"></location>
             <source>Create folder structure...</source>
             <translation>Créer une structure de dossiers...</translation>
-        </message>
-        <message>
-            <location filename="../../lib/UiTranslator.cpp" line="63"></location>
-            <source>Manage folder structure plugins...</source>
-            <translation>Gérer les plugins de structure de dossiers...</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="230"></location>

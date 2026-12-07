@@ -245,8 +245,9 @@ layout. The optional **Numbered Folder Tools** plugin is compatible with
 Johnny.Decimal. It lets you create the next numbered folder, browse the archive
 index, and check the folder structure for issues.
 
-Install and manage folder-structure plugins from the **Plugins** menu. The app
-can suggest Numbered Folder Tools when it recognizes a compatible archive.
+Open **Plugins -> Manage plugins** and choose **Folder structure plugins** to
+install and manage folder-structure plugins. The app can suggest Numbered Folder
+Tools when it recognizes a compatible archive.
 
 Some plugins require a separate license. After activation, the app checks the
 license on that computer without periodic online renewal.
@@ -254,8 +255,9 @@ license on that computer without periodic online renewal.
 ### Synced cloud folders
 
 Use **Cloud Folder Tools** with Dropbox on Windows, macOS, or Linux, or with
-OneDrive on Windows or macOS. Open **Plugins -> Manage storage plugins…**,
-select **Cloud Folder Tools**, and enter your key under **Activate License...**.
+OneDrive on Windows or macOS. Open **Plugins -> Manage plugins**, choose the
+**Storage plugins** tab, and select **Cloud Folder Tools**. Use **Get It** to open
+the purchase page, or enter an existing key under **Activate License...**.
 Click **Install**, then select a folder synced by your Dropbox or OneDrive app.
 
 Make the files you want to sort available offline in your sync app before

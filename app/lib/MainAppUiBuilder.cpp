@@ -667,8 +667,7 @@ UiTranslator::Dependencies MainAppUiBuilder::build_translator_dependencies(MainA
             app.delete_action,
             app.toggle_explorer_action,
             app.toggle_llm_action,
-            app.manage_folder_structure_plugins_action,
-            app.manage_storage_plugins_action,
+            app.manage_plugins_action,
             app.windows_explorer_extension_install_action,
             app.windows_explorer_extension_settings_action,
             app.windows_explorer_extension_activity_action,
@@ -1032,26 +1031,13 @@ void MainAppUiBuilder::build_extensions_menu(MainApp& app) {
 
 void MainAppUiBuilder::build_plugins_menu(MainApp& app) {
     app.plugins_menu = app.menuBar()->addMenu(QString());
-    app.manage_folder_structure_plugins_action = app.plugins_menu->addAction(
+    app.manage_plugins_action = app.plugins_menu->addAction(
         icon_for(app, "preferences-plugin", QStyle::SP_DriveFDIcon),
         QString());
-    QObject::connect(app.manage_folder_structure_plugins_action,
+    QObject::connect(app.manage_plugins_action,
                      &QAction::triggered,
                      &app,
-                     &MainApp::show_folder_structure_plugin_dialog);
-
-    if (!app.is_development_mode()) {
-        return;
-    }
-
-    app.plugins_menu->addSeparator();
-    app.manage_storage_plugins_action = app.plugins_menu->addAction(
-        icon_for(app, "preferences-plugin", QStyle::SP_DriveFDIcon),
-        QString());
-    QObject::connect(app.manage_storage_plugins_action,
-                     &QAction::triggered,
-                     &app,
-                     &MainApp::show_storage_plugin_dialog);
+                     &MainApp::show_plugins_dialog);
 }
 
 void MainAppUiBuilder::build_development_menu(MainApp& app) {

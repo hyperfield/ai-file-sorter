@@ -19,7 +19,6 @@
 #include "FolderStructurePattern.hpp"
 #include "FolderTreeCatalog.hpp"
 #include "FolderStructureInitializerDialog.hpp"
-#include "FolderStructurePluginDialog.hpp"
 #include "FolderStructurePluginInstallFlow.hpp"
 #include "FolderStructurePluginManager.hpp"
 #include "FolderStructureUiText.hpp"
@@ -45,12 +44,12 @@
 #include "MainAppUiBuilder.hpp"
 #include "MenuMnemonicController.hpp"
 #include "PluginBuildConfig.hpp"
+#include "PluginsDialog.hpp"
 #include "ReviewHistoryDialog.hpp"
 #include "SuitabilityBenchmarkDialog.hpp"
 #include "UiTranslator.hpp"
 #include "UpdaterBuildConfig.hpp"
 #include "SupportCodeManager.hpp"
-#include "StoragePluginDialog.hpp"
 #include "StoragePluginManager.hpp"
 #include "WhitelistManagerDialog.hpp"
 #include "UndoManager.hpp"
@@ -2578,32 +2577,18 @@ void MainApp::focus_file_explorer_on_path(const QString& path)
     suppress_explorer_sync_ = previous_suppress;
 }
 
-void MainApp::show_storage_plugin_dialog()
+void MainApp::show_plugins_dialog()
 {
-    if (!storage_plugin_manager_) {
-        return;
-    }
-
-    StoragePluginDialog dialog(storage_plugin_manager_, this);
+    PluginsDialog dialog(folder_structure_plugin_manager_, storage_plugin_manager_, this);
     dialog.exec();
 
+    update_folder_structure_plugin_status(path_entry ? path_entry->text() : QString());
     rebuild_storage_provider_registry();
 
     const std::string folder_path = get_folder_path();
     if (!folder_path.empty()) {
         refresh_active_storage_provider(folder_path, false);
     }
-}
-
-void MainApp::show_folder_structure_plugin_dialog()
-{
-    if (!folder_structure_plugin_manager_) {
-        return;
-    }
-
-    FolderStructurePluginDialog dialog(folder_structure_plugin_manager_, this);
-    dialog.exec();
-    update_folder_structure_plugin_status(path_entry ? path_entry->text() : QString());
 }
 
 QString MainApp::johnny_decimal_plugin_page_url()

@@ -343,7 +343,6 @@ private:
                                            const std::string& directory_path);
     void maybe_notify_storage_provider_switch(const StorageProviderDetection& detection,
                                               const std::string& directory_path);
-    void show_storage_plugin_dialog();
     /**
      * @brief Opens the Windows Explorer extension install/download page.
      */
@@ -420,9 +419,9 @@ private:
      */
     void show_folder_structure_initializer_dialog();
     /**
-     * @brief Opens the signed folder-structure plugin management dialog.
+     * @brief Opens the tabbed folder-structure and storage plugin management dialog.
      */
-    void show_folder_structure_plugin_dialog();
+    void show_plugins_dialog();
     /**
      * @brief Offers the Johnny.Decimal folder-structure plugin for compatible folder trees.
      * @param matched_folder_description Optional user-facing folder role that triggered the offer.
@@ -641,8 +640,7 @@ private:
     QAction* toggle_explorer_action{nullptr};
     QAction* toggle_llm_action{nullptr};
     QAction* manage_backends_action{nullptr};
-    QAction* manage_folder_structure_plugins_action{nullptr};
-    QAction* manage_storage_plugins_action{nullptr};
+    QAction* manage_plugins_action{nullptr};
     QAction* windows_explorer_extension_install_action{nullptr};
     QAction* windows_explorer_extension_settings_action{nullptr};
     QAction* windows_explorer_extension_activity_action{nullptr};

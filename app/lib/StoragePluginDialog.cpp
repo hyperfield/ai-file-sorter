@@ -1,6 +1,7 @@
 #include "StoragePluginDialog.hpp"
 
 #include "PluginBuildConfig.hpp"
+#include "PluginPurchaseButton.hpp"
 #include "StoragePluginManager.hpp"
 
 #include <QCoreApplication>
@@ -54,7 +55,12 @@ StoragePluginDialog::StoragePluginDialog(std::shared_ptr<StoragePluginManager> p
     description_label_->setTextFormat(Qt::PlainText);
     description_label_->setWordWrap(true);
     description_label_->setMinimumHeight(72);
-    layout->addWidget(description_label_);
+    obtain_button_ = new PluginPurchaseButton(this);
+    obtain_button_->setObjectName(QStringLiteral("obtainStoragePlugin"));
+    auto* description_row = new QHBoxLayout();
+    description_row->addWidget(description_label_, 1);
+    description_row->addWidget(obtain_button_, 0, Qt::AlignTop);
+    layout->addLayout(description_row);
 
     auto* button_row = new QDialogButtonBox(QDialogButtonBox::Close, this);
     check_updates_button_ = button_row->addButton(tr("Check for updates"), QDialogButtonBox::ActionRole);
@@ -160,6 +166,7 @@ void StoragePluginDialog::update_selection_state()
     install_button_->setEnabled(false);
     activate_button_->setEnabled(false);
     activate_button_->hide();
+    obtain_button_->set_plugin_page({}, false, true);
     uninstall_button_->setEnabled(false);
 
     auto* current = plugin_list_->currentItem();
@@ -175,12 +182,31 @@ void StoragePluginDialog::update_selection_state()
         return;
     }
 
-    QString description = QString::fromStdString(plugin->description);
-    const bool installed = plugin_manager_->is_installed(plugin_id);
-    const bool supported = plugin_manager_->supports_plugin(plugin_id);
-    const bool can_update = plugin_manager_->can_update(plugin_id);
-    const bool entitled = plugin_manager_->has_required_entitlement(*plugin);
-    if (plugin->requires_entitlement()) {
+    update_selected_plugin(*plugin, busy);
+}
+
+void StoragePluginDialog::update_selected_plugin(const StoragePluginManifest& plugin, bool busy)
+{
+    const bool installed = plugin_manager_->is_installed(plugin.id);
+    const bool supported = plugin_manager_->supports_plugin(plugin.id);
+    const bool entitled = plugin_manager_->has_required_entitlement(plugin);
+    update_plugin_description(plugin, entitled, supported, installed && plugin_manager_->can_update(plugin.id));
+
+    const bool can_activate = PluginBuildConfig::commercial_plugin_actions_enabled() && supported &&
+                              plugin.requires_entitlement() && !plugin.product_id.empty() && !entitled;
+    activate_button_->setVisible(can_activate);
+    activate_button_->setEnabled(can_activate && !busy);
+    const bool show_read_more = plugin.requires_entitlement() ? entitled : installed;
+    obtain_button_->set_plugin_page(QString::fromStdString(plugin.purchase_url), show_read_more, busy);
+    install_button_->setEnabled(!busy && !installed && supported && entitled);
+    uninstall_button_->setEnabled(!busy && installed);
+}
+
+void StoragePluginDialog::update_plugin_description(const StoragePluginManifest& plugin, bool entitled,
+                                                   bool supported, bool update_available)
+{
+    QString description = QString::fromStdString(plugin.description);
+    if (plugin.requires_entitlement()) {
         QString license_status = entitled ? tr("Active") : tr("Activation needed");
         if (activation_in_progress_) {
             license_status = tr("Activating license...");
@@ -191,19 +217,13 @@ void StoragePluginDialog::update_selection_state()
         description +=
             QStringLiteral("\n\n") +
             tr("This plugin entry point is not supported by this version of the app.");
-    } else if (installed && can_update) {
+    } else if (update_available) {
         description +=
             QStringLiteral("\n\n") +
             tr("A newer or refreshed package can be installed from the configured plugin source.");
     }
     description_label_->setText(description);
 
-    const bool can_activate = PluginBuildConfig::commercial_plugin_actions_enabled() && supported &&
-                              plugin->requires_entitlement() && !plugin->product_id.empty() && !entitled;
-    activate_button_->setVisible(can_activate);
-    activate_button_->setEnabled(can_activate && !busy);
-    install_button_->setEnabled(!busy && !installed && supported && entitled);
-    uninstall_button_->setEnabled(!busy && installed);
 }
 
 void StoragePluginDialog::start_catalog_refresh(bool interactive)

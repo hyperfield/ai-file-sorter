@@ -1410,6 +1410,12 @@ TEST_CASE("Bundled catalogs translate previously hidden dialogs and metadata", "
         {"FolderStructurePluginInstallFlow", "Activate Plugin License"},
         {"CacheMaintenanceDialog", "Clear cache"},
         {"StoragePluginDialog", "Manage Storage Plugins"},
+        {"PluginPurchaseButton", "Get It"},
+        {"PluginPurchaseButton", "Read more"},
+        {"UiTranslator", "Manage plugins"},
+        {"PluginsDialog", "Manage plugins"},
+        {"PluginsDialog", "Folder structure plugins"},
+        {"PluginsDialog", "Storage plugins"},
         {"VisualModelCatalog", "Qwen3.5 4B (text model)"},
         {"ReviewHistoryDialog", "Rename and Categorization History"},
     };

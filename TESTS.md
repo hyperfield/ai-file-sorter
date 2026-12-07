@@ -1473,7 +1473,9 @@ Procedure: Compose a filename for a representative media path.
 Expected outcome: The resulting filename preserves the UTF-8 metadata words and joins them with underscores.
 Run: `./build-tests/ai_file_sorter_tests "MediaRenameMetadataService preserves UTF-8 metadata in composed filenames"`
 
-### `tests/unit/test_main_app_cache_action.cpp` (non-Windows only)
+### `tests/unit/test_main_app_cache_action.cpp`
+
+The plugin-menu case runs on every platform; the other cases are non-Windows only.
 
 #### Test case: Settings maintenance actions stay separate and follow analysis state
 Purpose: Ensure learned-behavior reset and cache clearing are separate Settings actions and disabled while analysis is active.
@@ -1482,12 +1484,12 @@ Procedure: Read the Settings menu action order, then toggle the analysis-in-prog
 Expected outcome: `Reset learned behavior…` appears before `Clear cache…`, both actions start enabled, both become disabled during analysis, and both re-enable afterward.
 Run: `./build-tests/ai_file_sorter_tests "Settings maintenance actions stay separate and follow analysis state"`
 
-#### Test case: Folder-structure plugins are public and storage plugins stay development-only
-Purpose: Ensure signed folder-structure plugin management is visible in public builds while storage plugin management remains developer-only.
+#### Test case: Plugins menu opens both plugin managers through one public action
+Purpose: Ensure the shared plugin manager is accessible in normal builds, including Light, without development mode.
 Setup: Build one `MainApp` with development mode disabled and one with development mode enabled.
-Procedure: Inspect the Plugins menu, folder-structure plugin action, and storage plugin action through the test access layer.
-Expected outcome: Public mode exposes the Plugins menu and folder-structure plugin action only; development mode also exposes storage plugin management.
-Run: `./build-tests/ai_file_sorter_tests "Folder-structure plugins are public and storage plugins stay development-only"`
+Procedure: Inspect the Plugins menu in each mode, trigger its only action, and switch between the manager tabs.
+Expected outcome: Both modes expose exactly one visible, enabled `Manage plugins` action, opening a dialog with folder-structure and storage tabs.
+Run: `./build-tests/ai_file_sorter_tests "[plugins-menu]"`
 
 #### Test case: Tests menu is only available in test mode
 Purpose: Ensure real-runtime test presets are hidden unless the app is launched in test mode.
@@ -4635,8 +4637,8 @@ Run: `./build-tests/ai_file_sorter_tests "StorageProviderRegistry resolves insta
 #### Test case: StoragePluginDialog activates Cloud Folder Tools before installation
 Purpose: Verify that users can enter a license for Cloud Folder Tools and install it from the app.
 Setup: Serve test license responses on loopback and provide a signed test package through a mock catalog.
-Procedure: Submit an invalid key, retry with a valid key, and click `Install`.
-Expected outcome: Rejection leaves activation available and installation disabled. A valid signed receipt unlocks the selected plugin and enables installation.
+Procedure: Inspect `Get It`, submit an invalid key, retry with a valid key, and click `Install`.
+Expected outcome: The purchase button is available before activation. Rejection leaves activation available and installation disabled. A valid signed receipt unlocks the selected plugin, enables installation, and changes the purchase button to `Read more` before and after installation.
 Run: `./build-tests/ai_file_sorter_tests "[plugin-activation]"`
 
 #### Test case: StoragePluginManager activates a signed declarative OneDrive package
@@ -4755,6 +4757,27 @@ Expected outcome: The state is `detected_but_no_plugin_exists` and no plugin id 
 Run: `./build-tests/ai_file_sorter_tests "MainApp resolves unsupported storage support when no plugin exists"`
 
 ### `tests/unit/test_storage_plugin_dialog.cpp`
+
+#### Test case: Plugin purchase buttons follow selection license and busy state
+Purpose: Keep purchase and information links consistent in both plugin managers.
+Setup: Create the shared purchase button with an HTTPS handler that records requests without opening a browser.
+Procedure: Open a purchase link, disable the action while busy, switch to another plugin's information link, then clear the link. Also inspect storage management without a selected plugin.
+Expected outcome: `Get It` uses the existing download icon and opens the selected URL. `Read more` opens the current information URL without that icon. Busy or empty selections cannot open a link; builds without commercial plugin actions hide and disable the button.
+Run: `./build-tests/ai_file_sorter_tests "[plugin-purchase]"`
+
+#### Test case: PluginsDialog preserves both manager layouts and closes from either tab
+Purpose: Preserve the existing manager controls when embedding them in the shared dialog.
+Setup: Create `PluginsDialog` with offscreen Qt.
+Procedure: Inspect both manager views and their lists, switch tabs, then close each tab using its Close button or Escape.
+Expected outcome: Both views are embedded in the same window, folder-structure management opens first, the existing four-column and two-column lists remain, and each close action dismisses the whole dialog.
+Run: `./build-tests/ai_file_sorter_tests "PluginsDialog preserves both manager layouts and closes from either tab"`
+
+#### Test case: PluginsDialog translates its title and both tabs
+Purpose: Verify the shared dialog uses its bundled translation context.
+Setup: Select French and construct `PluginsDialog`.
+Procedure: Inspect the window title and both tab labels.
+Expected outcome: The title and tab labels are translated into French. Bundled-catalog coverage also checks the new menu action and all three dialog labels in every interface language.
+Run: `./build-tests/ai_file_sorter_tests "PluginsDialog translates its title and both tabs"`
 
 #### Test case: StoragePluginDialog refreshes plugin metadata on open and shows update actions
 Purpose: Ensure opening the plugin dialog refreshes remote metadata in the background and exposes per-plugin update actions.

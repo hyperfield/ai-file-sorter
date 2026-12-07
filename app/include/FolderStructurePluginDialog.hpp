@@ -8,6 +8,7 @@
 
 class QLabel;
 class QPushButton;
+class PluginPurchaseButton;
 class QTreeWidget;
 class QTreeWidgetItem;
 
@@ -68,10 +69,6 @@ class FolderStructurePluginDialog : public QDialog {
      */
     void activate_selected_plugin_license();
     /**
-     * @brief Opens the purchase/info page for the currently selected catalog plugin.
-     */
-    void open_selected_plugin_page();
-    /**
      * @brief Uninstalls the currently selected folder-structure plugin.
      */
     void uninstall_selected_plugin();
@@ -89,7 +86,7 @@ class FolderStructurePluginDialog : public QDialog {
     QPushButton* import_button_{nullptr};
     QPushButton* install_button_{nullptr};
     QPushButton* activate_button_{nullptr};
-    QPushButton* obtain_button_{nullptr};
+    PluginPurchaseButton* obtain_button_{nullptr};
     QPushButton* uninstall_button_{nullptr};
     std::atomic<bool> refresh_in_progress_{false};
 };

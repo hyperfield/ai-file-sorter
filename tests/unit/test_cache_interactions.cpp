@@ -1196,6 +1196,12 @@ TEST_CASE("StoragePluginDialog activates Cloud Folder Tools before installation"
     auto* activate = dialog.findChild<QPushButton*>(QStringLiteral("activateStoragePluginLicense"));
     REQUIRE(activate);
     REQUIRE(wait_until([&] { return activate->isEnabled(); }));
+    auto* obtain = dialog.findChild<QPushButton*>(QStringLiteral("obtainStoragePlugin"));
+    REQUIRE(obtain);
+    CHECK_FALSE(obtain->isHidden());
+    CHECK(obtain->isEnabled());
+    CHECK(obtain->text() == QStringLiteral("Get It"));
+    CHECK_FALSE(obtain->icon().isNull());
     QPushButton* install = nullptr;
     for (auto* button : dialog.findChildren<QPushButton*>()) {
         if (button->text() == QStringLiteral("Install")) {
@@ -1235,6 +1241,10 @@ TEST_CASE("StoragePluginDialog activates Cloud Folder Tools before installation"
     enter_key(QStringLiteral("  test-valid-key  "));
     REQUIRE(wait_until([&] { return install->isEnabled(); }));
     CHECK(activate->isHidden());
+    CHECK_FALSE(obtain->isHidden());
+    CHECK(obtain->isEnabled());
+    CHECK(obtain->text() == QStringLiteral("Read more"));
+    CHECK(obtain->icon().isNull());
     REQUIRE(activation_server.requests.size() == 2);
     const auto& request = activation_server.requests.back().json;
     CHECK(request.value("license_key") == QStringLiteral("test-valid-key"));
@@ -1245,6 +1255,7 @@ TEST_CASE("StoragePluginDialog activates Cloud Folder Tools before installation"
     install->click();
     REQUIRE(manager->is_installed(plugin_id));
     CHECK(manager->installed_plugin_manifests().size() == 1);
+    CHECK(obtain->text() == QStringLiteral("Read more"));
 }
 
 TEST_CASE("StoragePluginManager activates a signed declarative OneDrive package", "[onedrive]") {
