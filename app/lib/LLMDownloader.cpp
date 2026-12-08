@@ -189,10 +189,10 @@ void LLMDownloader::migrate_legacy_partial_download_if_needed()
 }
 
 
-void LLMDownloader::init_if_needed() {
+void LLMDownloader::init_if_needed(bool check_network) {
     if (initialized) return;
 
-    if (!Utils::is_network_available()) {
+    if (check_network && !Utils::is_network_available()) {
         // std::cerr << "Still no internet...\n";
         return;
     }
@@ -502,11 +502,13 @@ void LLMDownloader::notify_download_complete()
 
 void LLMDownloader::setup_common_curl_options(CURL* curl)
 {
+    constexpr long kDownloadConnectTimeoutSeconds = 15;
     CurlTls::configure(curl);
 
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
     curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
+    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, kDownloadConnectTimeoutSeconds);
 }
 
 
@@ -519,6 +521,9 @@ void LLMDownloader::setup_header_curl_options(CURL* curl)
     curl_easy_setopt(curl, CURLOPT_HEADERDATA, this);
     curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, discard_callback); // <-- avoids stdout
     curl_easy_setopt(curl, CURLOPT_WRITEDATA, nullptr);
+    curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
+    curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, &LLMDownloader::progress_func);
+    curl_easy_setopt(curl, CURLOPT_XFERINFODATA, this);
 }
 
 
@@ -721,7 +726,6 @@ LLMDownloader::DownloadStatus LLMDownloader::get_download_status() const {
 
 void LLMDownloader::cancel_download()
 {
-    std::lock_guard<std::mutex> lock(mutex);
     cancel_requested.store(true, std::memory_order_relaxed);
 }
 

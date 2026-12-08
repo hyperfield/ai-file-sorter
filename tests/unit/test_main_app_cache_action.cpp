@@ -2,11 +2,17 @@
 
 #include "MainApp.hpp"
 #include "MainAppTestAccess.hpp"
+#include "FolderStructurePluginDialog.hpp"
+#include "PluginsDialog.hpp"
 #include "Settings.hpp"
+#include "StoragePluginDialog.hpp"
 #include "TestHelpers.hpp"
 
 #include <QAction>
+#include <QApplication>
 #include <QMenu>
+#include <QTabWidget>
+#include <QTimer>
 
 #include <filesystem>
 
@@ -49,7 +55,9 @@ TEST_CASE("Settings maintenance actions stay separate and follow analysis state"
     CHECK(reset_learning_action->isEnabled());
 }
 
-TEST_CASE("Folder-structure plugins are public and storage plugins stay development-only")
+#endif
+
+TEST_CASE("Plugins menu opens both plugin managers through one public action", "[plugins-menu]")
 {
     EnvVarGuard platform_guard("QT_QPA_PLATFORM", std::string("offscreen"));
     QtAppContext qt_context;
@@ -57,23 +65,53 @@ TEST_CASE("Folder-structure plugins are public and storage plugins stay developm
     TempDir temp;
     EnvVarGuard home_guard("HOME", temp.path().string());
     EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", temp.path().string());
+    EnvVarGuard catalog_guard("AI_FILE_SORTER_STORAGE_PLUGIN_CATALOG_URL",
+                              std::string("http://127.0.0.1:1/catalog.json"));
+    EnvVarGuard folder_catalog_guard("AI_FILE_SORTER_FOLDER_STRUCTURE_PLUGIN_CATALOG_URL", " ");
 
     Settings settings;
     REQUIRE(settings.save());
 
-    MainApp public_window(settings, /*development_mode=*/false);
-    REQUIRE(MainAppTestAccess::plugins_menu(public_window) != nullptr);
-    REQUIRE(MainAppTestAccess::manage_folder_structure_plugins_action(public_window) != nullptr);
-    CHECK(MainAppTestAccess::manage_storage_plugins_action(public_window) == nullptr);
-    CHECK(MainAppTestAccess::plugins_menu(public_window)->menuAction()->isVisible());
+    for (const bool development_mode : {false, true}) {
+        DYNAMIC_SECTION("development mode " << development_mode) {
+            MainApp window(settings, development_mode);
+            auto* menu = MainAppTestAccess::plugins_menu(window);
+            auto* action = MainAppTestAccess::manage_plugins_action(window);
+            REQUIRE(menu != nullptr);
+            REQUIRE(action != nullptr);
+            CHECK(menu->menuAction()->isVisible());
+            REQUIRE(menu->actions().size() == 1);
+            CHECK(menu->actions().front() == action);
+            CHECK(action->text() == QStringLiteral("Manage plugins"));
+            CHECK(action->isVisible());
+            CHECK(action->isEnabled());
 
-    MainApp development_window(settings, /*development_mode=*/true);
-    REQUIRE(MainAppTestAccess::plugins_menu(development_window) != nullptr);
-    REQUIRE(MainAppTestAccess::manage_folder_structure_plugins_action(development_window) != nullptr);
-    REQUIRE(MainAppTestAccess::manage_storage_plugins_action(development_window) != nullptr);
-    CHECK(MainAppTestAccess::plugins_menu(development_window)->menuAction()->isVisible());
+            bool plugins_dialog_opened = false;
+            QTimer::singleShot(0, &window, [&plugins_dialog_opened]() {
+                auto* dialog = qobject_cast<QDialog*>(QApplication::activeModalWidget());
+                CHECK(dialog != nullptr);
+                if (dialog) {
+                    plugins_dialog_opened = dynamic_cast<PluginsDialog*>(dialog) != nullptr;
+                    auto* tabs = dialog->findChild<QTabWidget*>();
+                    CHECK(tabs != nullptr);
+                    if (tabs && tabs->count() == 2) {
+                        CHECK(dynamic_cast<FolderStructurePluginDialog*>(tabs->widget(0)) != nullptr);
+                        CHECK(dynamic_cast<StoragePluginDialog*>(tabs->widget(1)) != nullptr);
+                        tabs->setCurrentIndex(1);
+                        CHECK(tabs->currentWidget()->isVisible());
+                    }
+                    CHECK((tabs && tabs->count() == 2));
+                    dialog->accept();
+                }
+            });
+            action->trigger();
+            QApplication::processEvents();
+            CHECK(plugins_dialog_opened);
+        }
+    }
 }
 
+#ifndef _WIN32
 TEST_CASE("Tests menu is only available in test mode")
 {
     EnvVarGuard platform_guard("QT_QPA_PLATFORM", std::string("offscreen"));

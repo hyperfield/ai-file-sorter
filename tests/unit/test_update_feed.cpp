@@ -108,6 +108,39 @@ TEST_CASE("UpdateFeed selects the correct platform stream") {
     CHECK(linux->download_url == "https://filesorter.app/linux");
 }
 
+TEST_CASE("UpdateFeed keeps Windows Light editions on their own update streams", "[updater]") {
+    using Platform = UpdateFeed::Platform;
+    const std::string json = R"json({"update": {
+        "windows": {"current_version": "2.1.2", "installer_url": "https://filesorter.app/Full.zip"},
+        "windows_light": {"current_version": "2.1.2", "installer_url": "https://filesorter.app/Light.zip",
+            "installer_sha256": "ABCDEF"},
+        "windows_light_portable": {"current_version": "2.1.2",
+            "download_url": "https://filesorter.app/Light_Portable.zip",
+            "installer_url": "https://filesorter.app/Light.zip"}
+    }})json";
+
+    const auto full = UpdateFeed::parse_for_platform(json, Platform::Windows);
+    REQUIRE(full);
+    CHECK(full->installer_url == "https://filesorter.app/Full.zip");
+
+    const auto light = UpdateFeed::parse_for_platform(json, Platform::WindowsLight);
+    REQUIRE(light);
+    CHECK(light->installer_url == "https://filesorter.app/Light.zip");
+    CHECK(light->installer_sha256 == "abcdef");
+
+    const auto portable = UpdateFeed::parse_for_platform(json, Platform::WindowsLightPortable);
+    REQUIRE(portable);
+    CHECK(portable->download_url == "https://filesorter.app/Light_Portable.zip");
+    CHECK_FALSE(portable->has_direct_installer());
+
+    const std::string full_only = R"json({"update": {
+        "current_version": "2.1.2", "download_url": "https://filesorter.app/download/",
+        "windows": {"current_version": "2.1.2", "installer_url": "https://filesorter.app/Full.zip"}
+    }})json";
+    CHECK_FALSE(UpdateFeed::parse_for_platform(full_only, Platform::WindowsLight));
+    CHECK_FALSE(UpdateFeed::parse_for_platform(full_only, Platform::WindowsLightPortable));
+}
+
 TEST_CASE("UpdateFeed falls back to the legacy single-stream schema") {
     const std::string json = R"json(
         {

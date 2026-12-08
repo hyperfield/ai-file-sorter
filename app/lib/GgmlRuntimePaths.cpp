@@ -1,5 +1,8 @@
 #include "TextEncoding.hpp"
 #include "GgmlRuntimePaths.hpp"
+#include "WindowsGgmlRuntime.hpp"
+#include "BackendInstallPaths.hpp"
+#include "LocalBackendRuntime.hpp"
 
 #ifndef AI_FILE_SORTER_GGML_RUNTIME_PATHS_NO_BACKEND_LOADING
 #include "ggml-backend.h"
@@ -15,6 +18,7 @@
 #include <cstdlib>
 #include <mutex>
 #include <span>
+#include "OptionalLlamaApi.hpp"
 
 namespace GgmlRuntimePaths {
 
@@ -177,6 +181,9 @@ std::vector<std::filesystem::path> windows_cpu_runtime_candidate_dirs(
 
     const std::filesystem::path exe_dir = exe_path.parent_path();
     return {
+#ifdef AI_FILE_SORTER_LIGHT_USER_BACKENDS
+        BackendInstallPaths::root(exe_dir) / "lib/ggml/wocuda",
+#endif
         exe_dir / "lib" / "ggml" / "wocuda",
         exe_dir / "ggml" / "wocuda",
         exe_dir / "lib" / "ggml" / "wvulkan",
@@ -212,6 +219,9 @@ std::vector<std::filesystem::path> windows_vulkan_payload_candidate_dirs(
 
     const std::filesystem::path exe_dir = exe_path.parent_path();
     return {
+#ifdef AI_FILE_SORTER_LIGHT_USER_BACKENDS
+        BackendInstallPaths::root(exe_dir) / "lib/ggml/wvulkan",
+#endif
         exe_dir / "lib" / "precompiled" / "vulkan-blas" / "bin",
         exe_dir / "lib" / "precompiled" / "vulkan" / "bin",
     };
@@ -365,6 +375,7 @@ void ensure_ggml_backends_loaded(const std::shared_ptr<spdlog::logger>& logger)
 #ifdef AI_FILE_SORTER_GGML_RUNTIME_PATHS_NO_BACKEND_LOADING
     (void)logger;
 #else
+    LocalBackendRuntime::require_available();
     static std::once_flag load_once;
 
     std::call_once(load_once, [&logger]() {

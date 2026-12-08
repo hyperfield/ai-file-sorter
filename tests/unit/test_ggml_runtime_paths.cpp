@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "GgmlRuntimePaths.hpp"
+#include "BackendInstallPaths.hpp"
 #include "TestHelpers.hpp"
 
 #include <algorithm>
@@ -38,10 +39,16 @@ TEST_CASE("Windows Vulkan payload candidates prefer the BLAS runtime layout") {
 
     const auto candidates = GgmlRuntimePaths::windows_vulkan_payload_candidate_dirs(exe);
 
-    REQUIRE(candidates.size() == 2);
-    REQUIRE(candidates[0] ==
+#ifdef AI_FILE_SORTER_LIGHT_USER_BACKENDS
+    constexpr std::size_t offset = 1;
+    REQUIRE(candidates.front() == BackendInstallPaths::root(root) / "lib/ggml/wvulkan");
+#else
+    constexpr std::size_t offset = 0;
+#endif
+    REQUIRE(candidates.size() == 2 + offset);
+    REQUIRE(candidates[offset] ==
             root / "lib" / "precompiled" / "vulkan-blas" / "bin");
-    REQUIRE(candidates[1] ==
+    REQUIRE(candidates[1 + offset] ==
             root / "lib" / "precompiled" / "vulkan" / "bin");
 }
 
@@ -52,14 +59,20 @@ TEST_CASE("Windows CPU runtime candidates fall back to the Vulkan runtime layout
 
     const auto candidates = GgmlRuntimePaths::windows_cpu_runtime_candidate_dirs(exe);
 
-    REQUIRE(candidates.size() == 4);
-    REQUIRE(candidates[0] ==
+#ifdef AI_FILE_SORTER_LIGHT_USER_BACKENDS
+    constexpr std::size_t offset = 1;
+    REQUIRE(candidates.front() == BackendInstallPaths::root(root) / "lib/ggml/wocuda");
+#else
+    constexpr std::size_t offset = 0;
+#endif
+    REQUIRE(candidates.size() == 4 + offset);
+    REQUIRE(candidates[offset] ==
             root / "lib" / "ggml" / "wocuda");
-    REQUIRE(candidates[1] ==
+    REQUIRE(candidates[1 + offset] ==
             root / "ggml" / "wocuda");
-    REQUIRE(candidates[2] ==
+    REQUIRE(candidates[2 + offset] ==
             root / "lib" / "ggml" / "wvulkan");
-    REQUIRE(candidates[3] ==
+    REQUIRE(candidates[3 + offset] ==
             root / "ggml" / "wvulkan");
 }
 

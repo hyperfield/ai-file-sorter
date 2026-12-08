@@ -16,11 +16,19 @@ VERSION_FILE="$ROOT_DIR/app/include/app_version.hpp"
 BUNDLE_PATH=""
 DMG_PATH=""
 APP_DISPLAY_NAME="AI File Sorter"
+APP_BUNDLE_NAME="AIFileSorter"
+LIGHT=0
 MOUNT_POINT=""
 SUPPORTED_MIN_MACOS_VERSION="${SUPPORTED_MIN_MACOS_VERSION:-${MACOSX_DEPLOYMENT_TARGET:-26.0}}"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    -Light|--light)
+      LIGHT=1
+      APP_BUNDLE_NAME="AIFileSorter-Light"
+      APP_DISPLAY_NAME="AI File Sorter Light"
+      shift
+      ;;
     --bundle)
       BUNDLE_PATH="${2:-}"
       shift 2
@@ -174,8 +182,8 @@ verify_bundle() {
   bundle_version="$(plist_value "$plist" CFBundleVersion)"
   short_version="$(plist_value "$plist" CFBundleShortVersionString)"
 
-  if [[ "$bundle_name" != "AIFileSorter" ]]; then
-    echo "$location CFBundleName mismatch: expected AIFileSorter, found $bundle_name" >&2
+  if [[ "$bundle_name" != "$APP_BUNDLE_NAME" ]]; then
+    echo "$location CFBundleName mismatch: expected $APP_BUNDLE_NAME, found $bundle_name" >&2
     exit 1
   fi
   if [[ "$bundle_display_name" != "$APP_DISPLAY_NAME" ]]; then
@@ -192,6 +200,11 @@ verify_bundle() {
   fi
 
   verify_bundle_minimum_macos_version "$bundle" "$location"
+  codesign --verify --deep --strict "$bundle"
+  if [[ "$LIGHT" == 1 ]]; then
+    python3 "$ROOT_DIR/app/scripts/macos_bundle_runtime.py" audit-light \
+      --bundle "$bundle" --executable "$bundle/Contents/MacOS/$APP_BUNDLE_NAME"
+  fi
 }
 
 cleanup_mount() {
@@ -203,7 +216,7 @@ cleanup_mount() {
 
 trap cleanup_mount EXIT
 
-verify_bundle "$BUNDLE_PATH" "Bundle" "AIFileSorter.app"
+verify_bundle "$BUNDLE_PATH" "Bundle" "$APP_BUNDLE_NAME.app"
 
 if [[ ! -f "$DMG_PATH" ]]; then
   echo "DMG not found at $DMG_PATH" >&2

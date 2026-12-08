@@ -979,17 +979,6 @@ Bu ayarı etkinleştirmek için Tamam’a, devre dışı bırakmak için İptal�
             <translation>Yükle</translation>
         </message>
         <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="201"></location>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Get It</source>
-            <translation>Edin</translation>
-        </message>
-        <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Read more</source>
-            <translation>Daha fazla bilgi</translation>
-        </message>
-        <message>
             <location filename="../../lib/FolderStructurePluginDialog.cpp" line="267"></location>
             <source>Available</source>
             <translation>Kullanılabilir</translation>
@@ -1268,13 +1257,13 @@ Durum: %4%5
         <name>FolderStructureUiText</name>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="64"></location>
-            <source>Johnny.Decimal Support</source>
-            <translation>Johnny.Decimal Desteği</translation>
+            <source>Numbered Folder Tools</source>
+            <translation>Numaralı Klasör Araçları</translation>
         </message>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="77"></location>
-            <source>Adds Johnny.Decimal starter folders, archive recognition, validation, index views, next-folder creation, and routing guidance.</source>
-            <translation>Johnny.Decimal başlangıç klasörleri, arşiv tanıma, doğrulama, dizin görünümleri, sonraki klasör oluşturma ve yönlendirme rehberliği ekler.</translation>
+            <source>Create numbered folders, browse the archive index, and check your folder structure. Compatible with Johnny.Decimal.</source>
+            <translation>Numaralı klasörler oluşturun, arşiv dizinine göz atın ve klasör yapınızı kontrol edin. Johnny.Decimal ile uyumludur.</translation>
         </message>
     </context>
     <context>
@@ -1476,6 +1465,18 @@ Daha belirli bir hedef klasör seçin veya bu dalı yeniden düzenleyin.</transl
     </context>
     <context>
         <name>LLMSelectionDialog</name>
+        <message>
+            <source>Set up local backends...</source>
+            <translation>Yerel arka uçları ayarla...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Yerel arka uçlar yüklü değil.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Uygulamayı kapatın ve eşleşen bir arka uç paketiyle Install-LocalBackends.ps1 dosyasını çalıştırın, ardından uygulamayı yeniden başlatın.</translation>
+        </message>
         <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
@@ -1971,12 +1972,6 @@ Desteklenenler: Nvidia (CUDA), Apple (Metal), CPU.</translation>
             <translation>Çalışma ortamı</translation>
         </message>
         <message>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1293"></location>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1641"></location>
-            <source>Download URL setting</source>
-            <translation>İndirme URL'si ayarı</translation>
-        </message>
-        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1296"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1631"></location>
             <source>Model ID</source>
@@ -1992,8 +1987,8 @@ Desteklenenler: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         <name>MainApp</name>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2800"></location>
-            <source>Johnny.Decimal support available</source>
-            <translation>Johnny.Decimal desteği mevcut</translation>
+            <source>%1: available</source>
+            <translation>%1: kullanılabilir</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2803"></location>
@@ -2002,8 +1997,8 @@ Desteklenenler: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2818"></location>
-            <source>The Johnny.Decimal Support plugin can add dedicated starter folders and routing guidance.</source>
-            <translation>Johnny.Decimal Support eklentisi özel başlangıç klasörleri ve yönlendirme rehberliği ekleyebilir.</translation>
+            <source>%1 can add dedicated starter folders and routing guidance.</source>
+            <translation>%1, özel başlangıç klasörleri ve dosyaları yerleştirme önerileri ekleyebilir.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2821"></location>
@@ -2595,8 +2590,8 @@ Geçerli bir kod bu destek hatırlatıcısını kalıcı olarak gizleyecektir.</
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2630"></location>
-            <source>The Johnny.Decimal plugin package is not available from the plugin catalog yet.</source>
-            <translation>Johnny.Decimal eklenti paketi henüz eklenti kataloğunda mevcut değil.</translation>
+            <source>The %1 plugin package is not available from the plugin catalog yet.</source>
+            <translation>%1 eklenti paketi henüz eklenti kataloğunda yok.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2631"></location>
@@ -2615,8 +2610,8 @@ Geçerli bir kod bu destek hatırlatıcısını kalıcı olarak gizleyecektir.</
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2651"></location>
-            <source>Johnny.Decimal Support is installed. Run the analysis again to use the new folder guidance.</source>
-            <translation>Johnny.Decimal Desteği yüklendi. Yeni klasör rehberliğini kullanmak için analizi yeniden çalıştırın.</translation>
+            <source>%1 is installed. Run the analysis again to use the new folder guidance.</source>
+            <translation>%1 yüklendi. Yeni klasör önerilerini kullanmak için analizi yeniden çalıştırın.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2819"></location>
@@ -2625,13 +2620,13 @@ Geçerli bir kod bu destek hatırlatıcısını kalıcı olarak gizleyecektir.</
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2799"></location>
-            <source>Johnny.Decimal support disabled</source>
-            <translation>Johnny.Decimal desteği devre dışı</translation>
+            <source>%1: disabled</source>
+            <translation>%1: devre dışı</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2812"></location>
-            <source>Johnny.Decimal Support is installed but disabled. Enable it to load its folder guidance.</source>
-            <translation>Johnny.Decimal Desteği yüklü ancak devre dışı. Klasör rehberliğini yüklemek için etkinleştirin.</translation>
+            <source>%1 is installed but disabled. Enable it to load its folder guidance.</source>
+            <translation>%1 yüklü ancak devre dışı. Klasör önerilerini yüklemek için eklentiyi etkinleştirin.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2813"></location>
@@ -2655,8 +2650,8 @@ Geçerli bir kod bu destek hatırlatıcısını kalıcı olarak gizleyecektir.</
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2666"></location>
-            <source>Failed to enable Johnny.Decimal Support.</source>
-            <translation>Johnny.Decimal Desteği etkinleştirilemedi.</translation>
+            <source>Failed to enable %1.</source>
+            <translation>%1 etkinleştirilemedi.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2673"></location>
@@ -2665,8 +2660,8 @@ Geçerli bir kod bu destek hatırlatıcısını kalıcı olarak gizleyecektir.</
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2674"></location>
-            <source>Johnny.Decimal Support is enabled. Run the analysis again to use the folder guidance.</source>
-            <translation>Johnny.Decimal Desteği etkinleştirildi. Klasör rehberliğini kullanmak için analizi yeniden çalıştırın.</translation>
+            <source>%1 is enabled. Run the analysis again to use the folder guidance.</source>
+            <translation>%1 etkinleştirildi. Klasör önerilerini kullanmak için analizi yeniden çalıştırın.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2259"></location>
@@ -3904,6 +3899,82 @@ Devam etmek için lütfen güncelleyin. Çıkmayı seçerseniz uygulama kapanaca
             <source>Failed to uninstall plugin.</source>
             <translation>Eklenti kaldırılamadı.</translation>
         </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="63"></location>
+            <source>Activate License...</source>
+            <translation>Lisansı Etkinleştir...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Active</source>
+            <translation>Etkin</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Activation needed</source>
+            <translation>Etkinleştirme gerekiyor</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="186"></location>
+            <source>Activating license...</source>
+            <translation>Lisans etkinleştiriliyor...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="188"></location>
+            <source>License: %1</source>
+            <translation>Lisans: %1</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="331"></location>
+            <source>Activate Plugin License</source>
+            <translation>Eklenti lisansını etkinleştir</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="332"></location>
+            <source>Paste the license key for %1:</source>
+            <translation>%1 için lisans anahtarını yapıştırın:</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="359"></location>
+            <source>Activation failed</source>
+            <translation>Etkinleştirme başarısız oldu</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="360"></location>
+            <source>Failed to activate the plugin license.</source>
+            <translation>Eklenti lisansı etkinleştirilemedi.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginPurchaseButton</name>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Get It</source>
+            <translation>Edin</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Read more</source>
+            <translation>Daha fazla bilgi</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginsDialog</name>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="21"></location>
+            <source>Manage plugins</source>
+            <translation>Eklentileri yönet</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="25"></location>
+            <source>Folder structure plugins</source>
+            <translation>Klasör yapısı eklentileri</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="27"></location>
+            <source>Storage plugins</source>
+            <translation>Depolama eklentileri</translation>
+        </message>
     </context>
     <context>
         <name>UiTranslator</name>
@@ -4023,9 +4094,9 @@ Devam etmek için lütfen güncelleyin. Çıkmayı seçerseniz uygulama kapanaca
             <translation>&amp;LLM seç…</translation>
         </message>
         <message>
-            <location filename="../../lib/UiTranslator.cpp" line="65"></location>
-            <source>Manage storage plugins…</source>
-            <translation>Depolama eklentilerini yönet…</translation>
+            <location filename="../../lib/UiTranslator.cpp" line="62"></location>
+            <source>Manage plugins</source>
+            <translation>Eklentileri yönet</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="67"></location>
@@ -4192,11 +4263,6 @@ Devam etmek için lütfen güncelleyin. Çıkmayı seçerseniz uygulama kapanaca
             <location filename="../../lib/UiTranslator.cpp" line="257"></location>
             <source>Create folder structure...</source>
             <translation>Klasör yapısı oluştur...</translation>
-        </message>
-        <message>
-            <location filename="../../lib/UiTranslator.cpp" line="63"></location>
-            <source>Manage folder structure plugins...</source>
-            <translation>Klasör yapısı eklentilerini yönet...</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="230"></location>
@@ -4671,6 +4737,179 @@ Devam etmek için lütfen güncelleyin. Çıkmayı seçerseniz uygulama kapanaca
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Varsayılan liste kaldırılamaz.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Yerel model arka uçları</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Bu bilgisayarda yerel metin ve görüntü modellerini çalıştırmak için bir arka uç yükleyin. Model dosyaları ayrı indirilir.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Yalnızca CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Sistem uyumluluğu kontrol ediliyor...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>İndir ve yükle</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>ZIP'ten yükle...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>CPU'da çalışır. En küçük indirme.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Seçilen GPU arka ucunu kullanır ve yedek olarak ayrı bir CPU arka ucu içerir.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Yüklü boyut %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Arka uç yüklendi. Yerel modelleri kullanmak için AI File Sorter uygulamasını yeniden başlatın.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Bir HTTPS indirme kaynağı kullanın veya eşleşen bir ZIP paketi yükleyin.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 indirildi</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Yüklü arka uçları değiştirmeden önce AI File Sorter uygulamasını yeniden başlatın.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Doğrulanıyor ve yükleniyor...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>AI File Sorter uygulamasını yeniden başlat</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Daha sonra yeniden başlat</translation>
+        </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Arka uç değişiklikleri hazır. Uygulamak için AI File Sorter'ı yeniden başlatın.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Seçilen modelin ayarları kaydedilemedi. Uygulama açık kalacak.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorter yeniden başlatılamadı. Uygulamayı elle kapatıp yeniden açın.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Yerel arka uçları yönet...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Değişiklikler yeniden başlatmadan sonra uygulanır. Model dosyaları korunur. GPU arka uçları yedek CPU arka ucu gerektirir.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Bu bilgisayar</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Yükle...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Tümünü kaldır</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Donanımı yeniden denetle</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Bekleyen değişiklikleri iptal et</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Yüklü</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Yüklü değil</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Yükleme bekliyor</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Kaldırma bekliyor</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Destekleniyor</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Bu bilgisayarda desteklenmiyor</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Yeniden yükle...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Tüm arka uçlar kaldırılsın mı?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>%1 kaldırılsın mı?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>Donanım desteği değişti. Bu bilgisayarın yerel arka uçlarını gözden geçirin.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Şimdi değil</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Arka uç</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Durum</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Kaldır</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Arka uç değişiklikleri uygulanamadı. Arka uç yönetiminde bekleyen değişiklikleri gözden geçirin.</translation>
         </message>
     </context>
 </TS>

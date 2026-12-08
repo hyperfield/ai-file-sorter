@@ -979,17 +979,6 @@ Ota asetus käyttöön valitsemalla OK tai jätä se pois käytöstä valitsemal
             <translation>Asenna</translation>
         </message>
         <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="201"></location>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Get It</source>
-            <translation>Hanki se</translation>
-        </message>
-        <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Read more</source>
-            <translation>Lue lisää</translation>
-        </message>
-        <message>
             <location filename="../../lib/FolderStructurePluginDialog.cpp" line="267"></location>
             <source>Available</source>
             <translation>Saatavilla</translation>
@@ -1268,13 +1257,13 @@ Tila: %4%5
         <name>FolderStructureUiText</name>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="64"></location>
-            <source>Johnny.Decimal Support</source>
-            <translation>Johnny.Decimal-tuki</translation>
+            <source>Numbered Folder Tools</source>
+            <translation>Numeroitujen kansioiden työkalut</translation>
         </message>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="77"></location>
-            <source>Adds Johnny.Decimal starter folders, archive recognition, validation, index views, next-folder creation, and routing guidance.</source>
-            <translation>Lisää Johnny.Decimalin aloituskansiot, arkiston tunnistuksen, validoinnin, indeksinäkymät, seuraavan kansion luomisen ja reititysohjeet.</translation>
+            <source>Create numbered folders, browse the archive index, and check your folder structure. Compatible with Johnny.Decimal.</source>
+            <translation>Luo numeroituja kansioita, selaa arkiston hakemistoa ja tarkista kansiorakenne. Yhteensopiva Johnny.Decimalin kanssa.</translation>
         </message>
     </context>
     <context>
@@ -1476,6 +1465,18 @@ Valitse tarkempi kohdekansio tai järjestä tämä haara uudelleen.</translation
     </context>
     <context>
         <name>LLMSelectionDialog</name>
+        <message>
+            <source>Set up local backends...</source>
+            <translation>Määritä paikalliset taustajärjestelmät...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Paikallisia taustajärjestelmiä ei ole asennettu.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Sulje sovellus ja suorita Install-LocalBackends.ps1 yhteensopivalla taustajärjestelmäpaketilla. Käynnistä sitten sovellus uudelleen.</translation>
+        </message>
         <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
@@ -1971,12 +1972,6 @@ Tukee: Nvidia (CUDA), Apple (Metal), CPU.</translation>
             <translation>Suoritusympäristö</translation>
         </message>
         <message>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1293"></location>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1641"></location>
-            <source>Download URL setting</source>
-            <translation>Latausosoitteen asetus</translation>
-        </message>
-        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1296"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1631"></location>
             <source>Model ID</source>
@@ -1992,8 +1987,8 @@ Tukee: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         <name>MainApp</name>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2800"></location>
-            <source>Johnny.Decimal support available</source>
-            <translation>Johnny.Decimal-tuki saatavilla</translation>
+            <source>%1: available</source>
+            <translation>%1: saatavilla</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2803"></location>
@@ -2002,8 +1997,8 @@ Tukee: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2818"></location>
-            <source>The Johnny.Decimal Support plugin can add dedicated starter folders and routing guidance.</source>
-            <translation>Johnny.Decimal Support -lisäosa voi lisätä omat aloituskansiot ja reititysohjeet.</translation>
+            <source>%1 can add dedicated starter folders and routing guidance.</source>
+            <translation>%1 voi lisätä omat aloituskansiot ja lajitteluohjeet.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2821"></location>
@@ -2593,8 +2588,8 @@ Voimassa oleva koodi piilottaa tämän tukimuistutuksen pysyvästi.</translation
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2630"></location>
-            <source>The Johnny.Decimal plugin package is not available from the plugin catalog yet.</source>
-            <translation>Johnny.Decimal-laajennuspakettia ei ole vielä saatavilla laajennuskatalogista.</translation>
+            <source>The %1 plugin package is not available from the plugin catalog yet.</source>
+            <translation>Lisäosan %1 pakettia ei ole vielä saatavilla lisäosaluettelosta.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2631"></location>
@@ -2613,8 +2608,8 @@ Voimassa oleva koodi piilottaa tämän tukimuistutuksen pysyvästi.</translation
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2651"></location>
-            <source>Johnny.Decimal Support is installed. Run the analysis again to use the new folder guidance.</source>
-            <translation>Johnny.Decimal-tuki on asennettu. Suorita analyysi uudelleen käyttääksesi uusia kansio-ohjeita.</translation>
+            <source>%1 is installed. Run the analysis again to use the new folder guidance.</source>
+            <translation>%1 on asennettu. Suorita analyysi uudelleen, jotta uudet kansio-ohjeet tulevat käyttöön.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2819"></location>
@@ -2623,13 +2618,13 @@ Voimassa oleva koodi piilottaa tämän tukimuistutuksen pysyvästi.</translation
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2799"></location>
-            <source>Johnny.Decimal support disabled</source>
-            <translation>Johnny.Decimal-tuki pois käytöstä</translation>
+            <source>%1: disabled</source>
+            <translation>%1: pois käytöstä</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2812"></location>
-            <source>Johnny.Decimal Support is installed but disabled. Enable it to load its folder guidance.</source>
-            <translation>Johnny.Decimal-tuki on asennettu mutta pois käytöstä. Ota se käyttöön ladataksesi kansio-ohjeistuksen.</translation>
+            <source>%1 is installed but disabled. Enable it to load its folder guidance.</source>
+            <translation>%1 on asennettu, mutta se ei ole käytössä. Ota lisäosa käyttöön, jotta kansio-ohjeet ladataan.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2813"></location>
@@ -2653,8 +2648,8 @@ Voimassa oleva koodi piilottaa tämän tukimuistutuksen pysyvästi.</translation
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2666"></location>
-            <source>Failed to enable Johnny.Decimal Support.</source>
-            <translation>Johnny.Decimal-tuen käyttöönotto epäonnistui.</translation>
+            <source>Failed to enable %1.</source>
+            <translation>Lisäosan %1 käyttöönotto epäonnistui.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2673"></location>
@@ -2663,8 +2658,8 @@ Voimassa oleva koodi piilottaa tämän tukimuistutuksen pysyvästi.</translation
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2674"></location>
-            <source>Johnny.Decimal Support is enabled. Run the analysis again to use the folder guidance.</source>
-            <translation>Johnny.Decimal-tuki on otettu käyttöön. Suorita analyysi uudelleen käyttääksesi kansio-ohjeistusta.</translation>
+            <source>%1 is enabled. Run the analysis again to use the folder guidance.</source>
+            <translation>%1 on otettu käyttöön. Suorita analyysi uudelleen, jotta kansio-ohjeet tulevat käyttöön.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2259"></location>
@@ -3902,6 +3897,82 @@ Päivitä jatkaaksesi. Jos päätät lopettaa, sovellus sulkeutuu.</translation>
             <source>Failed to uninstall plugin.</source>
             <translation>Laajennuksen poisto epäonnistui.</translation>
         </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="63"></location>
+            <source>Activate License...</source>
+            <translation>Aktivoi lisenssi...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Active</source>
+            <translation>Aktiivinen</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Activation needed</source>
+            <translation>Aktivointi vaaditaan</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="186"></location>
+            <source>Activating license...</source>
+            <translation>Aktivoidaan lisenssiä...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="188"></location>
+            <source>License: %1</source>
+            <translation>Lisenssi: %1</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="331"></location>
+            <source>Activate Plugin License</source>
+            <translation>Aktivoi lisäosan lisenssi</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="332"></location>
+            <source>Paste the license key for %1:</source>
+            <translation>Liitä lisenssiavain kohteelle %1:</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="359"></location>
+            <source>Activation failed</source>
+            <translation>Aktivointi epäonnistui</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="360"></location>
+            <source>Failed to activate the plugin license.</source>
+            <translation>Lisäosan lisenssin aktivointi epäonnistui.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginPurchaseButton</name>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Get It</source>
+            <translation>Hanki se</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Read more</source>
+            <translation>Lue lisää</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginsDialog</name>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="21"></location>
+            <source>Manage plugins</source>
+            <translation>Hallitse lisäosia</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="25"></location>
+            <source>Folder structure plugins</source>
+            <translation>Kansiorakenteen lisäosat</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="27"></location>
+            <source>Storage plugins</source>
+            <translation>Tallennuslisäosat</translation>
+        </message>
     </context>
     <context>
         <name>UiTranslator</name>
@@ -4021,9 +4092,9 @@ Päivitä jatkaaksesi. Jos päätät lopettaa, sovellus sulkeutuu.</translation>
             <translation>&amp;Valitse LLM…</translation>
         </message>
         <message>
-            <location filename="../../lib/UiTranslator.cpp" line="65"></location>
-            <source>Manage storage plugins…</source>
-            <translation>Hallinnoi tallennuslaajennuksia…</translation>
+            <location filename="../../lib/UiTranslator.cpp" line="62"></location>
+            <source>Manage plugins</source>
+            <translation>Hallitse lisäosia</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="67"></location>
@@ -4160,11 +4231,6 @@ Päivitä jatkaaksesi. Jos päätät lopettaa, sovellus sulkeutuu.</translation>
             <location filename="../../lib/UiTranslator.cpp" line="257"></location>
             <source>Create folder structure...</source>
             <translation>Luo kansiorakenne...</translation>
-        </message>
-        <message>
-            <location filename="../../lib/UiTranslator.cpp" line="63"></location>
-            <source>Manage folder structure plugins...</source>
-            <translation>Hallitse kansiorakenteen lisäosia...</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="230"></location>
@@ -4669,6 +4735,179 @@ Päivitä jatkaaksesi. Jos päätät lopettaa, sovellus sulkeutuu.</translation>
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Oletusluetteloa ei voi poistaa.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Paikallisten mallien taustajärjestelmät</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Asenna taustajärjestelmä paikallisten teksti- ja kuvamallien suorittamiseen tällä tietokoneella. Mallitiedostot ladataan erikseen.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Vain CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Tarkistetaan järjestelmän yhteensopivuutta...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Lataa ja asenna</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Asenna ZIP-tiedostosta...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Suoritetaan CPU:lla. Pienin lataus.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Käyttää valittua GPU-taustajärjestelmää ja sisältää erillisen CPU-taustajärjestelmän varavaihtoehtona.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Asennettu koko %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Taustajärjestelmä asennettu. Käynnistä AI File Sorter uudelleen paikallisten mallien käyttöä varten.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Käytä HTTPS-latauslähdettä tai asenna yhteensopiva ZIP-paketti.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>Ladattu %1</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Käynnistä AI File Sorter uudelleen ennen asennettujen taustajärjestelmien muuttamista.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Tarkistetaan ja asennetaan...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>Käynnistä AI File Sorter uudelleen</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Käynnistä uudelleen myöhemmin</translation>
+        </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Taustajärjestelmien muutokset ovat valmiit. Ota ne käyttöön käynnistämällä AI File Sorter uudelleen.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Valitun mallin asetuksia ei voitu tallentaa. Sovellus jää auki.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorteria ei voitu käynnistää uudelleen. Sulje ja avaa sovellus käsin.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Hallitse paikallisia taustajärjestelmiä...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Muutokset tulevat voimaan uudelleenkäynnistyksen jälkeen. Mallitiedostot säilytetään. GPU-taustajärjestelmät vaativat CPU-varajärjestelmän.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Tämä tietokone</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Asenna...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Poista kaikki</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Tunnista laitteisto uudelleen</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Peru odottavat muutokset</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Asennettu</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Ei asennettu</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Asennus odottaa</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Poisto odottaa</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Tuettu</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Ei tuettu tällä tietokoneella</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Asenna uudelleen...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Poistetaanko kaikki taustajärjestelmät?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>Poistetaanko %1?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>Laitteistotuki on muuttunut. Tarkista tämän tietokoneen paikalliset taustajärjestelmät.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Ei nyt</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Taustajärjestelmä</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Tila</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Poista</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Taustajärjestelmien muutoksia ei voitu ottaa käyttöön. Tarkista odottavat muutokset taustajärjestelmien hallinnassa.</translation>
         </message>
     </context>
 </TS>

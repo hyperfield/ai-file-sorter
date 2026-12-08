@@ -73,6 +73,8 @@ MTMD_API void mtmd_helper_log_set(ggml_log_callback log_callback, void* user_dat
 }
 #endif
 
+#include "OptionalLlamaApi.hpp"
+
 namespace {
 constexpr int32_t kDefaultVisualCpuBatchSize = 512;
 constexpr int32_t kDefaultVisualGpuBatchSize = 512;

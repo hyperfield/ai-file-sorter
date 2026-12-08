@@ -979,17 +979,6 @@ Klicka på OK för att aktivera inställningen eller Avbryt för att låta den v
             <translation>Installera</translation>
         </message>
         <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="201"></location>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Get It</source>
-            <translation>Hämta</translation>
-        </message>
-        <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Read more</source>
-            <translation>Läs mer</translation>
-        </message>
-        <message>
             <location filename="../../lib/FolderStructurePluginDialog.cpp" line="267"></location>
             <source>Available</source>
             <translation>Tillgänglig</translation>
@@ -1268,13 +1257,13 @@ Status: %4%5
         <name>FolderStructureUiText</name>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="64"></location>
-            <source>Johnny.Decimal Support</source>
-            <translation>Johnny.Decimal-stöd</translation>
+            <source>Numbered Folder Tools</source>
+            <translation>Verktyg för numrerade mappar</translation>
         </message>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="77"></location>
-            <source>Adds Johnny.Decimal starter folders, archive recognition, validation, index views, next-folder creation, and routing guidance.</source>
-            <translation>Lägger till Johnny.Decimal-startmappar, arkivigenkänning, validering, indexvyer, funktion för att skapa nästa mapp och vägledning för hur mappar ska användas.</translation>
+            <source>Create numbered folders, browse the archive index, and check your folder structure. Compatible with Johnny.Decimal.</source>
+            <translation>Skapa numrerade mappar, bläddra i arkivindexet och kontrollera mappstrukturen. Kompatibelt med Johnny.Decimal.</translation>
         </message>
     </context>
     <context>
@@ -1476,6 +1465,18 @@ Välj en mer specifik målmapp eller omorganisera den här grenen.</translation>
     </context>
     <context>
         <name>LLMSelectionDialog</name>
+        <message>
+            <source>Set up local backends...</source>
+            <translation>Konfigurera lokala bakändar...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Lokala bakändar är inte installerade.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Stäng appen och kör Install-LocalBackends.ps1 med ett matchande bakändspaket. Starta sedan om appen.</translation>
+        </message>
         <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
@@ -1971,12 +1972,6 @@ Stöder: Nvidia (CUDA), Apple (Metal), CPU.</translation>
             <translation>Körmiljö</translation>
         </message>
         <message>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1293"></location>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1641"></location>
-            <source>Download URL setting</source>
-            <translation>Inställning för nedladdningsadress</translation>
-        </message>
-        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1296"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1631"></location>
             <source>Model ID</source>
@@ -1992,8 +1987,8 @@ Stöder: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         <name>MainApp</name>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2800"></location>
-            <source>Johnny.Decimal support available</source>
-            <translation>Johnny.Decimal-stöd tillgängligt</translation>
+            <source>%1: available</source>
+            <translation>%1: tillgängligt</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2803"></location>
@@ -2002,8 +1997,8 @@ Stöder: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2818"></location>
-            <source>The Johnny.Decimal Support plugin can add dedicated starter folders and routing guidance.</source>
-            <translation>Pluginet Johnny.Decimal Support kan lägga till särskilda startmappar och vägledning för sortering.</translation>
+            <source>%1 can add dedicated starter folders and routing guidance.</source>
+            <translation>%1 kan lägga till särskilda startmappar och sorteringsvägledning.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2821"></location>
@@ -2593,8 +2588,8 @@ En giltig kod kommer permanent att dölja denna påminnelse om stöd.</translati
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2630"></location>
-            <source>The Johnny.Decimal plugin package is not available from the plugin catalog yet.</source>
-            <translation>Johnny.Decimal-pluginpaketet är ännu inte tillgängligt i pluginkatalogen.</translation>
+            <source>The %1 plugin package is not available from the plugin catalog yet.</source>
+            <translation>Pluginpaketet för %1 är ännu inte tillgängligt i pluginkatalogen.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2631"></location>
@@ -2613,8 +2608,8 @@ En giltig kod kommer permanent att dölja denna påminnelse om stöd.</translati
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2651"></location>
-            <source>Johnny.Decimal Support is installed. Run the analysis again to use the new folder guidance.</source>
-            <translation>Johnny.Decimal-stödet är installerat. Kör analysen igen för att använda den nya mappvägledningen.</translation>
+            <source>%1 is installed. Run the analysis again to use the new folder guidance.</source>
+            <translation>%1 är installerat. Kör analysen igen för att använda den nya mappvägledningen.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2819"></location>
@@ -2623,13 +2618,13 @@ En giltig kod kommer permanent att dölja denna påminnelse om stöd.</translati
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2799"></location>
-            <source>Johnny.Decimal support disabled</source>
-            <translation>Johnny.Decimal-stöd inaktiverat</translation>
+            <source>%1: disabled</source>
+            <translation>%1: inaktiverat</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2812"></location>
-            <source>Johnny.Decimal Support is installed but disabled. Enable it to load its folder guidance.</source>
-            <translation>Johnny.Decimal-stödet är installerat men inaktiverat. Aktivera det för att ladda dess mappvägledning.</translation>
+            <source>%1 is installed but disabled. Enable it to load its folder guidance.</source>
+            <translation>%1 är installerat men inaktiverat. Aktivera pluginet för att läsa in mappvägledningen.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2813"></location>
@@ -2653,8 +2648,8 @@ En giltig kod kommer permanent att dölja denna påminnelse om stöd.</translati
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2666"></location>
-            <source>Failed to enable Johnny.Decimal Support.</source>
-            <translation>Misslyckades med att aktivera Johnny.Decimal-stödet.</translation>
+            <source>Failed to enable %1.</source>
+            <translation>Det gick inte att aktivera %1.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2673"></location>
@@ -2663,8 +2658,8 @@ En giltig kod kommer permanent att dölja denna påminnelse om stöd.</translati
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2674"></location>
-            <source>Johnny.Decimal Support is enabled. Run the analysis again to use the folder guidance.</source>
-            <translation>Johnny.Decimal-stödet är aktiverat. Kör analysen igen för att använda mappvägledningen.</translation>
+            <source>%1 is enabled. Run the analysis again to use the folder guidance.</source>
+            <translation>%1 är aktiverat. Kör analysen igen för att använda mappvägledningen.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2259"></location>
@@ -3902,6 +3897,82 @@ Uppdatera för att fortsätta. Om du väljer att avsluta stängs applikationen.<
             <source>Failed to uninstall plugin.</source>
             <translation>Kunde inte avinstallera tillägget.</translation>
         </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="63"></location>
+            <source>Activate License...</source>
+            <translation>Aktivera licens...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Active</source>
+            <translation>Aktiv</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Activation needed</source>
+            <translation>Aktivering krävs</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="186"></location>
+            <source>Activating license...</source>
+            <translation>Aktiverar licensen...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="188"></location>
+            <source>License: %1</source>
+            <translation>Licens: %1</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="331"></location>
+            <source>Activate Plugin License</source>
+            <translation>Aktivera pluginlicens</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="332"></location>
+            <source>Paste the license key for %1:</source>
+            <translation>Klistra in licensnyckeln för %1:</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="359"></location>
+            <source>Activation failed</source>
+            <translation>Aktivering misslyckades</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="360"></location>
+            <source>Failed to activate the plugin license.</source>
+            <translation>Kunde inte aktivera pluginlicensen.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginPurchaseButton</name>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Get It</source>
+            <translation>Hämta</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Read more</source>
+            <translation>Läs mer</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginsDialog</name>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="21"></location>
+            <source>Manage plugins</source>
+            <translation>Hantera tillägg</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="25"></location>
+            <source>Folder structure plugins</source>
+            <translation>Tillägg för mappstruktur</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="27"></location>
+            <source>Storage plugins</source>
+            <translation>Lagringstillägg</translation>
+        </message>
     </context>
     <context>
         <name>UiTranslator</name>
@@ -4021,9 +4092,9 @@ Uppdatera för att fortsätta. Om du väljer att avsluta stängs applikationen.<
             <translation>&amp;Välj LLM…</translation>
         </message>
         <message>
-            <location filename="../../lib/UiTranslator.cpp" line="65"></location>
-            <source>Manage storage plugins…</source>
-            <translation>Hantera plugins för lagring…</translation>
+            <location filename="../../lib/UiTranslator.cpp" line="62"></location>
+            <source>Manage plugins</source>
+            <translation>Hantera tillägg</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="67"></location>
@@ -4160,11 +4231,6 @@ Uppdatera för att fortsätta. Om du väljer att avsluta stängs applikationen.<
             <location filename="../../lib/UiTranslator.cpp" line="257"></location>
             <source>Create folder structure...</source>
             <translation>Skapa mappstruktur...</translation>
-        </message>
-        <message>
-            <location filename="../../lib/UiTranslator.cpp" line="63"></location>
-            <source>Manage folder structure plugins...</source>
-            <translation>Hantera tillägg för mappstruktur...</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="230"></location>
@@ -4669,6 +4735,179 @@ Uppdatera för att fortsätta. Om du väljer att avsluta stängs applikationen.<
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Standardlistan kan inte tas bort.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Bakändar för lokala modeller</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Installera en bakände för att köra lokala text- och bildmodeller på den här datorn. Modellfiler hämtas separat.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Endast CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Kontrollerar systemkompatibilitet...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Hämta och installera</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Installera från ZIP...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Körs på CPU. Minsta hämtningen.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Använder den valda GPU-bakänden och innehåller en separat CPU-bakände som reserv.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Installerad storlek %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Bakänden är installerad. Starta om AI File Sorter för att använda lokala modeller.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Använd en HTTPS-källa eller installera ett matchande ZIP-paket.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 hämtat</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Starta om AI File Sorter innan du ändrar installerade bakändar.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Verifierar och installerar...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>Starta om AI File Sorter</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Starta om senare</translation>
+        </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Bakändsändringarna är klara. Starta om AI File Sorter för att tillämpa dem.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Inställningarna för den valda modellen kunde inte sparas. Appen förblir öppen.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorter kunde inte startas om. Stäng och öppna appen manuellt.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Hantera lokala bakändar...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Ändringar träder i kraft efter omstart. Modellfiler behålls. GPU-bakändar kräver en CPU-bakända som reserv.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Den här datorn</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Installera...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Ta bort alla</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Identifiera maskinvara igen</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Avbryt väntande ändringar</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Installerad</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Inte installerad</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Installation väntar</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Borttagning väntar</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Stöds</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Stöds inte på den här datorn</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Installera om...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Ta bort alla bakändar?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>Ta bort %1?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>Maskinvarustödet har ändrats. Granska lokala bakändar för den här datorn.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Inte nu</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Backend</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Status</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Ta bort</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Bakändsändringarna kunde inte tillämpas. Granska väntande ändringar i bakändshanteringen.</translation>
         </message>
     </context>
 </TS>

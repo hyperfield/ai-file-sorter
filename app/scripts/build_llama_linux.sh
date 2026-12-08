@@ -425,6 +425,15 @@ build_variant() {
     done
     shopt -u nullglob
 
+    "${CXX:-g++}" -std=c++20 -O2 -fPIC -shared -DAIFS_CHAT_MODULE \
+        -I"$SCRIPT_DIR/../include" -I"$LLAMA_DIR/common" -I"$LLAMA_DIR/vendor" \
+        -I"$LLAMA_DIR/include" -I"$LLAMA_DIR/ggml/include" \
+        "$SCRIPT_DIR/../lib/NativeChatTemplate.cpp" "$SCRIPT_DIR/../lib/NativeJsonSchemaGrammar.cpp" \
+        "$SCRIPT_DIR/../runtime/ChatTemplateBridge.cpp" \
+        -L"$variant_bin" -Wl,-rpath,'$ORIGIN' -Wl,-Bsymbolic \
+        -lllama-common -lllama -o "$variant_bin/libaifs-chat.so"
+    python3 "$SCRIPT_DIR/bundle_linux_backend_dependencies.py" "$variant_bin"
+    cp -a "$variant_bin/". "$runtime_dir/"
     normalize_shared_library_rpaths "$variant_bin" "$variant_lib" "$runtime_dir"
 
     cd "$SCRIPT_DIR"

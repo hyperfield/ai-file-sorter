@@ -8,7 +8,6 @@
 #include <QJsonObject>
 #include <QTemporaryDir>
 #include <algorithm>
-#include <app_version.hpp>
 #include <cctype>
 #include <filesystem>
 #include <iterator>
@@ -377,15 +376,8 @@ bool FolderStructurePluginManager::activate_license(const std::string& product_i
         return false;
     }
 
-    PluginLicenseActivationRequest request;
-    request.activation_url = PluginLicenseActivator::default_activation_url();
-    request.license_key = license_key;
-    request.product_id = product_id;
-    request.app_version = APP_VERSION.to_numeric_string();
-    request.platform = PluginLicenseActivator::default_platform();
-
     const PluginLicenseActivationResult result =
-        PluginLicenseActivator::activate(Utils::utf8_to_path(config_dir_), request);
+        PluginLicenseActivator::activate_for_app(*entitlement_service_, product_id, license_key);
     if (result.activated) {
         return true;
     }

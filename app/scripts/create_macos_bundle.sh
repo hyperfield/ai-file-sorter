@@ -15,11 +15,13 @@ Options:
       --intel                         Shortcut for --variant intel
       --default                       Shortcut for --variant default
       --all                           Build all Apple Silicon variant bundles (m1, m2)
+      -Light, --light                  Package an API-only Light executable with optional backend metadata
   -h, --help                          Show this help
 USAGE
 }
 
 REQUESTED_VARIANTS=()
+LIGHT="${LIGHT:-0}"
 add_variant() {
   local value="$1"
   for existing in "${REQUESTED_VARIANTS[@]}"; do
@@ -43,6 +45,7 @@ normalize_variant() {
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    -Light|--light) LIGHT=1; shift ;;
     -v|--variant)
       if [[ -z "${2:-}" ]]; then
         echo "Missing value for --variant" >&2
@@ -87,15 +90,25 @@ while [[ $# -gt 0 ]]; do
 done
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-APP_NAME="${APP_NAME:-AIFileSorter}"
+if [[ "$LIGHT" != 0 && "$LIGHT" != 1 ]]; then echo 'LIGHT must be 0 or 1.' >&2; exit 1; fi
+DIST_ROOT="${AI_FILE_SORTER_DIST_DIR:-$HOME/projects/dist/ai-file-sorter}"
+DEFAULT_APP_NAME=AIFileSorter
+DEFAULT_DISPLAY_NAME='AI File Sorter'
+if [[ "$LIGHT" == 1 ]]; then
+  DEFAULT_APP_NAME=AIFileSorter-Light
+  DEFAULT_DISPLAY_NAME='AI File Sorter Light'
+fi
+APP_NAME="${APP_NAME:-$DEFAULT_APP_NAME}"
 USER_APP_DISPLAY_NAME="${APP_DISPLAY_NAME-}"
-APP_DISPLAY_NAME="${APP_DISPLAY_NAME:-AI File Sorter}"
+APP_DISPLAY_NAME="${APP_DISPLAY_NAME:-$DEFAULT_DISPLAY_NAME}"
 APP_DIR="$ROOT_DIR/app"
-BIN_DIR="${BIN_DIR:-$APP_DIR/bin}"
+DEFAULT_BIN_DIR="$APP_DIR/bin"
+if [[ "$LIGHT" == 1 ]]; then DEFAULT_BIN_DIR="$APP_DIR/bin/light/${BUNDLE_ARCH:-$(uname -m)}"; fi
+BIN_DIR="${BIN_DIR:-$DEFAULT_BIN_DIR}"
 EXECUTABLE_SRC="${EXECUTABLE_SRC:-$BIN_DIR/aifilesorter}"
 PRECOMPILED_SUBDIR="${PRECOMPILED_SUBDIR:-precompiled}"
 USER_BUNDLE_OUTPUT_DIR="${BUNDLE_OUTPUT_DIR-}"
-BUNDLE_OUTPUT_DIR="${BUNDLE_OUTPUT_DIR:-$APP_DIR}"
+BUNDLE_OUTPUT_DIR="${BUNDLE_OUTPUT_DIR:-$DIST_ROOT/macos-bundles/$(if [[ "$LIGHT" == 1 ]]; then echo light; else echo full; fi)}"
 ICON_DIR="$APP_DIR/resources/images"
 ICON_MASTER="$ICON_DIR/icon_512x512.png"
 APP_VERSION_FILE="$APP_DIR/include/app_version.hpp"
@@ -301,7 +314,15 @@ copy_framework() {
 }
 
 sign_path() {
-  codesign --force --sign - "$1"
+  local options=()
+  if [[ "${AIFS_HARDENED_RUNTIME:-0}" == 1 ]]; then
+    if [[ "${AIFS_CODESIGN_IDENTITY:--}" == - ]]; then
+      echo 'Hardened distribution requires the same Developer ID identity for the app and backend dylibs.' >&2
+      return 1
+    fi
+    options+=(--options runtime --timestamp)
+  fi
+  codesign --force --sign "${AIFS_CODESIGN_IDENTITY:--}" "${options[@]}" "$1"
 }
 
 build_bundle() {
@@ -325,6 +346,12 @@ build_bundle() {
   echo "Copying main executable ..."
   install -m 755 "$EXECUTABLE_SRC" "$MACOS_DIR/$APP_NAME"
 
+  if [[ "$LIGHT" == 1 ]]; then
+    local metadata="$(dirname "$EXECUTABLE_SRC")/BackendPacks.json"
+    if [[ ! -f "$metadata" ]]; then echo "Missing Light manifest: $metadata" >&2; return 1; fi
+    cp "$metadata" "$RESOURCES_DIR/BackendPacks.json"
+    cp "$APP_DIR/scripts/install_local_backends.py" "$RESOURCES_DIR/install_local_backends.py"
+  else
   echo "Copying precompiled libraries ..."
   precompiled_src="$APP_DIR/lib/${PRECOMPILED_SUBDIR}"
   if [[ ! -d "$precompiled_src" ]]; then
@@ -332,6 +359,7 @@ build_bundle() {
     exit 1
   fi
   rsync -a "$precompiled_src/" "$LIB_DIR/"
+  fi
 
   echo "Writing Info.plist ..."
   cat > "$APP_BUNDLE/Contents/Info.plist" <<EOF
@@ -392,18 +420,23 @@ EOF
 
   echo "Staging and checking the linked runtime dependency closure ..."
   local signing_inventory
-  signing_inventory="$(mktemp "${TMPDIR:-/tmp}/aifs-signing.XXXXXX")"
+  local audit_args=()
+  if [[ "$LIGHT" == 1 ]]; then audit_args+=(--light); fi
+  signing_inventory="$(mktemp "$BUNDLE_OUTPUT_DIR/aifs-signing.XXXXXX")"
   if ! python3 "$APP_DIR/scripts/macos_bundle_runtime.py" prepare \
       --bundle "$APP_BUNDLE" --executable "$MACOS_DIR/$APP_NAME" \
       --source-executable "$EXECUTABLE_SRC" \
       --runtime-subdir "$PRECOMPILED_SUBDIR" --arch "$TARGET_ARCH" \
-      --files "$signing_inventory"; then
+      --files "$signing_inventory" "${audit_args[@]}"; then
     rm -f "$signing_inventory"
     return 1
   fi
 
   echo "Signing bundled Mach-O images ..."
   while IFS= read -r -d '' file; do
+    # Signing a bundle's main executable also inspects its nested code. Finish
+    # plugins first, including Intel payloads which can arrive unsigned.
+    if [[ "$file" -ef "$MACOS_DIR/$APP_NAME" ]]; then continue; fi
     sign_path "$file"
   done < "$signing_inventory"
   rm -f "$signing_inventory"
@@ -412,15 +445,12 @@ EOF
   sign_path "$MACOS_DIR/$APP_NAME"
   sign_path "$APP_BUNDLE"
 
-  echo "Deep signing bundle ..."
-  codesign --force --deep --sign - "$APP_BUNDLE"
-
   echo "Verifying codesign ..."
   codesign --verify --deep --strict "$APP_BUNDLE"
 
   echo "Checking native certificate trust in the packaged application ..."
   python3 "$APP_DIR/scripts/macos_bundle_runtime.py" verify-loaded \
-    --bundle "$APP_BUNDLE" --executable "$MACOS_DIR/$APP_NAME"
+    --bundle "$APP_BUNDLE" --executable "$MACOS_DIR/$APP_NAME" "${audit_args[@]}"
 
   echo "Bundle created at: $APP_BUNDLE"
 }
@@ -466,12 +496,20 @@ if (( ${#variants[@]} > 0 )); then
         exit 1
         ;;
     esac
+    if [[ "$LIGHT" == 1 ]]; then
+      case "$variant" in
+        m1|m2) BIN_DIR="$APP_DIR/bin/light/arm64"; BUNDLE_ARCH=arm64 ;;
+        intel) BIN_DIR="$APP_DIR/bin/light/x86_64"; BUNDLE_ARCH=x86_64 ;;
+      esac
+      if [[ "$variant" != default ]]; then EXECUTABLE_SRC="$BIN_DIR/aifilesorter"; fi
+      if [[ -z "$USER_APP_DISPLAY_NAME" ]]; then APP_DISPLAY_NAME="$DEFAULT_DISPLAY_NAME"; fi
+    fi
     if [[ -n "$USER_BUNDLE_OUTPUT_DIR" ]]; then
       BUNDLE_OUTPUT_DIR="$USER_BUNDLE_OUTPUT_DIR"
     elif (( ${#variants[@]} > 1 )); then
-      BUNDLE_OUTPUT_DIR="$APP_DIR/dist/bundles/$variant"
+      BUNDLE_OUTPUT_DIR="$DIST_ROOT/macos-bundles/$(if [[ "$LIGHT" == 1 ]]; then echo light; else echo full; fi)/$variant"
     else
-      BUNDLE_OUTPUT_DIR="$APP_DIR"
+      BUNDLE_OUTPUT_DIR="$DIST_ROOT/macos-bundles/$(if [[ "$LIGHT" == 1 ]]; then echo light; else echo full; fi)"
     fi
     build_bundle
   done

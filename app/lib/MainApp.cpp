@@ -1,6 +1,10 @@
 #include "AnalysisProgressTranslation.hpp"
 #include "TextEncoding.hpp"
 #include "MainApp.hpp"
+#include "ApplicationRestart.hpp"
+#include "BackendHardwareMonitor.hpp"
+#include "BackendManagementDialog.hpp"
+#include "LocalBackendRuntime.hpp"
 #include "AnalysisCoordinator.hpp"
 #include "AppTheme.hpp"
 #include "AppIconResources.hpp"
@@ -15,9 +19,9 @@
 #include "FolderStructurePattern.hpp"
 #include "FolderTreeCatalog.hpp"
 #include "FolderStructureInitializerDialog.hpp"
-#include "FolderStructurePluginDialog.hpp"
 #include "FolderStructurePluginInstallFlow.hpp"
 #include "FolderStructurePluginManager.hpp"
+#include "FolderStructureUiText.hpp"
 #include "LLMClient.hpp"
 #include "LlmCatalog.hpp"
 #include "GeminiClient.hpp"
@@ -40,12 +44,12 @@
 #include "MainAppUiBuilder.hpp"
 #include "MenuMnemonicController.hpp"
 #include "PluginBuildConfig.hpp"
+#include "PluginsDialog.hpp"
 #include "ReviewHistoryDialog.hpp"
 #include "SuitabilityBenchmarkDialog.hpp"
 #include "UiTranslator.hpp"
 #include "UpdaterBuildConfig.hpp"
 #include "SupportCodeManager.hpp"
-#include "StoragePluginDialog.hpp"
 #include "StoragePluginManager.hpp"
 #include "WhitelistManagerDialog.hpp"
 #include "UndoManager.hpp"
@@ -131,6 +135,8 @@
 #include <LocalLLMClient.hpp>
 
 using namespace std::chrono_literals;
+
+#include "OptionalLlamaApi.hpp"
 
 namespace {
 
@@ -393,7 +399,7 @@ QString display_name_for_provider_id(const std::string& provider_id)
     if (provider_id == "onedrive") {
         return QStringLiteral("OneDrive");
     }
-    if (provider_id == "dropbox") {
+    if (provider_id == "dropbox" || provider_id == "dropbox_native") {
         return QStringLiteral("Dropbox");
     }
     if (provider_id == "pcloud") {
@@ -700,6 +706,14 @@ MainApp::~MainApp()
 void MainApp::run()
 {
     show();
+#if defined(AI_FILE_SORTER_LIGHT) && !defined(AI_FILE_SORTER_TEST_BUILD)
+    if (!test_mode_) {
+        if (!qEnvironmentVariableIsEmpty("AI_FILE_SORTER_BACKEND_MAINTENANCE_ERROR"))
+            QTimer::singleShot(0, this, [this] { offer_backend_management({}); });
+        backend_hardware_monitor_ = std::make_unique<BackendHardwareMonitor>(Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString()));
+        backend_hardware_monitor_->start([this](auto support) { offer_backend_management(support); });
+    }
+#endif
     QTimer::singleShot(0, this, [this]() {
         schedule_backend_status_probe();
     });
@@ -1210,6 +1224,7 @@ void MainApp::retranslate_ui()
         .status_is_ready = status_is_ready_
     };
     ui_translator_->retranslate_all(state);
+    if (manage_backends_action) manage_backends_action->setText(QCoreApplication::translate("BackendManagementDialog", "Manage local backends..."));
     if (menu_mnemonic_controller_) {
         menu_mnemonic_controller_->refresh_titles();
     }
@@ -1386,6 +1401,7 @@ void MainApp::apply_accessibility_metadata()
 
 void MainApp::update_settings_action_states()
 {
+    if (manage_backends_action) manage_backends_action->setEnabled(!analysis_in_progress_);
     if (sorting_rules_action) {
         sorting_rules_action->setEnabled(!analysis_in_progress_);
     }
@@ -1417,6 +1433,15 @@ void MainApp::update_settings_action_states()
 
 QString MainApp::current_backend_status_text() const
 {
+#ifdef AI_FILE_SORTER_LIGHT
+    if (using_local_llm && !LocalBackendRuntime::available()) {
+        const auto app_directory = Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString());
+        if (LocalBackendRuntime::installed(app_directory)) {
+            return QCoreApplication::translate("BackendSetupDialog", "Backend installed. Restart AI File Sorter to use local models.");
+        }
+        return QCoreApplication::translate("LLMSelectionDialog", "Local backends are not installed.");
+    }
+#endif
     const LLMChoice choice = settings.get_llm_choice();
     switch (choice) {
         case LLMChoice::Remote_OpenAI:
@@ -1458,6 +1483,11 @@ void MainApp::schedule_backend_status_probe()
     if (!using_local_llm || backend_status_probe_started_) {
         return;
     }
+#ifdef AI_FILE_SORTER_LIGHT
+    if (!LocalBackendRuntime::available()) {
+        return;
+    }
+#endif
 
     backend_status_probe_started_ = true;
     backend_status_probe_thread_ = std::jthread([this](std::stop_token stop_token) {
@@ -1669,6 +1699,12 @@ void MainApp::on_analyze_clicked()
         status_is_ready_ = false;
         return;
     }
+
+#ifdef AI_FILE_SORTER_LIGHT
+    const bool local_visual = settings.get_analyze_images_by_content()
+        && !is_http_visual_model_id(settings.get_visual_model_id());
+    if (!ensure_local_backend_ready(using_local_llm || local_visual)) return;
+#endif
 
     const std::string folder_path = get_folder_path();
     if (!Utils::is_valid_directory(folder_path.c_str())) {
@@ -2281,7 +2317,7 @@ void MainApp::rebuild_storage_provider_registry()
 
     if (storage_plugin_manager_) {
         for (auto& provider : storage_plugin_loader_.create_providers_for_installed_plugins(
-                 storage_plugin_manager_->installed_plugin_ids())) {
+                 storage_plugin_manager_->installed_plugin_manifests())) {
             storage_provider_registry_.register_builtin(std::move(provider));
         }
     }
@@ -2541,32 +2577,18 @@ void MainApp::focus_file_explorer_on_path(const QString& path)
     suppress_explorer_sync_ = previous_suppress;
 }
 
-void MainApp::show_storage_plugin_dialog()
+void MainApp::show_plugins_dialog()
 {
-    if (!storage_plugin_manager_) {
-        return;
-    }
-
-    StoragePluginDialog dialog(storage_plugin_manager_, this);
+    PluginsDialog dialog(folder_structure_plugin_manager_, storage_plugin_manager_, this);
     dialog.exec();
 
+    update_folder_structure_plugin_status(path_entry ? path_entry->text() : QString());
     rebuild_storage_provider_registry();
 
     const std::string folder_path = get_folder_path();
     if (!folder_path.empty()) {
         refresh_active_storage_provider(folder_path, false);
     }
-}
-
-void MainApp::show_folder_structure_plugin_dialog()
-{
-    if (!folder_structure_plugin_manager_) {
-        return;
-    }
-
-    FolderStructurePluginDialog dialog(folder_structure_plugin_manager_, this);
-    dialog.exec();
-    update_folder_structure_plugin_status(path_entry ? path_entry->text() : QString());
 }
 
 QString MainApp::johnny_decimal_plugin_page_url()
@@ -2627,7 +2649,8 @@ bool MainApp::install_johnny_decimal_plugin_from_suggestion()
         package_unavailable.setIcon(QMessageBox::Information);
         package_unavailable.setWindowTitle(tr("Plugin package unavailable"));
         package_unavailable.setText(
-            tr("The Johnny.Decimal plugin package is not available from the plugin catalog yet."));
+            tr("The %1 plugin package is not available from the plugin catalog yet.")
+                .arg(FolderStructureUiText::numbered_folder_tools_name()));
         package_unavailable.setInformativeText(tr("Open the plugin page instead?"));
         auto* open_page_button = package_unavailable.addButton(tr("Open Plugin Page"), QMessageBox::AcceptRole);
         package_unavailable.addButton(QMessageBox::Cancel);
@@ -2648,7 +2671,8 @@ bool MainApp::install_johnny_decimal_plugin_from_suggestion()
     QMessageBox::information(
         this,
         tr("Plugin installed"),
-        tr("Johnny.Decimal Support is installed. Run the analysis again to use the new folder guidance."));
+        tr("%1 is installed. Run the analysis again to use the new folder guidance.")
+            .arg(FolderStructureUiText::numbered_folder_tools_name()));
     return true;
 }
 
@@ -2663,7 +2687,7 @@ bool MainApp::enable_johnny_decimal_plugin_from_suggestion()
         QMessageBox::warning(this,
                              tr("Enable failed"),
                              error.empty()
-                                 ? tr("Failed to enable Johnny.Decimal Support.")
+                                 ? tr("Failed to enable %1.").arg(FolderStructureUiText::numbered_folder_tools_name())
                                  : QString::fromStdString(error));
         return false;
     }
@@ -2671,7 +2695,8 @@ bool MainApp::enable_johnny_decimal_plugin_from_suggestion()
     QMessageBox::information(
         this,
         tr("Plugin enabled"),
-        tr("Johnny.Decimal Support is enabled. Run the analysis again to use the folder guidance."));
+        tr("%1 is enabled. Run the analysis again to use the folder guidance.")
+            .arg(FolderStructureUiText::numbered_folder_tools_name()));
     return true;
 }
 
@@ -2795,9 +2820,8 @@ bool MainApp::maybe_show_johnny_decimal_plugin_suggestion(const QString& matched
         }
 
         QMessageBox dialog(this);
-        dialog.setWindowTitle(installed
-                                  ? tr("Johnny.Decimal support disabled")
-                                  : tr("Johnny.Decimal support available"));
+        const auto plugin_name = FolderStructureUiText::numbered_folder_tools_name();
+        dialog.setWindowTitle((installed ? tr("%1: disabled") : tr("%1: available")).arg(plugin_name));
         dialog.setIcon(QMessageBox::Information);
         dialog.setText(matched_folder_description.isEmpty()
                            ? tr("This folder looks like a Johnny.Decimal archive.")
@@ -2809,13 +2833,13 @@ bool MainApp::maybe_show_johnny_decimal_plugin_suggestion(const QString& matched
         QPushButton* suppress_button = nullptr;
         if (installed) {
             dialog.setInformativeText(
-                tr("Johnny.Decimal Support is installed but disabled. Enable it to load its folder guidance."));
+                tr("%1 is installed but disabled. Enable it to load its folder guidance.").arg(plugin_name));
             primary_button = dialog.addButton(tr("Enable"), QMessageBox::AcceptRole);
             dialog.addButton(tr("Ignore"), QMessageBox::RejectRole);
             suppress_button = dialog.addButton(tr("Do not suggest"), QMessageBox::DestructiveRole);
         } else {
             dialog.setInformativeText(
-                tr("The Johnny.Decimal Support plugin can add dedicated starter folders and routing guidance."));
+                tr("%1 can add dedicated starter folders and routing guidance.").arg(plugin_name));
             primary_button = dialog.addButton(tr("Activate / Install..."), QMessageBox::AcceptRole);
             if (PluginBuildConfig::commercial_plugin_actions_enabled()) {
                 obtain_button = dialog.addButton(tr("Read More"), QMessageBox::ActionRole);
@@ -3800,7 +3824,8 @@ void MainApp::show_llm_selection_dialog()
             }
             using_local_llm = !is_remote_choice(settings.get_llm_choice());
             refresh_category_language_menu();
-            settings.save();
+            const bool saved = settings.save();
+            if (dialog->restart_requested() && ApplicationRestart::request(this, saved)) return;
             refresh_backend_status_label();
             schedule_backend_status_probe();
             maybe_recommend_existing_folder_llm();
@@ -3867,6 +3892,7 @@ void MainApp::reset_learned_behavior()
 
 void MainApp::show_suitability_benchmark_dialog(bool /*auto_start*/)
 {
+    if (!ensure_local_backend_ready(true)) return;
     if (benchmark_dialog) {
         benchmark_dialog->raise();
         benchmark_dialog->activateWindow();
@@ -3926,6 +3952,9 @@ void MainApp::show_folder_structure_initializer_dialog()
 
 void MainApp::maybe_show_suitability_benchmark()
 {
+#ifdef AI_FILE_SORTER_LIGHT
+    if (!LocalBackendRuntime::available()) return;
+#endif
     if (settings.get_suitability_benchmark_completed()) {
         return;
     }
@@ -3939,6 +3968,70 @@ void MainApp::maybe_show_suitability_benchmark()
     QTimer::singleShot(0, this, [this]() {
         show_suitability_benchmark_dialog(false);
     });
+}
+
+void MainApp::show_backend_management_dialog()
+{
+#ifdef AI_FILE_SORTER_LIGHT
+    if (analysis_in_progress_) return;
+    try {
+        BackendSetupDialog::Options options;
+        options.application_directory = Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString());
+        options.cache_directory = Utils::utf8_to_path(settings.get_config_dir()) / "backend-downloads";
+        BackendManagementDialog dialog(std::move(options), this);
+        dialog.exec();
+        if (dialog.restart_requested()) ApplicationRestart::request(this, settings.save());
+    } catch (const std::exception& error) { show_error_dialog(error.what()); }
+#endif
+}
+
+void MainApp::offer_backend_management(BackendHardwareSupport hardware)
+{
+#ifdef AI_FILE_SORTER_LIGHT
+    if (analysis_in_progress_ || QApplication::activeModalWidget()) {
+        constexpr int kOfferRetryMilliseconds = 1000;
+        QTimer::singleShot(kOfferRetryMilliseconds, this, [this, hardware] { offer_backend_management(hardware); });
+        return;
+    }
+    QMessageBox offer(QMessageBox::Information,
+        QCoreApplication::translate("BackendManagementDialog", "Manage local backends..."),
+        qEnvironmentVariableIsEmpty("AI_FILE_SORTER_BACKEND_MAINTENANCE_ERROR")
+            ? QCoreApplication::translate("BackendManagementDialog", "Hardware support has changed. Review the local backends for this computer.")
+            : QCoreApplication::translate("BackendManagementDialog", "Backend changes could not be applied. Review pending changes in backend management."),
+        QMessageBox::NoButton, this);
+    offer.setDetailedText(qEnvironmentVariable("AI_FILE_SORTER_BACKEND_MAINTENANCE_ERROR"));
+    auto* manage = offer.addButton(QCoreApplication::translate("BackendManagementDialog", "Manage local backends..."), QMessageBox::AcceptRole);
+    offer.addButton(QCoreApplication::translate("BackendManagementDialog", "Not now"), QMessageBox::RejectRole);
+    offer.exec();
+    if (offer.clickedButton() == manage) show_backend_management_dialog();
+#else
+    (void)hardware;
+#endif
+}
+
+bool MainApp::ensure_local_backend_ready(bool local_required)
+{
+#ifdef AI_FILE_SORTER_LIGHT
+    if (local_required && !LocalBackendRuntime::available()) {
+        const auto directory = Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString());
+        if (LocalBackendRuntime::installed(directory)) {
+            QMessageBox prompt(QMessageBox::Information,
+                QCoreApplication::translate("BackendSetupDialog", "Local model backends"),
+                QCoreApplication::translate("BackendSetupDialog", "Backend installed. Restart AI File Sorter to use local models."),
+                QMessageBox::NoButton, this);
+            auto* restart = prompt.addButton(QCoreApplication::translate("BackendSetupDialog", "Restart AI File Sorter"), QMessageBox::AcceptRole);
+            prompt.addButton(QCoreApplication::translate("BackendSetupDialog", "Restart later"), QMessageBox::RejectRole);
+            prompt.exec();
+            if (prompt.clickedButton() == restart) ApplicationRestart::request(this, settings.save());
+        } else {
+            show_llm_selection_dialog();
+        }
+        return false;
+    }
+#else
+    (void)local_required;
+#endif
+    return true;
 }
 
 void MainApp::maybe_show_whats_new_popup()

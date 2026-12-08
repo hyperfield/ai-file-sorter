@@ -1,5 +1,6 @@
 #include "TextEncoding.hpp"
 #include "LocalLLMClient.hpp"
+#include "LocalBackendRuntime.hpp"
 #include "FolderTreeCatalog.hpp"
 #include "GgmlRuntimePaths.hpp"
 #include "LocalLLMPromptBuilder.hpp"
@@ -36,6 +37,7 @@
 #include <string>
 #include <array>
 #include <utility>
+#include "OptionalLlamaApi.hpp"
 
 #if defined(__APPLE__)
 #include <mach/mach.h>
@@ -1897,6 +1899,7 @@ LocalLLMClient::LocalLLMClient(const std::string& model_path,
 
 void LocalLLMClient::configure_llama_logging(const std::shared_ptr<spdlog::logger>& logger) const
 {
+    LocalBackendRuntime::require_available();
     if (llama_logs_enabled_from_env()) {
         llama_log_set(llama_debug_logger, nullptr);
         if (logger) {

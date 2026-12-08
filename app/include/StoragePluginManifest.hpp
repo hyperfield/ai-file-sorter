@@ -49,6 +49,11 @@ struct StoragePluginManifest {
     bool has_remote_manifest() const { return !remote_manifest_url.empty(); }
 
     bool has_remote_package() const { return !package_download_url.empty() && !package_sha256.empty(); }
+    /**
+     * @brief Reports whether this declarative plugin requires a local license entitlement.
+     * @return True when the built-in provider bundle is licensed.
+     */
+    bool requires_entitlement() const { return entry_point_kind == "builtin_bundle" && license_required; }
 };
 
 const std::vector<StoragePluginManifest>& builtin_storage_plugin_manifests();

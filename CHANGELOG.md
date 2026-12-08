@@ -1,6 +1,28 @@
 ﻿# Changelog
 
-## [2.0.0] - Unreleased
+## [Unreleased]
+
+## [2.1.2] - 2026-12-07
+
+- Find and manage all plugins from **Plugins → Manage plugins**, with separate tabs for folder structure and storage plugins.
+- Use **Get It** to open a plugin's purchase page, then activate your **Cloud Folder Tools** license and install the plugin from the app.
+- Fixed plugin license activation and installation in macOS packages.
+
+## [2.1.1] - 2026-12-07
+
+- Activate your **Cloud Folder Tools** license from the app before installing the plugin.
+- Install future updates directly from the Windows **Light Installer** edition. Light Portable links to its own download.
+- Improved File Explorer tasks on Windows. Fixed progress getting stuck and made it clearer when Light needs local model setup.
+
+## [2.1.0] - 2026-12-06
+
+- Get started with the smaller **Light** edition on Windows, macOS, and Linux. Connect to an AI service or use guided setup to run AI models on your computer.
+- Sort files in locally synced Dropbox folders on Windows, macOS, and Linux with **Cloud Folder Tools**, which also supports OneDrive.
+- Move files between drives more reliably. Undo offers better protection for files edited after a move in a synced folder.
+- Keep using activated plugins on the same computer without periodic online license checks.
+- Improved handling of non-English filenames on Windows.
+
+## [2.0.0] - 2026-11-19
 
 - Sort files into your existing folder structure by default, or choose to create category folders. Choose a separate destination, see why a folder was suggested, and decide whether new folders may be added.
 - Improved folder choices and filename suggestions, including more consistent results when reusing earlier suggestions or limiting categories with a whitelist.

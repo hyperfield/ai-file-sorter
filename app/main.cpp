@@ -36,10 +36,15 @@
 #include <vector>
 
 #include "AppInfo.hpp"
+#include "ApplicationRestart.hpp"
 #include "AppTestRunner.hpp"
 #include "AppTheme.hpp"
 #include "EmbeddedEnv.hpp"
 #include "GgmlRuntimePaths.hpp"
+#include "BackendInstallPaths.hpp"
+#include "BackendMaintenance.hpp"
+#include "UnixGgmlRuntime.hpp"
+#include "LocalBackendRuntime.hpp"
 #include "HeadlessAnalysisCommand.hpp"
 #include "ImageAnalyzer.hpp"
 #include "ImageAnalyzerFactory.hpp"
@@ -559,15 +564,41 @@ void preload_windows_vulkan_runtime_if_requested() {
 
 #ifdef AI_FILE_SORTER_DELAY_LOAD_GGML
 void preload_windows_ggml_runtime() {
+    const auto exe_path = Utils::utf8_to_path(Utils::get_executable_path());
+    if (const auto error = WindowsGgmlRuntime::lock_installation(BackendInstallPaths::root(exe_path.parent_path()))) {
+        throw std::runtime_error("Local backend installation is in progress or inaccessible (Win32 error " +
+                                 std::to_string(error->code) + "). Restart the app after setup completes.");
+    }
     auto runtime_directory = windows_env_path("AI_FILE_SORTER_GGML_DIR");
     if (!runtime_directory) {
-        const auto exe_path = Utils::utf8_to_path(Utils::get_executable_path());
         runtime_directory = GgmlRuntimePaths::resolve_windows_cpu_runtime_dir(exe_path);
         if (!runtime_directory) {
+#ifdef AI_FILE_SORTER_LIGHT
+            if (auto logger = Logger::get_logger("core_logger")) {
+                logger->info("Light build starting with API connections. Local backend setup is available through Install-LocalBackends.ps1.");
+            }
+            return;
+#endif
             throw std::runtime_error("Could not find the packaged Windows ggml runtime.");
         }
         set_process_env("AI_FILE_SORTER_GGML_DIR", Utils::path_to_utf8(*runtime_directory));
     }
+#ifdef AI_FILE_SORTER_LIGHT
+    const auto manifest_path = exe_path.parent_path() / "BackendPacks.json";
+    if (!WindowsGgmlRuntime::matches_manifest(*runtime_directory, manifest_path)) {
+        runtime_directory = GgmlRuntimePaths::resolve_windows_cpu_runtime_dir(exe_path);
+        if (!runtime_directory || !WindowsGgmlRuntime::matches_manifest(*runtime_directory, manifest_path)) {
+            if (auto logger = Logger::get_logger("core_logger")) {
+                logger->warn("Ignoring incompatible local backends. Install a matching backend pack to enable local inference.");
+            }
+            return;
+        }
+        set_process_env("AI_FILE_SORTER_GGML_DIR", Utils::path_to_utf8(*runtime_directory));
+        set_process_env("AI_FILE_SORTER_GPU_BACKEND", "cpu");
+        set_process_env("LLAMA_ARG_DEVICE", "cpu");
+        set_process_env("GGML_DISABLE_CUDA", "1");
+    }
+#endif
     if (const auto error = WindowsGgmlRuntime::preload(*runtime_directory)) {
         throw std::runtime_error("Could not load Windows ggml runtime library '" +
                                  Utils::path_to_utf8(error->library_path) +
@@ -681,6 +712,11 @@ bool llm_choice_is_ready(const Settings& settings) {
         const CustomApiEndpoint endpoint = settings.find_custom_api_endpoint(id);
         return !endpoint.id.empty() && !endpoint.base_url.empty() && !endpoint.model.empty();
     }
+#ifdef AI_FILE_SORTER_LIGHT
+    if (!LocalBackendRuntime::available()) {
+        return false;
+    }
+#endif
     if (choice == LLMChoice::Custom) {
         const auto id = settings.get_active_custom_llm_id();
         if (id.empty()) {
@@ -724,7 +760,8 @@ bool ensure_llm_choice(Settings& settings, const std::function<void()>& finish_s
     } else {
         settings.set_active_custom_api_id("");
     }
-    settings.save();
+    const bool saved = settings.save();
+    if (llm_dialog.restart_requested() && ApplicationRestart::request(nullptr, saved)) return false;
     return true;
 }
 
@@ -1015,7 +1052,21 @@ int run_headless_mode(const ParsedArguments& parsed_args) {
 int run_application(const ParsedArguments& parsed_args) {
     EmbeddedEnv env_loader(":/dev/hfstudio/AIFileSorter/.env");
     env_loader.load_env();
-#if defined(__APPLE__)
+#ifdef AI_FILE_SORTER_LIGHT
+    qunsetenv("AI_FILE_SORTER_BACKEND_MAINTENANCE_ERROR");
+    BackendMaintenance maintenance(Utils::utf8_to_path(Utils::get_executable_path()).parent_path());
+    if (maintenance.has_pending()) {
+        const auto error = maintenance.apply_pending();
+        if (auto logger = Logger::get_logger("core_logger")) {
+            if (error.isEmpty()) logger->info("Applied queued local backend changes before runtime initialization.");
+            else logger->warn("Could not apply queued backend changes: {}", error.toStdString());
+        }
+        if (!error.isEmpty()) qputenv("AI_FILE_SORTER_BACKEND_MAINTENANCE_ERROR", error.toUtf8());
+    }
+#endif
+#if (defined(__linux__) || defined(__APPLE__)) && defined(AI_FILE_SORTER_LIGHT)
+    UnixGgmlRuntime::initialize(Utils::utf8_to_path(Utils::get_executable_path()).parent_path());
+#elif defined(__APPLE__)
     ensure_ggml_backend_dir();
 #elif defined(_WIN32)
     ensure_windows_ggml_backend_env();
@@ -1129,6 +1180,8 @@ int main(int argc, char** argv) {
     Utf8ProcessArguments native_arguments(argc, argv);
     argc = native_arguments.count();
     argv = native_arguments.data();
+    ApplicationRestart::remember_arguments(argc, argv);
+    if (!ApplicationRestart::wait_for_previous_instance()) return EXIT_FAILURE;
     ParsedArguments parsed = parse_command_line(argc, argv);
 
 #ifdef _WIN32

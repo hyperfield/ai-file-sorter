@@ -22,8 +22,27 @@ endif()
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+if(APPLE)
+    enable_language(OBJCXX)
+    set(CMAKE_OBJCXX_STANDARD 20)
+    set(CMAKE_OBJCXX_STANDARD_REQUIRED ON)
+    set(CMAKE_OBJCXX_EXTENSIONS OFF)
+    find_library(AIFS_FOUNDATION_FRAMEWORK Foundation REQUIRED)
+    find_library(AIFS_METAL_FRAMEWORK Metal REQUIRED)
+    find_library(AIFS_COREGRAPHICS_FRAMEWORK CoreGraphics REQUIRED)
+endif()
 
 option(AI_FILE_SORTER_BUILD_TESTS "Build unit tests (requires Catch2 submodule)" OFF)
+option(AI_FILE_SORTER_LIGHT "Omit local runtimes and allow API use before backend setup." OFF)
+if(AI_FILE_SORTER_LIGHT)
+    if((WIN32 AND NOT MSVC) OR (NOT WIN32 AND NOT APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "Linux"))
+        message(FATAL_ERROR "AI_FILE_SORTER_LIGHT requires macOS, Linux or Windows with MSVC delay loading.")
+    endif()
+    add_compile_definitions(AI_FILE_SORTER_LIGHT)
+    if(APPLE)
+        add_compile_definitions(GGML_USE_METAL)
+    endif()
+endif()
 option(AI_FILE_SORTER_ENABLE_LIVE_LLM_TESTS
     "Register opt-in headless tests that run real local LLM models against real files." OFF)
 option(AI_FILE_SORTER_REQUIRE_EMBEDDED_PDF_BACKEND
@@ -44,6 +63,17 @@ set(AI_FILE_SORTER_WINDOWS_PACKAGE_KIND "STANDARD" CACHE STRING
     "Windows packaging target: STANDARD, MSIX, or STANDALONE")
 set_property(CACHE AI_FILE_SORTER_WINDOWS_PACKAGE_KIND PROPERTY STRINGS
     STANDARD MSIX STANDALONE)
+if(WIN32 AND AI_FILE_SORTER_LIGHT AND
+   NOT AI_FILE_SORTER_WINDOWS_PACKAGE_KIND MATCHES "^(STANDARD|STANDALONE)$")
+    message(FATAL_ERROR
+        "AI_FILE_SORTER_LIGHT supports STANDARD and STANDALONE packaging only.")
+endif()
+if(WIN32 AND AI_FILE_SORTER_LIGHT AND AI_FILE_SORTER_WINDOWS_PACKAGE_KIND STREQUAL "STANDALONE")
+    set_source_files_properties(lib/UpdateFeed.cpp PROPERTIES COMPILE_DEFINITIONS AI_FILE_SORTER_WINDOWS_LIGHT_PORTABLE)
+endif()
+if(AI_FILE_SORTER_LIGHT AND (APPLE OR CMAKE_SYSTEM_NAME STREQUAL "Linux" OR AI_FILE_SORTER_WINDOWS_PACKAGE_KIND STREQUAL "STANDARD"))
+    add_compile_definitions(AI_FILE_SORTER_LIGHT_USER_BACKENDS)
+endif()
 set(AI_FILE_SORTER_STORAGE_PLUGIN_CATALOG_URL
     "https://filesorter.app/download/plugins/storage/catalog.json"
     CACHE STRING
@@ -130,6 +160,9 @@ endif()
 set_property(CACHE AI_FILE_SORTER_LLAMA_PROVIDER PROPERTY STRINGS
     precompiled bundled-source system)
 set(_aifs_allowed_llama_providers precompiled bundled-source system)
+if(WIN32 AND AI_FILE_SORTER_LIGHT AND NOT AI_FILE_SORTER_LLAMA_PROVIDER STREQUAL "precompiled")
+    message(FATAL_ERROR "AI_FILE_SORTER_LIGHT requires AI_FILE_SORTER_LLAMA_PROVIDER=precompiled.")
+endif()
 list(FIND _aifs_allowed_llama_providers "${AI_FILE_SORTER_LLAMA_PROVIDER}" _aifs_llama_provider_index)
 if(_aifs_llama_provider_index EQUAL -1)
     message(FATAL_ERROR
@@ -161,7 +194,7 @@ endif()
 
 set(_aifs_effective_update_mode "${AI_FILE_SORTER_UPDATE_MODE}")
 if(_aifs_effective_update_mode STREQUAL "PLATFORM_DEFAULT")
-    if(WIN32)
+    if(WIN32 AND NOT (AI_FILE_SORTER_LIGHT AND AI_FILE_SORTER_WINDOWS_PACKAGE_KIND STREQUAL "STANDALONE"))
         set(_aifs_effective_update_mode "AUTO_INSTALL")
     else()
         set(_aifs_effective_update_mode "NOTIFY_ONLY")
@@ -432,6 +465,8 @@ if(WIN32 AND CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     add_compile_options(
         "$<$<COMPILE_LANGUAGE:C>:/MP>"
         "$<$<COMPILE_LANGUAGE:CXX>:/MP>"
+        "$<$<COMPILE_LANGUAGE:C>:/utf-8>"
+        "$<$<COMPILE_LANGUAGE:CXX>:/utf-8>"
     )
 endif()
 
@@ -919,6 +954,15 @@ set(APP_MAIN_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/main.cpp")
 file(GLOB APP_LIB_SOURCES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/lib/*.cpp"
 )
+if(APPLE)
+    set(_aifs_one_drive_mutations "${CMAKE_CURRENT_SOURCE_DIR}/lib/OneDriveMacMutations.mm")
+    list(APPEND APP_LIB_SOURCES "${_aifs_one_drive_mutations}")
+    set_source_files_properties("${_aifs_one_drive_mutations}" PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+    list(APPEND APP_LIB_SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/lib/MacMetalProbe.mm")
+    set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/lib/MacMetalProbe.mm" PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+else()
+    list(FILTER APP_LIB_SOURCES EXCLUDE REGEX "/OneDriveMac[^/]+\\.cpp$")
+endif()
 set(AIFS_TEST_ONLY_APP_SOURCES
     "${CMAKE_CURRENT_SOURCE_DIR}/lib/MainAppTestAccess.cpp"
 )
@@ -1073,6 +1117,25 @@ set(AIFS_HELP_RESOURCE_FILES
 )
 
 set(AIFS_WHATS_NEW_RESOURCE_FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_pt_pt.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_pl.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_ru.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_uk.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_da.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_de.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_es.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_fi.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_fr.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_hi.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_is.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_it.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_ko.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_nb.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_nl.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_sv.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_tr.md"
+    "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.1.0_zh_cn.md"
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.0.0.md"
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.0.0_pt_pt.md"
     "${CMAKE_CURRENT_SOURCE_DIR}/resources/whats_new/2.0.0_pl.md"
@@ -1207,7 +1270,19 @@ if(NOT _aifs_llama_vulkan_backend_index EQUAL -1)
     set(_aifs_llama_has_vulkan_backend TRUE)
 endif()
 
-if(AI_FILE_SORTER_LLAMA_PROVIDER STREQUAL "precompiled")
+if(AI_FILE_SORTER_LIGHT AND UNIX)
+    list(APPEND AIFS_LLAMA_INCLUDE_DIRS
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/external/llama.cpp/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/external/llama.cpp/ggml/include"
+        "${CMAKE_CURRENT_SOURCE_DIR}/include/external/llama.cpp/tools/mtmd")
+    set(AIFS_LLAMA_LINK_LIBRARIES ${CMAKE_DL_LIBS})
+    target_compile_definitions(aifilesorter PRIVATE AI_FILE_SORTER_HAS_MTMD)
+    # Probe declarations without linking an inference library into Light.
+    file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/include/external/llama.cpp/tools/mtmd/mtmd-helper.h"
+        HAVE_MTMD_HELPER_SET_PROGRESS_CALLBACK REGEX "MTMD_API.*mtmd_helper_set_progress_callback")
+    file(STRINGS "${CMAKE_CURRENT_SOURCE_DIR}/include/external/llama.cpp/tools/mtmd/mtmd-helper.h"
+        HAVE_MTMD_HELPER_LOG_SET REGEX "MTMD_API.*mtmd_helper_log_set")
+elseif(AI_FILE_SORTER_LLAMA_PROVIDER STREQUAL "precompiled")
     list(APPEND AIFS_LLAMA_INCLUDE_DIRS
         "${CMAKE_CURRENT_SOURCE_DIR}/include/llama"
         "${CMAKE_CURRENT_SOURCE_DIR}/include/external/llama.cpp/tools/mtmd"
@@ -1459,7 +1534,7 @@ if(TARGET mtmd)
 endif()
 
 function(aifs_apply_llama_feature_config target_name)
-    if(TARGET mtmd)
+    if(TARGET mtmd OR (AI_FILE_SORTER_LIGHT AND UNIX))
         target_compile_definitions(${target_name} PRIVATE AI_FILE_SORTER_HAS_MTMD)
     endif()
     if(HAVE_MTMD_HELPER_SET_PROGRESS_CALLBACK)
@@ -1522,6 +1597,9 @@ target_compile_definitions(aifilesorter PRIVATE
     AIFS_PLUGIN_ENTITLEMENT_PUBLIC_KEYS="${_aifs_plugin_entitlement_public_keys_define}"
 )
 aifs_apply_plugin_build_config(aifilesorter)
+if(APPLE)
+    target_link_libraries(aifilesorter PRIVATE "${AIFS_FOUNDATION_FRAMEWORK}" "${AIFS_METAL_FRAMEWORK}" "${AIFS_COREGRAPHICS_FRAMEWORK}")
+endif()
 if(AI_FILE_SORTER_ENABLE_PLUGIN_ENTITLEMENT_DEV_BYPASS)
     target_compile_definitions(aifilesorter PRIVATE AIFS_ENABLE_PLUGIN_ENTITLEMENT_DEV_BYPASS)
 endif()
@@ -1545,6 +1623,41 @@ endif()
 
 aifs_stage_pdfium_runtime(aifilesorter)
 
+if(AI_FILE_SORTER_LIGHT AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    set(AIFS_LIGHT_BACKEND_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/lib/precompiled" CACHE PATH
+        "Staged Linux runtime artifacts used to generate the Light release manifest.")
+    add_custom_command(TARGET aifilesorter POST_BUILD
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/linux_backend_packs.py"
+            --stage --source "${AIFS_LIGHT_BACKEND_SOURCE_DIR}" --light-directory "$<TARGET_FILE_DIR:aifilesorter>"
+        VERBATIM)
+    install(FILES "$<TARGET_FILE_DIR:aifilesorter>/BackendPacks.json"
+                  "${CMAKE_CURRENT_SOURCE_DIR}/scripts/install_local_backends.py"
+        DESTINATION ${CMAKE_INSTALL_BINDIR})
+endif()
+
+if(AI_FILE_SORTER_LIGHT AND APPLE)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    set(_aifs_backend_arch "${CMAKE_OSX_ARCHITECTURES}")
+    if(NOT _aifs_backend_arch)
+        set(_aifs_backend_arch "${CMAKE_SYSTEM_PROCESSOR}")
+    endif()
+    if(NOT _aifs_backend_arch MATCHES "^(arm64|x86_64)$")
+        message(FATAL_ERROR "macOS Light requires a separate arm64 or x86_64 build; universal Light packs are not supported.")
+    endif()
+    set(_aifs_macos_dist_root "$ENV{HOME}/projects/dist/ai-file-sorter")
+    if(NOT "$ENV{AI_FILE_SORTER_DIST_DIR}" STREQUAL "")
+        set(_aifs_macos_dist_root "$ENV{AI_FILE_SORTER_DIST_DIR}")
+    endif()
+    set(AIFS_LIGHT_BACKEND_SOURCE_DIR "${_aifs_macos_dist_root}/macos-backend-runtime/${_aifs_backend_arch}" CACHE PATH
+        "Prepared and signed macOS CPU/Metal runtime artifacts for Light packs.")
+    add_custom_command(TARGET aifilesorter POST_BUILD
+        COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/scripts/macos_backend_packs.py"
+            --stage --source "${AIFS_LIGHT_BACKEND_SOURCE_DIR}" --light-directory "$<TARGET_FILE_DIR:aifilesorter>"
+            --arch "${_aifs_backend_arch}"
+        VERBATIM)
+endif()
+
 if(UNIX AND NOT APPLE)
     install(TARGETS aifilesorter
         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
@@ -1560,6 +1673,10 @@ if(WIN32 AND _aifs_windows_enable_starter)
     add_executable(${STARTER_TARGET} WIN32
         "${CMAKE_CURRENT_SOURCE_DIR}/startapp_windows.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/lib/GgmlRuntimePaths.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/lib/WindowsGgmlRuntime.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/lib/BackendInstallPaths.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/lib/BackendMaintenance.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/lib/ApplicationRestartHandoff.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/lib/WindowsCudaProbe.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/lib/WindowsCudaRuntimeSelection.cpp"
     )
@@ -1750,6 +1867,7 @@ if(WIN32)
 
     # Version info resource generated from app_version.hpp
     set(APP_VERSION_HEADER "${CMAKE_CURRENT_SOURCE_DIR}/include/app_version.hpp")
+    set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${APP_VERSION_HEADER}")
     file(READ "${APP_VERSION_HEADER}" APP_VERSION_CONTENTS)
     string(REGEX MATCH
         "APP_VERSION[ \t\r\n]*\\([ \t\r\n]*\\{([0-9]+),[ \t\r\n]*([0-9]+),[ \t\r\n]*([0-9]+)\\}[ \t\r\n]*\\)"
@@ -1781,6 +1899,11 @@ if(WIN32)
         "${PRECOMPILED_CUDA_BIN_DIR}/*")
     file(GLOB _aifs_precompiled_vulkan_payload LIST_DIRECTORIES false
         "${PRECOMPILED_VULKAN_BIN_DIR}/*")
+    if(AI_FILE_SORTER_LIGHT)
+        set(_aifs_precompiled_cpu_payload "")
+        set(_aifs_precompiled_cuda_payload "")
+        set(_aifs_precompiled_vulkan_payload "")
+    endif()
     # Backend payloads must use the application's selected curl, including when
     # old precompiled directories still contain a different runtime.
     foreach(_aifs_payload IN ITEMS _aifs_precompiled_cpu_payload
@@ -1873,6 +1996,14 @@ if(WIN32)
                 "-DAIFS_TARGET_CONFIG=$<CONFIG>"
                 "-DAIFS_DEST_DIR=$<TARGET_FILE_DIR:aifilesorter>"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/scripts/stage_vcpkg_runtime.cmake")
+    endif()
+    if(AI_FILE_SORTER_LIGHT)
+        add_custom_command(TARGET aifilesorter POST_BUILD
+            COMMAND "${POWERSHELL_EXECUTABLE}" -NoProfile -ExecutionPolicy Bypass
+                -File "${CMAKE_CURRENT_SOURCE_DIR}/scripts/stage_windows_light.ps1"
+                -AppDirectory "${CMAKE_CURRENT_SOURCE_DIR}"
+                -OutputDirectory "$<TARGET_FILE_DIR:aifilesorter>"
+            VERBATIM)
     endif()
     add_custom_command(TARGET aifilesorter POST_BUILD
         COMMAND "${POWERSHELL_EXECUTABLE}" -NoProfile -ExecutionPolicy Bypass
@@ -2013,6 +2144,7 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_unicode_boundaries.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_curl_tls.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_file_scanner.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_local_fs_provider.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_folder_tree_catalog.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_folder_purpose_metadata.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_folder_structure_plugins.cpp"
@@ -2031,6 +2163,10 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_native_json_schema_grammar.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_ggml_runtime_paths.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_llm_downloader.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_backend_setup_dialog.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_application_restart.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_backend_maintenance.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_backend_archive_installer.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_custom_llm.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_category_date_suffix.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_app_theme.cpp"
@@ -2078,6 +2214,8 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_user_learning_store.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_database_manager_rename_only.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_cache_interactions.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_onedrive_storage_provider.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_dropbox_linux.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_content_analysis_cache.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_document_analysis_budget.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_content_context_routing.cpp"
@@ -2147,6 +2285,9 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         NOMINMAX
     )
     aifs_apply_plugin_build_config(ai_file_sorter_tests)
+    if(APPLE)
+        target_link_libraries(ai_file_sorter_tests PRIVATE "${AIFS_FOUNDATION_FRAMEWORK}" "${AIFS_METAL_FRAMEWORK}" "${AIFS_COREGRAPHICS_FRAMEWORK}")
+    endif()
     aifs_apply_llama_feature_config(ai_file_sorter_tests)
     add_dependencies(ai_file_sorter_tests aifs_storage_plugin_stub)
     aifs_apply_update_mode(ai_file_sorter_tests)
@@ -2379,6 +2520,10 @@ if(AI_FILE_SORTER_BUILD_TESTS)
                 -File ${CMAKE_SOURCE_DIR}/../tests/test_windows_build_options.ps1
         )
         set_tests_properties(windows_build_options PROPERTIES LABELS "build;windows" TIMEOUT 30)
+        add_test(NAME windows_backend_packs
+            COMMAND ${AI_FILE_SORTER_POWERSHELL_EXECUTABLE} -NoProfile -ExecutionPolicy Bypass
+                -File ${CMAKE_SOURCE_DIR}/../tests/test_windows_backend_packs.ps1)
+        set_tests_properties(windows_backend_packs PROPERTIES LABELS "build;windows" TIMEOUT 60)
     endif()
 
     find_package(Python3 COMPONENTS Interpreter QUIET)
@@ -2409,6 +2554,12 @@ if(AI_FILE_SORTER_BUILD_TESTS)
                 COMMAND ${Python3_EXECUTABLE}
                     ${CMAKE_SOURCE_DIR}/../tests/test_macos_bundle_runtime.py -v)
             set_tests_properties(macos_bundle_runtime PROPERTIES LABELS "build;packaging" TIMEOUT 60)
+            add_test(NAME macos_backend_packs
+                COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../tests/packaging/test_macos_backend_packs.py -v)
+            set_tests_properties(macos_backend_packs PROPERTIES LABELS "build;packaging;macos" TIMEOUT 120)
+            add_test(NAME macos_light_options
+                COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../tests/test_macos_light_options.py -v)
+            set_tests_properties(macos_light_options PROPERTIES LABELS "build;packaging;macos" TIMEOUT 30)
         endif()
         if(WIN32)
             add_test(NAME windows_curl_tls_revocation
@@ -2425,6 +2576,11 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         endif()
     endif()
     if(NOT WIN32)
+        if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND Python3_Interpreter_FOUND)
+            add_test(NAME linux_backend_packs
+                COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/../tests/packaging/test_linux_backend_packs.py -v)
+            set_tests_properties(linux_backend_packs PROPERTIES LABELS "linux;packaging" TIMEOUT 60)
+        endif()
         find_program(AI_FILE_SORTER_MAKE_EXECUTABLE NAMES gmake make)
         if(Python3_Interpreter_FOUND AND AI_FILE_SORTER_MAKE_EXECUTABLE)
             add_test(

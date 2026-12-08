@@ -11,8 +11,10 @@ class QTreeWidget;
 class QTreeWidgetItem;
 class QLabel;
 class QPushButton;
+class PluginPurchaseButton;
 
 class StoragePluginManager;
+struct StoragePluginManifest;
 
 /**
  * @brief Simple plugin installer dialog for optional storage-provider packages.
@@ -39,6 +41,21 @@ private:
      */
     void update_selection_state();
     /**
+     * @brief Updates the selected plugin's details and available actions.
+     * @param plugin Verified or catalog-provided metadata for the current selection.
+     * @param busy True while refreshing metadata or activating a license.
+     */
+    void update_selected_plugin(const StoragePluginManifest& plugin, bool busy);
+    /**
+     * @brief Formats the current plugin's description and status messages.
+     * @param plugin Metadata whose description should be shown.
+     * @param entitled True when the plugin's license requirements are satisfied.
+     * @param supported True when the plugin can run in this app.
+     * @param update_available True when an installed plugin has an available update.
+     */
+    void update_plugin_description(const StoragePluginManifest& plugin, bool entitled,
+                                   bool supported, bool update_available);
+    /**
      * @brief Starts a background remote-catalog refresh.
      * @param interactive True when the refresh was triggered explicitly by the user.
      */
@@ -64,6 +81,16 @@ private:
      */
     void install_selected_plugin();
     /**
+     * @brief Prompts for a license key and starts activation for the selected plugin.
+     */
+    void activate_selected_plugin_license();
+    /**
+     * @brief Refreshes license state and reports a failed activation on the UI thread.
+     * @param success True when the selected plugin was unlocked.
+     * @param error Optional user-facing failure description.
+     */
+    void finish_license_activation(bool success, const std::string& error);
+    /**
      * @brief Uninstalls the currently selected plugin.
      */
     void uninstall_selected_plugin();
@@ -79,6 +106,9 @@ private:
     QPushButton* check_updates_button_{nullptr};
     QPushButton* import_button_{nullptr};
     QPushButton* install_button_{nullptr};
+    QPushButton* activate_button_{nullptr};
+    PluginPurchaseButton* obtain_button_{nullptr};
     QPushButton* uninstall_button_{nullptr};
     std::atomic<bool> refresh_in_progress_{false};
+    bool activation_in_progress_{false};
 };

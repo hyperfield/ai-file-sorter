@@ -979,17 +979,6 @@ Smelltu á Í lagi til að virkja þessa stillingu eða Hætta við til að hafa
             <translation>Setja upp</translation>
         </message>
         <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="201"></location>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Get It</source>
-            <translation>Fá það</translation>
-        </message>
-        <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Read more</source>
-            <translation>Lesa meira</translation>
-        </message>
-        <message>
             <location filename="../../lib/FolderStructurePluginDialog.cpp" line="267"></location>
             <source>Available</source>
             <translation>Tiltækt</translation>
@@ -1268,13 +1257,13 @@ Staða: %4%5
         <name>FolderStructureUiText</name>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="64"></location>
-            <source>Johnny.Decimal Support</source>
-            <translation>Johnny.Decimal Stuðningur</translation>
+            <source>Numbered Folder Tools</source>
+            <translation>Verkfæri fyrir númeraðar möppur</translation>
         </message>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="77"></location>
-            <source>Adds Johnny.Decimal starter folders, archive recognition, validation, index views, next-folder creation, and routing guidance.</source>
-            <translation>Bætir við Johnny.Decimal byrjunarmöppum, viðurkenningu skjalasafna, staðfestingu, yfirlitsskoðunum, möguleika til að búa til næstu möppu og leiðbeiningum um hvernig flokka skuli.</translation>
+            <source>Create numbered folders, browse the archive index, and check your folder structure. Compatible with Johnny.Decimal.</source>
+            <translation>Búðu til númeraðar möppur, skoðaðu yfirlit skjalasafnsins og athugaðu möppuskipanina. Samhæft við Johnny.Decimal.</translation>
         </message>
     </context>
     <context>
@@ -1476,6 +1465,18 @@ Veldu nákvæmari áfangamöppu eða endurskipuleggðu þessa grein.</translatio
     </context>
     <context>
         <name>LLMSelectionDialog</name>
+        <message>
+            <source>Set up local backends...</source>
+            <translation>Setja upp staðbundna bakenda...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Staðbundnir bakendar eru ekki uppsettir.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Lokaðu forritinu og keyrðu Install-LocalBackends.ps1 með samsvarandi bakendapakka. Ræstu síðan forritið aftur.</translation>
+        </message>
         <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
@@ -1971,12 +1972,6 @@ Styður: Nvidia (CUDA), Apple (Metal), CPU.</translation>
             <translation>Keyrsluumhverfi</translation>
         </message>
         <message>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1293"></location>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1641"></location>
-            <source>Download URL setting</source>
-            <translation>Stilling niðurhalsslóðar</translation>
-        </message>
-        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1296"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1631"></location>
             <source>Model ID</source>
@@ -1992,8 +1987,8 @@ Styður: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         <name>MainApp</name>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2800"></location>
-            <source>Johnny.Decimal support available</source>
-            <translation>Johnny.Decimal stuðningur í boði</translation>
+            <source>%1: available</source>
+            <translation>%1: í boði</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2803"></location>
@@ -2002,8 +1997,8 @@ Styður: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2818"></location>
-            <source>The Johnny.Decimal Support plugin can add dedicated starter folders and routing guidance.</source>
-            <translation>Johnny.Decimal Support viðbótin getur bætt við sérstökum upphafsmöppum og leiðbeiningum um flokkun.</translation>
+            <source>%1 can add dedicated starter folders and routing guidance.</source>
+            <translation>%1 getur bætt við sérstökum upphafsmöppum og leiðbeiningum um flokkun.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2821"></location>
@@ -2593,8 +2588,8 @@ Gildur kóði mun varanlega fela þessa stuðningsáminningu.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2630"></location>
-            <source>The Johnny.Decimal plugin package is not available from the plugin catalog yet.</source>
-            <translation>Johnny.Decimal viðbótarpakki er ekki enn fáanlegur í viðbótarkatalógnum.</translation>
+            <source>The %1 plugin package is not available from the plugin catalog yet.</source>
+            <translation>Viðbótarpakkinn fyrir %1 er ekki enn í viðbótalistanum.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2631"></location>
@@ -2613,8 +2608,8 @@ Gildur kóði mun varanlega fela þessa stuðningsáminningu.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2651"></location>
-            <source>Johnny.Decimal Support is installed. Run the analysis again to use the new folder guidance.</source>
-            <translation>Johnny.Decimal stuðningur er uppsettur. Keyrðu greininguna aftur til að nota nýju leiðbeiningarnar um möppur.</translation>
+            <source>%1 is installed. Run the analysis again to use the new folder guidance.</source>
+            <translation>Viðbótin %1 hefur verið sett upp. Keyrðu greininguna aftur til að nota nýju leiðbeiningarnar um möppur.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2819"></location>
@@ -2623,13 +2618,13 @@ Gildur kóði mun varanlega fela þessa stuðningsáminningu.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2799"></location>
-            <source>Johnny.Decimal support disabled</source>
-            <translation>Johnny.Decimal stuðningur óvirkur</translation>
+            <source>%1: disabled</source>
+            <translation>%1: óvirk</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2812"></location>
-            <source>Johnny.Decimal Support is installed but disabled. Enable it to load its folder guidance.</source>
-            <translation>Johnny.Decimal stuðningur er uppsettur en óvirkur. Virkjaðu hann til að hlaða leiðbeiningum um möppur.</translation>
+            <source>%1 is installed but disabled. Enable it to load its folder guidance.</source>
+            <translation>Viðbótin %1 er uppsett en óvirk. Virkjaðu hana til að hlaða leiðbeiningum um möppur.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2813"></location>
@@ -2653,8 +2648,8 @@ Gildur kóði mun varanlega fela þessa stuðningsáminningu.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2666"></location>
-            <source>Failed to enable Johnny.Decimal Support.</source>
-            <translation>Mistókst að virkja Johnny.Decimal stuðning.</translation>
+            <source>Failed to enable %1.</source>
+            <translation>Ekki tókst að virkja %1.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2673"></location>
@@ -2663,8 +2658,8 @@ Gildur kóði mun varanlega fela þessa stuðningsáminningu.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2674"></location>
-            <source>Johnny.Decimal Support is enabled. Run the analysis again to use the folder guidance.</source>
-            <translation>Johnny.Decimal stuðningur er virkjaður. Keyrðu greininguna aftur til að nota leiðbeiningar um möppur.</translation>
+            <source>%1 is enabled. Run the analysis again to use the folder guidance.</source>
+            <translation>Viðbótin %1 er virk. Keyrðu greininguna aftur til að nota leiðbeiningarnar um möppur.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2259"></location>
@@ -3902,6 +3897,82 @@ Vinsamlegast uppfærðu til að halda áfram. Ef þú velur að hætta mun forri
             <source>Failed to uninstall plugin.</source>
             <translation>Mistókst að fjarlægja viðbótina.</translation>
         </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="63"></location>
+            <source>Activate License...</source>
+            <translation>Virkja leyfi...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Active</source>
+            <translation>Virkt</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Activation needed</source>
+            <translation>Virkjun nauðsynleg</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="186"></location>
+            <source>Activating license...</source>
+            <translation>Verið er að virkja leyfið...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="188"></location>
+            <source>License: %1</source>
+            <translation>Leyfi: %1</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="331"></location>
+            <source>Activate Plugin License</source>
+            <translation>Virkja leyfi viðbótar</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="332"></location>
+            <source>Paste the license key for %1:</source>
+            <translation>Límdu inn leyfislykilinn fyrir %1:</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="359"></location>
+            <source>Activation failed</source>
+            <translation>Virkjun mistókst</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="360"></location>
+            <source>Failed to activate the plugin license.</source>
+            <translation>Ekki tókst að virkja leyfi viðbótarinnar.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginPurchaseButton</name>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Get It</source>
+            <translation>Fá það</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Read more</source>
+            <translation>Lesa meira</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginsDialog</name>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="21"></location>
+            <source>Manage plugins</source>
+            <translation>Stjórna viðbótum</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="25"></location>
+            <source>Folder structure plugins</source>
+            <translation>Viðbætur fyrir möppuskipan</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="27"></location>
+            <source>Storage plugins</source>
+            <translation>Geymsluviðbætur</translation>
+        </message>
     </context>
     <context>
         <name>UiTranslator</name>
@@ -4021,9 +4092,9 @@ Vinsamlegast uppfærðu til að halda áfram. Ef þú velur að hætta mun forri
             <translation>&amp;Veldu LLM…</translation>
         </message>
         <message>
-            <location filename="../../lib/UiTranslator.cpp" line="65"></location>
-            <source>Manage storage plugins…</source>
-            <translation>Hafa umsjón með geymsluviðbótum…</translation>
+            <location filename="../../lib/UiTranslator.cpp" line="62"></location>
+            <source>Manage plugins</source>
+            <translation>Stjórna viðbótum</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="67"></location>
@@ -4160,11 +4231,6 @@ Vinsamlegast uppfærðu til að halda áfram. Ef þú velur að hætta mun forri
             <location filename="../../lib/UiTranslator.cpp" line="257"></location>
             <source>Create folder structure...</source>
             <translation>Búa til möppuskipulag...</translation>
-        </message>
-        <message>
-            <location filename="../../lib/UiTranslator.cpp" line="63"></location>
-            <source>Manage folder structure plugins...</source>
-            <translation>Stjórna viðbótum fyrir möppuskipan...</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="230"></location>
@@ -4669,6 +4735,179 @@ Vinsamlegast uppfærðu til að halda áfram. Ef þú velur að hætta mun forri
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Ekki er hægt að fjarlægja sjálfgefna listann.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Bakendar fyrir staðbundin líkön</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Settu upp bakenda til að keyra staðbundin texta- og myndlíkön á þessari tölvu. Líkanskrár eru sóttar sérstaklega.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Aðeins CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Athuga samhæfni kerfis...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Sækja og setja upp</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Setja upp úr ZIP...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Keyrir á örgjörvanum. Minnsta niðurhalið.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Notar valinn GPU-bakenda og inniheldur sérstakan CPU-bakenda til vara.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Uppsett stærð %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Bakendi uppsettur. Endurræstu AI File Sorter til að nota staðbundin líkön.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Notaðu HTTPS-niðurhalsstað eða settu upp samsvarandi ZIP-pakka.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 sótt</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Endurræstu AI File Sorter áður en þú breytir uppsettum bakendum.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Staðfesti og set upp...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>Endurræsa AI File Sorter</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Endurræsa síðar</translation>
+        </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Breytingar á bakendum eru tilbúnar. Endurræstu AI File Sorter til að virkja þær.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Ekki tókst að vista stillingar valda líkansins. Forritið verður áfram opið.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>Ekki tókst að endurræsa AI File Sorter. Lokaðu forritinu og opnaðu það aftur handvirkt.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Stjórna staðbundnum bakendum...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Breytingar taka gildi eftir endurræsingu. Líkanaskrár eru varðveittar. CPU-varabúnaður er nauðsynlegur þegar GPU-bakendar eru uppsettir.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Þessi tölva</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Setja upp...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Fjarlægja alla</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Greina vélbúnað aftur</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Hætta við breytingar í bið</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Uppsett</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Ekki uppsett</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Uppsetning í bið</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Fjarlæging í bið</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Stutt</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Ekki stutt á þessari tölvu</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Setja upp aftur...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Fjarlægja alla bakenda?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>Fjarlægja %1?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>Vélbúnaðarstuðningur hefur breyst. Farðu yfir staðbundna bakenda fyrir þessa tölvu.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Ekki núna</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Bakendi</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Staða</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Fjarlægja</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Ekki tókst að virkja breytingar á bakendum. Farðu yfir breytingar í bið í bakendastjórnun.</translation>
         </message>
     </context>
 </TS>

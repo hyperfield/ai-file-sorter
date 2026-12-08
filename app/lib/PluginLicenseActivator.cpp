@@ -8,6 +8,7 @@
 #include <QJsonParseError>
 #include <QJsonValue>
 #include <QString>
+#include <app_version.hpp>
 #include <cstddef>
 #include <cstdlib>
 #include <stdexcept>
@@ -141,13 +142,26 @@ std::string PluginLicenseActivator::default_platform() {
 
 PluginLicenseActivationResult PluginLicenseActivator::activate(const std::filesystem::path& config_dir,
                                                                const PluginLicenseActivationRequest& request) {
+    return activate(PluginEntitlementService(config_dir), request);
+}
+
+PluginLicenseActivationResult PluginLicenseActivator::activate_for_app(
+    const PluginEntitlementService& entitlement_service, const std::string& product_id, const std::string& license_key) {
+    return activate(entitlement_service, PluginLicenseActivationRequest{
+        .license_key = license_key,
+        .product_id = product_id,
+        .app_version = APP_VERSION.to_numeric_string(),
+    });
+}
+
+PluginLicenseActivationResult PluginLicenseActivator::activate(const PluginEntitlementService& entitlement_service,
+                                                               const PluginLicenseActivationRequest& request) {
     const std::string license_key = request.license_key;
     const std::string product_id = request.product_id;
     if (license_key.empty() || product_id.empty()) {
         return failed_activation("Plugin activation requires a license key and product id.");
     }
 
-    PluginEntitlementService entitlement_service(config_dir);
     QJsonObject payload;
     payload.insert("license_key", QString::fromStdString(license_key));
     payload.insert("product_id", QString::fromStdString(product_id));

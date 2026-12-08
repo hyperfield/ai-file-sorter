@@ -1,6 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "NativeChatTemplate.hpp"
+#include "OptionalBackendTestSupport.hpp"
 
 #include <string>
 
@@ -15,6 +16,7 @@ constexpr char kTemplate[] =
 
 TEST_CASE("Native chat templates preserve messages and disable thinking")
 {
+    require_optional_test_runtime();
     const auto prompt = NativeChatTemplate::render(kTemplate, "Sort accurately.", "Report.pdf");
     CHECK(prompt.find("<|system|>\nSort accurately.\n") != std::string::npos);
     CHECK(prompt.find("<|user|>\nReport.pdf\n") != std::string::npos);
@@ -25,6 +27,7 @@ TEST_CASE("Native chat templates preserve messages and disable thinking")
 
 TEST_CASE("Native chat templates retain long folder lists and media markers")
 {
+    require_optional_test_runtime();
     constexpr int kCandidateCount = 1000;
     std::string evidence = "<__media__>\n";
     for (int candidate = 0; candidate < kCandidateCount; ++candidate) {
@@ -38,6 +41,7 @@ TEST_CASE("Native chat templates retain long folder lists and media markers")
 
 TEST_CASE("Native chat templates reject missing models and empty template sources")
 {
+    require_optional_test_runtime();
     CHECK_THROWS(NativeChatTemplate::format(nullptr, "system", "user"));
     CHECK_THROWS(NativeChatTemplate::render("", "system", "user"));
 }

@@ -979,17 +979,6 @@ Click OK to enable this setting or Cancel to leave it disabled.</source>
             <translation>Встановити</translation>
         </message>
         <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="201"></location>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Get It</source>
-            <translation>Отримати</translation>
-        </message>
-        <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Read more</source>
-            <translation>Докладніше</translation>
-        </message>
-        <message>
             <location filename="../../lib/FolderStructurePluginDialog.cpp" line="267"></location>
             <source>Available</source>
             <translation>Доступно</translation>
@@ -1268,13 +1257,13 @@ Status: %4%5
         <name>FolderStructureUiText</name>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="64"></location>
-            <source>Johnny.Decimal Support</source>
-            <translation>Johnny.Decimal Підтримка</translation>
+            <source>Numbered Folder Tools</source>
+            <translation>Інструменти для нумерованих тек</translation>
         </message>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="77"></location>
-            <source>Adds Johnny.Decimal starter folders, archive recognition, validation, index views, next-folder creation, and routing guidance.</source>
-            <translation>Додає стартові папки Johnny.Decimal, розпізнавання архівів, валідацію, перегляди індексу, створення наступної папки та рекомендації з маршрутизації.</translation>
+            <source>Create numbered folders, browse the archive index, and check your folder structure. Compatible with Johnny.Decimal.</source>
+            <translation>Створюйте нумеровані теки, переглядайте покажчик архіву й перевіряйте структуру тек. Сумісно з Johnny.Decimal.</translation>
         </message>
     </context>
     <context>
@@ -1476,6 +1465,18 @@ Select a more specific destination folder or reorganize this branch.</source>
     </context>
     <context>
         <name>LLMSelectionDialog</name>
+        <message>
+            <source>Set up local backends...</source>
+            <translation>Налаштувати локальні бекенди...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Локальні бекенди не встановлено.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Закрийте застосунок і запустіть Install-LocalBackends.ps1 із відповідним пакетом бекендів, а потім перезапустіть застосунок.</translation>
+        </message>
         <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
@@ -1971,12 +1972,6 @@ Supports: Nvidia (CUDA), Apple (Metal), CPU.</source>
             <translation>Середовище виконання</translation>
         </message>
         <message>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1293"></location>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1641"></location>
-            <source>Download URL setting</source>
-            <translation>Налаштування URL завантаження</translation>
-        </message>
-        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1296"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1631"></location>
             <source>Model ID</source>
@@ -1992,8 +1987,8 @@ Supports: Nvidia (CUDA), Apple (Metal), CPU.</source>
         <name>MainApp</name>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2800"></location>
-            <source>Johnny.Decimal support available</source>
-            <translation>Доступна підтримка Johnny.Decimal</translation>
+            <source>%1: available</source>
+            <translation>%1: доступно</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2803"></location>
@@ -2002,8 +1997,8 @@ Supports: Nvidia (CUDA), Apple (Metal), CPU.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2818"></location>
-            <source>The Johnny.Decimal Support plugin can add dedicated starter folders and routing guidance.</source>
-            <translation>Плагін Johnny.Decimal Support може додати спеціальні стартові теки та підказки щодо маршрутизації.</translation>
+            <source>%1 can add dedicated starter folders and routing guidance.</source>
+            <translation>Плагін «%1» може додати початкові теки й поради щодо сортування.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2821"></location>
@@ -2595,8 +2590,8 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2630"></location>
-            <source>The Johnny.Decimal plugin package is not available from the plugin catalog yet.</source>
-            <translation>Пакет плагіна Johnny.Decimal ще недоступний у каталозі плагінів.</translation>
+            <source>The %1 plugin package is not available from the plugin catalog yet.</source>
+            <translation>Пакет плагіна «%1» ще недоступний у каталозі плагінів.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2631"></location>
@@ -2615,8 +2610,8 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2651"></location>
-            <source>Johnny.Decimal Support is installed. Run the analysis again to use the new folder guidance.</source>
-            <translation>Johnny.Decimal Support встановлено. Запустіть аналіз ще раз, щоб використовувати нові рекомендації щодо структури тек.</translation>
+            <source>%1 is installed. Run the analysis again to use the new folder guidance.</source>
+            <translation>Плагін «%1» встановлено. Запустіть аналіз знову, щоб скористатися новими порадами щодо тек.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2819"></location>
@@ -2625,13 +2620,13 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2799"></location>
-            <source>Johnny.Decimal support disabled</source>
-            <translation>Підтримка Johnny.Decimal вимкнена</translation>
+            <source>%1: disabled</source>
+            <translation>%1: вимкнено</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2812"></location>
-            <source>Johnny.Decimal Support is installed but disabled. Enable it to load its folder guidance.</source>
-            <translation>Johnny.Decimal Support встановлено, але вимкнено. Увімкніть його, щоб завантажити рекомендації щодо структури тек.</translation>
+            <source>%1 is installed but disabled. Enable it to load its folder guidance.</source>
+            <translation>Плагін «%1» встановлено, але вимкнено. Увімкніть його, щоб завантажити поради щодо тек.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2813"></location>
@@ -2655,8 +2650,8 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2666"></location>
-            <source>Failed to enable Johnny.Decimal Support.</source>
-            <translation>Не вдалося увімкнути підтримку Johnny.Decimal.</translation>
+            <source>Failed to enable %1.</source>
+            <translation>Не вдалося ввімкнути плагін «%1».</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2673"></location>
@@ -2665,8 +2660,8 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2674"></location>
-            <source>Johnny.Decimal Support is enabled. Run the analysis again to use the folder guidance.</source>
-            <translation>Johnny.Decimal Support увімкнено. Запустіть аналіз ще раз, щоб використовувати рекомендації щодо структури тек.</translation>
+            <source>%1 is enabled. Run the analysis again to use the folder guidance.</source>
+            <translation>Плагін «%1» увімкнено. Запустіть аналіз знову, щоб скористатися порадами щодо тек.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2259"></location>
@@ -3904,6 +3899,82 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Failed to uninstall plugin.</source>
             <translation>Не вдалося видалити плагін.</translation>
         </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="63"></location>
+            <source>Activate License...</source>
+            <translation>Активувати ліцензію...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Active</source>
+            <translation>Активний</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Activation needed</source>
+            <translation>Потрібна активація</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="186"></location>
+            <source>Activating license...</source>
+            <translation>Активація ліцензії...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="188"></location>
+            <source>License: %1</source>
+            <translation>Ліцензія: %1</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="331"></location>
+            <source>Activate Plugin License</source>
+            <translation>Активувати ліцензію плагіна</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="332"></location>
+            <source>Paste the license key for %1:</source>
+            <translation>Вставте ліцензійний ключ для %1:</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="359"></location>
+            <source>Activation failed</source>
+            <translation>Активація не вдалася</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="360"></location>
+            <source>Failed to activate the plugin license.</source>
+            <translation>Не вдалося активувати ліцензію плагіна.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginPurchaseButton</name>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Get It</source>
+            <translation>Отримати</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Read more</source>
+            <translation>Докладніше</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginsDialog</name>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="21"></location>
+            <source>Manage plugins</source>
+            <translation>Керувати плагінами</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="25"></location>
+            <source>Folder structure plugins</source>
+            <translation>Плагіни структури тек</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="27"></location>
+            <source>Storage plugins</source>
+            <translation>Плагіни сховища</translation>
+        </message>
     </context>
     <context>
         <name>UiTranslator</name>
@@ -4023,9 +4094,9 @@ Please update to continue. If you choose to quit, the application will close.</s
             <translation>Вибрати &amp;LLM…</translation>
         </message>
         <message>
-            <location filename="../../lib/UiTranslator.cpp" line="65"></location>
-            <source>Manage storage plugins…</source>
-            <translation>Керувати плагінами сховища…</translation>
+            <location filename="../../lib/UiTranslator.cpp" line="62"></location>
+            <source>Manage plugins</source>
+            <translation>Керувати плагінами</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="67"></location>
@@ -4192,11 +4263,6 @@ Please update to continue. If you choose to quit, the application will close.</s
             <location filename="../../lib/UiTranslator.cpp" line="257"></location>
             <source>Create folder structure...</source>
             <translation>Створити структуру тек...</translation>
-        </message>
-        <message>
-            <location filename="../../lib/UiTranslator.cpp" line="63"></location>
-            <source>Manage folder structure plugins...</source>
-            <translation>Керувати плагінами структури тек...</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="230"></location>
@@ -4671,6 +4737,179 @@ Please update to continue. If you choose to quit, the application will close.</s
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Список за замовчуванням не можна видалити.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Бекенди локальних моделей</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Установіть бекенд для запуску локальних текстових і візуальних моделей на цьому комп’ютері. Файли моделей завантажуються окремо.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Лише CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Перевірка сумісності системи...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Завантажити та встановити</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Установити із ZIP...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Працює на CPU. Найменший розмір завантаження.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Використовує вибраний GPU-бекенд і містить окремий CPU-бекенд для резервного режиму.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Розмір після встановлення %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Бекенд установлено. Перезапустіть AI File Sorter для використання локальних моделей.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Використовуйте HTTPS-джерело або встановіть відповідний ZIP-пакет.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>Завантажено %1</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Перезапустіть AI File Sorter перед зміною встановлених бекендів.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Перевірка та встановлення...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>Перезапустити AI File Sorter</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Перезапустити пізніше</translation>
+        </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Зміни рушіїв готові. Перезапустіть AI File Sorter, щоб застосувати їх.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Не вдалося зберегти налаштування вибраної моделі. Застосунок залишиться відкритим.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>Не вдалося перезапустити AI File Sorter. Закрийте й знову відкрийте застосунок вручну.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Керування локальними рушіями...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Зміни набудуть чинності після перезапуску. Файли моделей збережуться. Для рушіїв GPU потрібен резервний рушій CPU.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Цей комп'ютер</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Установити...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Видалити всі</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Перевірити обладнання знову</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Скасувати зміни в очікуванні</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Установлено</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Не встановлено</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Очікує встановлення</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Очікує видалення</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Підтримується</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Не підтримується на цьому комп'ютері</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Перевстановити...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Видалити всі рушії?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>Видалити %1?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>Підтримка обладнання змінилася. Перевірте локальні рушії для цього комп'ютера.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Не зараз</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Бекенд</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Статус</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Видалити</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Не вдалося застосувати зміни рушіїв. Перевірте зміни в очікуванні в керуванні рушіями.</translation>
         </message>
     </context>
 </TS>

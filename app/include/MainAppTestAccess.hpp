@@ -136,17 +136,11 @@ public:
      */
     static QMenu* plugins_menu(MainApp& app);
     /**
-     * @brief Access the folder-structure plugin management action.
+     * @brief Access the shared plugin management action available in public builds.
      * @param app MainApp instance.
      * @return Pointer to the action, or nullptr if hidden.
      */
-    static QAction* manage_folder_structure_plugins_action(MainApp& app);
-    /**
-     * @brief Access the development-only storage plugin management action.
-     * @param app MainApp instance.
-     * @return Pointer to the action, or nullptr if hidden.
-     */
-    static QAction* manage_storage_plugins_action(MainApp& app);
+    static QAction* manage_plugins_action(MainApp& app);
     /**
      * @brief Access the test-mode Tests menu.
      * @param app MainApp instance.

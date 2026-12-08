@@ -979,17 +979,6 @@ Click OK to enable this setting or Cancel to leave it disabled.</source>
             <translation>इंस्टॉल करें</translation>
         </message>
         <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="201"></location>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Get It</source>
-            <translation>इसे पाएं</translation>
-        </message>
-        <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Read more</source>
-            <translation>और पढ़ें</translation>
-        </message>
-        <message>
             <location filename="../../lib/FolderStructurePluginDialog.cpp" line="267"></location>
             <source>Available</source>
             <translation>उपलब्ध</translation>
@@ -1268,13 +1257,13 @@ Status: %4%5
         <name>FolderStructureUiText</name>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="64"></location>
-            <source>Johnny.Decimal Support</source>
-            <translation>Johnny.Decimal समर्थन</translation>
+            <source>Numbered Folder Tools</source>
+            <translation>क्रमांकित फ़ोल्डर टूल</translation>
         </message>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="77"></location>
-            <source>Adds Johnny.Decimal starter folders, archive recognition, validation, index views, next-folder creation, and routing guidance.</source>
-            <translation>Johnny.Decimal स्टार्ट फ़ोल्डर, आर्काइव पहचान, सत्यापन, इंडेक्स दृश्य, अगले फ़ोल्डर का निर्माण और रूटिंग मार्गदर्शन जोड़ता है।</translation>
+            <source>Create numbered folders, browse the archive index, and check your folder structure. Compatible with Johnny.Decimal.</source>
+            <translation>क्रमांकित फ़ोल्डर बनाएँ, संग्रह की अनुक्रमणिका देखें और अपने फ़ोल्डरों की संरचना जाँचें। Johnny.Decimal के साथ संगत।</translation>
         </message>
     </context>
     <context>
@@ -1476,6 +1465,18 @@ Select a more specific destination folder or reorganize this branch.</source>
     </context>
     <context>
         <name>LLMSelectionDialog</name>
+        <message>
+            <source>Set up local backends...</source>
+            <translation>स्थानीय बैकएंड सेट करें...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>स्थानीय बैकएंड इंस्टॉल नहीं हैं।</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>ऐप बंद करें और मेल खाने वाले बैकएंड पैक के साथ Install-LocalBackends.ps1 चलाएँ, फिर ऐप दोबारा शुरू करें।</translation>
+        </message>
         <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="824"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1565"></location>
@@ -1971,12 +1972,6 @@ Supports: Nvidia (CUDA), Apple (Metal), CPU.</source>
             <translation>रनटाइम</translation>
         </message>
         <message>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1293"></location>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1641"></location>
-            <source>Download URL setting</source>
-            <translation>डाउनलोड URL सेटिंग</translation>
-        </message>
-        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1296"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1631"></location>
             <source>Model ID</source>
@@ -1992,8 +1987,8 @@ Supports: Nvidia (CUDA), Apple (Metal), CPU.</source>
         <name>MainApp</name>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2800"></location>
-            <source>Johnny.Decimal support available</source>
-            <translation>Johnny.Decimal समर्थन उपलब्ध है</translation>
+            <source>%1: available</source>
+            <translation>%1: उपलब्ध</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2803"></location>
@@ -2002,8 +1997,8 @@ Supports: Nvidia (CUDA), Apple (Metal), CPU.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2818"></location>
-            <source>The Johnny.Decimal Support plugin can add dedicated starter folders and routing guidance.</source>
-            <translation>Johnny.Decimal Support प्लगइन समर्पित प्रारंभिक फ़ोल्डर और रूटिंग मार्गदर्शन जोड़ सकता है।</translation>
+            <source>%1 can add dedicated starter folders and routing guidance.</source>
+            <translation>%1 विशेष शुरुआती फ़ोल्डर और फ़ाइलों को सही जगह रखने के सुझाव जोड़ सकता है।</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2821"></location>
@@ -2595,8 +2590,8 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2630"></location>
-            <source>The Johnny.Decimal plugin package is not available from the plugin catalog yet.</source>
-            <translation>Johnny.Decimal प्लगइन पैकेज अभी प्लगइन कैटलॉग में उपलब्ध नहीं है।</translation>
+            <source>The %1 plugin package is not available from the plugin catalog yet.</source>
+            <translation>%1 का प्लगइन पैकेज अभी प्लगइन कैटलॉग में उपलब्ध नहीं है।</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2631"></location>
@@ -2615,8 +2610,8 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2651"></location>
-            <source>Johnny.Decimal Support is installed. Run the analysis again to use the new folder guidance.</source>
-            <translation>Johnny.Decimal सहायता स्थापित है। नया फ़ोल्डर मार्गदर्शन उपयोग करने के लिए विश्लेषण को फिर से चलाएँ।</translation>
+            <source>%1 is installed. Run the analysis again to use the new folder guidance.</source>
+            <translation>%1 इंस्टॉल हो गया है। फ़ोल्डरों के लिए नए सुझाव इस्तेमाल करने के लिए विश्लेषण दोबारा चलाएँ।</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2819"></location>
@@ -2625,13 +2620,13 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2799"></location>
-            <source>Johnny.Decimal support disabled</source>
-            <translation>Johnny.Decimal सहायता अक्षम है</translation>
+            <source>%1: disabled</source>
+            <translation>%1: बंद</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2812"></location>
-            <source>Johnny.Decimal Support is installed but disabled. Enable it to load its folder guidance.</source>
-            <translation>Johnny.Decimal सहायता स्थापित है लेकिन अक्षम है। इसका फ़ोल्डर मार्गदर्शन लोड करने के लिए इसे सक्षम करें।</translation>
+            <source>%1 is installed but disabled. Enable it to load its folder guidance.</source>
+            <translation>%1 इंस्टॉल है, लेकिन बंद है। फ़ोल्डरों के लिए सुझाव लोड करने के लिए इसे चालू करें।</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2813"></location>
@@ -2655,8 +2650,8 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2666"></location>
-            <source>Failed to enable Johnny.Decimal Support.</source>
-            <translation>Johnny.Decimal सहायता को सक्षम करने में विफल।</translation>
+            <source>Failed to enable %1.</source>
+            <translation>%1 चालू नहीं किया जा सका।</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2673"></location>
@@ -2665,8 +2660,8 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2674"></location>
-            <source>Johnny.Decimal Support is enabled. Run the analysis again to use the folder guidance.</source>
-            <translation>Johnny.Decimal सहायता सक्षम है। फ़ोल्डर मार्गदर्शन का उपयोग करने के लिए विश्लेषण को फिर से चलाएँ।</translation>
+            <source>%1 is enabled. Run the analysis again to use the folder guidance.</source>
+            <translation>%1 चालू है। फ़ोल्डरों के लिए सुझाव इस्तेमाल करने के लिए विश्लेषण दोबारा चलाएँ।</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2259"></location>
@@ -3904,6 +3899,82 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Failed to uninstall plugin.</source>
             <translation>प्लगइन अनइंस्टॉल करने में विफल।</translation>
         </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="63"></location>
+            <source>Activate License...</source>
+            <translation>लाइसेंस सक्रिय करें...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Active</source>
+            <translation>सक्रिय</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Activation needed</source>
+            <translation>सक्रियण आवश्यक</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="186"></location>
+            <source>Activating license...</source>
+            <translation>लाइसेंस सक्रिय किया जा रहा है...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="188"></location>
+            <source>License: %1</source>
+            <translation>लाइसेंस: %1</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="331"></location>
+            <source>Activate Plugin License</source>
+            <translation>प्लगइन लाइसेंस सक्रिय करें</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="332"></location>
+            <source>Paste the license key for %1:</source>
+            <translation>%1 के लिए लाइसेंस कुंजी चिपकाएँ:</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="359"></location>
+            <source>Activation failed</source>
+            <translation>सक्रियकरण विफल हुआ</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="360"></location>
+            <source>Failed to activate the plugin license.</source>
+            <translation>प्लगइन लाइसेंस सक्रिय करने में विफल।</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginPurchaseButton</name>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Get It</source>
+            <translation>इसे पाएं</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Read more</source>
+            <translation>और पढ़ें</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginsDialog</name>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="21"></location>
+            <source>Manage plugins</source>
+            <translation>प्लगइन प्रबंधित करें</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="25"></location>
+            <source>Folder structure plugins</source>
+            <translation>फ़ोल्डर संरचना प्लगइन</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="27"></location>
+            <source>Storage plugins</source>
+            <translation>स्टोरेज प्लगइन</translation>
+        </message>
     </context>
     <context>
         <name>UiTranslator</name>
@@ -4027,11 +4098,6 @@ Please update to continue. If you choose to quit, the application will close.</s
             <location filename="../../lib/UiTranslator.cpp" line="257"></location>
             <source>Create folder structure...</source>
             <translation>फ़ोल्डर संरचना बनाएँ...</translation>
-        </message>
-        <message>
-            <location filename="../../lib/UiTranslator.cpp" line="63"></location>
-            <source>Manage folder structure plugins...</source>
-            <translation>फ़ोल्डर संरचना प्लगइनों का प्रबंधन करें...</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="230"></location>
@@ -4286,9 +4352,9 @@ Please update to continue. If you choose to quit, the application will close.</s
             <translation>&amp;LLM चुनें…</translation>
         </message>
         <message>
-            <location filename="../../lib/UiTranslator.cpp" line="65"></location>
-            <source>Manage storage plugins…</source>
-            <translation>स्टोरेज प्लगइन्स प्रबंधित करें…</translation>
+            <location filename="../../lib/UiTranslator.cpp" line="62"></location>
+            <source>Manage plugins</source>
+            <translation>प्लगइन प्रबंधित करें</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="67"></location>
@@ -4671,6 +4737,179 @@ Please update to continue. If you choose to quit, the application will close.</s
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>डिफ़ॉल्ट सूची को हटाया नहीं जा सकता।</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>स्थानीय मॉडल बैकएंड</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>इस कंप्यूटर पर स्थानीय टेक्स्ट और इमेज मॉडल चलाने के लिए बैकएंड इंस्टॉल करें। मॉडल फ़ाइलें अलग से डाउनलोड की जाती हैं।</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>केवल CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>सिस्टम की अनुकूलता जाँची जा रही है...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>डाउनलोड और इंस्टॉल करें</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>ZIP से इंस्टॉल करें...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>CPU पर चलता है। सबसे छोटा डाउनलोड।</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>चुने गए GPU बैकएंड का उपयोग करता है और विकल्प के रूप में अलग CPU बैकएंड शामिल करता है।</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>इंस्टॉल किया गया आकार %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>बैकएंड इंस्टॉल हो गया। स्थानीय मॉडल उपयोग करने के लिए AI File Sorter दोबारा शुरू करें।</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>HTTPS डाउनलोड स्रोत का उपयोग करें या मेल खाता ZIP पैक इंस्टॉल करें।</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 डाउनलोड हुआ</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>इंस्टॉल किए गए बैकएंड बदलने से पहले AI File Sorter दोबारा शुरू करें।</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>जाँच और इंस्टॉल किया जा रहा है...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>AI File Sorter फिर से शुरू करें</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>बाद में फिर से शुरू करें</translation>
+        </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>बैकएंड के बदलाव तैयार हैं। इन्हें लागू करने के लिए AI File Sorter रीस्टार्ट करें।</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>चुने गए मॉडल की सेटिंग सहेजी नहीं जा सकीं। ऐप खुला रहेगा।</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorter फिर से शुरू नहीं हो सका। ऐप को बंद करके दोबारा खोलें।</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>स्थानीय बैकएंड प्रबंधित करें...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>बदलाव रीस्टार्ट के बाद लागू होंगे। मॉडल फ़ाइलें सुरक्षित रहेंगी। GPU बैकएंड इंस्टॉल होने पर CPU फ़ॉलबैक आवश्यक है।</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>यह कंप्यूटर</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>इंस्टॉल करें...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>सभी हटाएँ</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>हार्डवेयर फिर जाँचें</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>लंबित बदलाव रद्द करें</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>इंस्टॉल है</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>इंस्टॉल नहीं है</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>इंस्टॉलेशन लंबित है</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>हटाना लंबित है</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>समर्थित</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>इस कंप्यूटर पर समर्थित नहीं</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>फिर इंस्टॉल करें...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>सभी बैकएंड हटाएँ?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>%1 हटाएँ?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>हार्डवेयर समर्थन बदल गया है। इस कंप्यूटर के स्थानीय बैकएंड की समीक्षा करें।</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>अभी नहीं</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>बैकएंड</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>स्थिति</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>हटाएं</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>बैकएंड के बदलाव लागू नहीं हो सके। बैकएंड प्रबंधन में लंबित बदलावों की समीक्षा करें।</translation>
         </message>
     </context>
 </TS>

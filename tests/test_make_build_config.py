@@ -14,6 +14,48 @@ MAKE = shutil.which("gmake") or shutil.which("make")
 
 @unittest.skipUnless(MAKE and os.name == "posix", "requires POSIX make")
 class MakeBuildConfigTests(unittest.TestCase):
+    def test_macos_custom_artifact_root_selects_matching_runtime_source(self):
+        with tempfile.TemporaryDirectory(prefix='aifs-make-macos-dist-') as tmp:
+            root = Path(tmp)
+            destination = root / 'external artifacts'
+            (root / 'Makefile').write_text(
+                f'include {MAKEFILE}\n'
+                '.PHONY: probe\nprobe:\n'
+                '\t@printf "%s\\n" "$(MACOS_DIST_DIR)" "$(LIGHT_BACKEND_SOURCE_DIR)"\n')
+            result = subprocess.run([MAKE, '--no-print-directory', 'probe', 'LIGHT=1',
+                'UNAME=Darwin', 'MACOS_ARCH=arm64', f'AI_FILE_SORTER_DIST_DIR={destination}',
+                'MEDIAINFO_REQUIRE=0', 'RCC=true', 'LRELEASE=true'], cwd=root, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            dist, source = result.stdout.strip().splitlines()[-2:]
+            self.assertEqual(Path(dist), destination)
+            self.assertEqual(Path(source), destination / 'macos-backend-runtime/arm64')
+
+    def test_unix_light_has_separate_outputs_and_no_backend_link_dependencies(self):
+        with tempfile.TemporaryDirectory(prefix='aifs-make-light-') as tmp:
+            root = Path(tmp)
+            (root / 'Makefile').write_text(
+                f'include {MAKEFILE}\n'
+                '.PHONY: probe\nprobe:\n'
+                '\t@printf "%s\\n" "$(TARGET)" "$(OBJ_DIR)" "$(filter -l%,$(LDFLAGS))" "$(filter -DAI_FILE_SORTER_LIGHT%,$(CXXFLAGS))"\n')
+            arguments = [MAKE, '--no-print-directory', 'probe', 'LIGHT=1', 'MEDIAINFO_REQUIRE=0',
+                         'RCC=true', 'LRELEASE=true']
+            result = subprocess.run(arguments + ['UNAME=Linux'], cwd=root, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            target, objects, libraries, flags = result.stdout.strip().splitlines()[-4:]
+            self.assertIn('bin/light/aifilesorter-bin', target)
+            self.assertIn('obj/light', objects)
+            for library in ('-lllama', '-lggml', '-lmtmd'):
+                self.assertNotIn(library, libraries)
+            self.assertIn('-DAI_FILE_SORTER_LIGHT', flags)
+            result = subprocess.run(arguments + ['UNAME=Darwin'], cwd=root, text=True, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            target, objects, libraries, flags = result.stdout.strip().splitlines()[-4:]
+            self.assertIn('bin/light/', target)
+            self.assertIn('/light', objects)
+            for library in ('-lllama-common', '-lllama', '-lggml', '-lmtmd'):
+                self.assertNotIn(library, libraries)
+            self.assertIn('-DAI_FILE_SORTER_LIGHT_USER_BACKENDS', flags)
+
     def test_dependency_identity_changes_rebuild_but_identical_builds_do_not(self):
         with tempfile.TemporaryDirectory(prefix="aifs-make-config-") as tmp:
             root = Path(tmp)

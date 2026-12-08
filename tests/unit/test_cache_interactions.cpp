@@ -3,19 +3,31 @@
 #include <zip.h>
 
 #include <QCryptographicHash>
+#include <QEventLoop>
+#include <QInputDialog>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QTimer>
 #include <algorithm>
 #include <array>
 #include <atomic>
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/matchers/catch_matchers_string.hpp>
+#include <chrono>
 #include <cstddef>
 #include <filesystem>
 #include <fstream>
 #include <memory>
 #include <string>
+#include <thread>
 #include <unordered_set>
 #include <utility>
 
 #include "CategorizationService.hpp"
+#include "ChatCompletionTestServer.hpp"
 #include "CloudCompatibilityProvider.hpp"
 #include "CloudPathDetectorProvider.hpp"
 #include "DatabaseManager.hpp"
@@ -24,9 +36,11 @@
 #include "FolderTreeCatalog.hpp"
 #include "ILLMClient.hpp"
 #include "LocalFsProvider.hpp"
+#include "NativeSyncStorageProvider.hpp"
 #include "PluginBuildConfig.hpp"
 #include "ResultsCoordinator.hpp"
 #include "Settings.hpp"
+#include "StoragePluginDialog.hpp"
 #include "StoragePluginLoader.hpp"
 #include "StoragePluginManager.hpp"
 #include "StoragePluginPackageSignature.hpp"
@@ -51,6 +65,23 @@ void write_file(const std::filesystem::path& path) {
     std::ofstream out(path);
     out << "data";
 }
+
+class FixedDetectionStorageProvider final : public LocalFsProvider {
+public:
+    explicit FixedDetectionStorageProvider(StorageProviderDetection detection)
+        : detection_(std::move(detection)) {}
+
+    std::string id() const override {
+        return detection_.provider_id + (detection_.needs_additional_support ? "_detector" : "");
+    }
+
+    StorageProviderDetection detect(const std::string&) const override {
+        return detection_;
+    }
+
+private:
+    StorageProviderDetection detection_;
+};
 
 StoragePluginPackagePublicKey storage_package_test_key() {
     return StoragePluginPackagePublicKey{kStoragePackageTestKeyId, kStoragePackageTestPublicKey};
@@ -726,6 +757,81 @@ TEST_CASE("StorageProviderRegistry resolves the local filesystem provider by def
     CHECK(resolved->id() == "local_fs");
 }
 
+TEST_CASE("StorageProviderRegistry prefers available providers when confidence ties", "[storage-registry]") {
+    constexpr int kSharedConfidence = 85;
+    auto detector = std::make_shared<FixedDetectionStorageProvider>(StorageProviderDetection{
+        .provider_id = "onedrive",
+        .matched = true,
+        .needs_additional_support = true,
+        .confidence = kSharedConfidence,
+        .detection_source = "installation_detector"
+    });
+    auto installed = std::make_shared<FixedDetectionStorageProvider>(StorageProviderDetection{
+        .provider_id = "onedrive",
+        .matched = true,
+        .needs_additional_support = false,
+        .confidence = kSharedConfidence,
+        .detection_source = "installed_provider"
+    });
+    StorageProviderRegistry registry;
+    registry.register_builtin(std::make_shared<LocalFsProvider>());
+    SECTION("detector is registered first") {
+        registry.register_builtin(detector);
+        registry.register_builtin(installed);
+    }
+    SECTION("installed provider is registered first") {
+        registry.register_builtin(installed);
+        registry.register_builtin(detector);
+    }
+    const auto detection = registry.detect("fixture");
+    REQUIRE(detection.matched);
+    CHECK_FALSE(detection.needs_additional_support);
+    CHECK(detection.provider_id == "onedrive");
+    CHECK(detection.confidence == kSharedConfidence);
+    CHECK(detection.detection_source == "installed_provider");
+    CHECK(registry.resolve_for("fixture") == installed);
+}
+
+TEST_CASE("StorageProviderRegistry preserves confidence priority over availability", "[storage-registry]") {
+    constexpr int kLowerConfidence = 85;
+    constexpr int kHigherConfidence = 95;
+    StorageProviderDetection detector_detection{
+        .provider_id = "cloud",
+        .matched = true,
+        .needs_additional_support = true,
+        .confidence = kLowerConfidence,
+        .detection_source = "installation_detector"
+    };
+    StorageProviderDetection installed_detection{
+        .provider_id = "cloud",
+        .matched = true,
+        .needs_additional_support = false,
+        .confidence = kLowerConfidence,
+        .detection_source = "installed_provider"
+    };
+    bool expect_available = false;
+    SECTION("detector has higher confidence") {
+        detector_detection.confidence = kHigherConfidence;
+    }
+    SECTION("installed provider has higher confidence") {
+        installed_detection.confidence = kHigherConfidence;
+        expect_available = true;
+    }
+    SECTION("higher-confidence installed provider does not match") {
+        installed_detection.confidence = kHigherConfidence;
+        installed_detection.matched = false;
+    }
+    StorageProviderRegistry registry;
+    registry.register_builtin(std::make_shared<FixedDetectionStorageProvider>(installed_detection));
+    registry.register_builtin(std::make_shared<FixedDetectionStorageProvider>(detector_detection));
+    const auto expected = expect_available ? installed_detection : detector_detection;
+    const auto detection = registry.detect("fixture");
+    REQUIRE(detection.matched);
+    CHECK(detection.needs_additional_support == expected.needs_additional_support);
+    CHECK(detection.confidence == expected.confidence);
+    CHECK(detection.detection_source == expected.detection_source);
+}
+
 TEST_CASE("StorageProviderRegistry detects cloud folders while resolving local fallback") {
     EnvVarGuard platform_guard("QT_QPA_PLATFORM", std::string("offscreen"));
     QtAppContext qt;
@@ -737,10 +843,10 @@ TEST_CASE("StorageProviderRegistry detects cloud folders while resolving local f
     auto local_provider = std::make_shared<LocalFsProvider>();
     registry.register_builtin(local_provider);
 
-    const std::string folder_path = "/Users/example/OneDrive - Work/Documents";
+    const std::string folder_path = "/Users/example/Dropbox - Work/Documents";
     const auto detection = registry.detect(folder_path);
     REQUIRE(detection.matched);
-    CHECK(detection.provider_id == "onedrive");
+    CHECK(detection.provider_id == "dropbox");
     CHECK(detection.needs_additional_support);
 
     const auto resolved = registry.resolve_for(folder_path);
@@ -822,6 +928,44 @@ TEST_CASE("StoragePluginLoader backfills builtin entry points for legacy manifes
     CHECK(manifest->entry_point_kind == "builtin_bundle");
     CHECK(manifest->entry_point == "cloud_storage_compat_bundle");
     CHECK(loader.supports_plugin(*manifest));
+}
+
+TEST_CASE("StoragePluginManager keeps legacy compatibility installations manageable without advertising them",
+          "[storage-catalog]") {
+    TempDir config_dir;
+    StoragePluginManager manager(config_dir.path().string());
+    const auto listed = [](const StoragePluginManager& current, const std::string& id) {
+        const auto manifests = current.available_plugins();
+        return std::any_of(manifests.begin(), manifests.end(), [&id](const auto& manifest) {
+            return manifest.id == id;
+        });
+    };
+    const bool commercial = PluginBuildConfig::commercial_plugin_actions_enabled();
+    CHECK(listed(manager, "onedrive_storage_support") == commercial);
+    CHECK(listed(manager, "cloud_storage_compat") == !commercial);
+    REQUIRE(manager.find_plugin("cloud_storage_compat"));
+
+    // Existing profiles still resolve and expose their installed compatibility
+    // bundle for management, including after the app reloads its saved state.
+    REQUIRE(manager.install("cloud_storage_compat"));
+    CHECK(listed(manager, "cloud_storage_compat"));
+    StoragePluginManager reloaded(config_dir.path().string());
+    CHECK(reloaded.is_installed("cloud_storage_compat"));
+    CHECK(listed(reloaded, "cloud_storage_compat"));
+    const auto installed = reloaded.installed_plugin_manifests();
+    REQUIRE(installed.size() == 1);
+    CHECK(installed.front().id == "cloud_storage_compat");
+    const auto providers = StoragePluginLoader().create_providers_for_installed_plugins(installed);
+    CHECK(std::any_of(providers.begin(), providers.end(), [](const auto& provider) {
+        return provider->id() == "dropbox";
+    }));
+    CHECK(std::any_of(providers.begin(), providers.end(), [](const auto& provider) {
+        return provider->id() == "pcloud";
+    }));
+
+    REQUIRE(reloaded.uninstall("cloud_storage_compat"));
+    CHECK(listed(reloaded, "cloud_storage_compat") == !commercial);
+    CHECK(listed(reloaded, "onedrive_storage_support") == commercial);
 }
 
 TEST_CASE("StoragePluginManager rejects unsupported directory-backed plugin manifests") {
@@ -920,7 +1064,7 @@ TEST_CASE("StoragePluginManager installs .aifsplugin archives with manifest and 
     for (auto& provider : loader.create_detection_providers()) {
         registry.register_builtin(std::move(provider));
     }
-    for (auto& provider : loader.create_providers_for_installed_plugins(plugin_manager.installed_plugin_ids())) {
+    for (auto& provider : loader.create_providers_for_installed_plugins(plugin_manager.installed_plugin_manifests())) {
         registry.register_builtin(std::move(provider));
     }
 
@@ -978,6 +1122,250 @@ TEST_CASE("StoragePluginManager selects signed runtime-specific storage package 
     CHECK(plugin->purchase_url == "https://plugins.example.invalid/mockcloud/buy");
     CHECK(plugin->verified_signer_key_id == kStoragePackageTestKeyId);
 }
+
+#if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
+TEST_CASE("StoragePluginDialog activates Cloud Folder Tools before installation", "[onedrive][plugin-activation]") {
+    if (!PluginBuildConfig::commercial_plugin_actions_enabled() || !PluginBuildConfig::remote_catalogs_enabled()) {
+        SKIP("In-app licensed plugin activation or catalog installation is disabled in this build.");
+    }
+
+    QtAppContext qt;
+    TempDir config_dir;
+    TempDir archive_dir;
+    ChatCompletionTestServer activation_server;
+    const std::string catalog_url = "https://plugins.example.invalid/storage/catalog.json";
+    const std::string package_url = "https://plugins.example.invalid/storage/cloud-folder-tools.aifsplugin";
+    EnvVarGuard activation_url("AI_FILE_SORTER_PLUGIN_ACTIVATION_URL", activation_server.url());
+    EnvVarGuard catalog_url_guard("AI_FILE_SORTER_STORAGE_PLUGIN_CATALOG_URL", catalog_url);
+    const auto archive = archive_dir.path() / "cloud-folder-tools.aifsplugin";
+    constexpr auto plugin_id = "onedrive_storage_support";
+    const auto entitlement_service = std::make_shared<PluginEntitlementService>(
+        config_dir.path(), std::vector<PluginEntitlementPublicKey>{
+            {kStoragePackageTestKeyId, kStoragePackageTestPublicKey}});
+    const auto manifest = find_storage_plugin_manifest(plugin_id);
+    REQUIRE(manifest);
+    const auto manifest_path = archive_dir.path() / "manifest.json";
+    REQUIRE(save_storage_plugin_manifest_to_file(*manifest, manifest_path));
+    auto manifest_json = QJsonDocument::fromJson(QByteArray::fromStdString(read_binary_file(manifest_path))).object();
+    manifest_json.remove("remote_manifest_url");
+    create_signed_storage_plugin_archive(archive, QJsonDocument(manifest_json).toJson().toStdString(), {});
+    const auto package_bytes = read_binary_file(archive);
+    manifest_json["package_download_url"] = QString::fromStdString(package_url);
+    manifest_json["package_sha256"] = QString::fromStdString(sha256_hex(package_bytes));
+    const auto catalog = QJsonDocument(QJsonObject{{"plugins", QJsonArray{manifest_json}}}).toJson().toStdString();
+    auto download = [&](const std::string& url, const std::filesystem::path& destination,
+                        StoragePluginPackageFetcher::ProgressCallback, StoragePluginPackageFetcher::CancelCheck) {
+        if (url != catalog_url && url != package_url) {
+            throw std::runtime_error("Unexpected storage plugin URL");
+        }
+        const auto& bytes = url == catalog_url ? catalog : package_bytes;
+        std::ofstream output(destination, std::ios::binary);
+        output.write(bytes.data(), static_cast<std::streamsize>(bytes.size()));
+    };
+
+    const auto device_id = QString::fromStdString(entitlement_service->device_id());
+    const auto payload = QJsonDocument(QJsonObject{
+        {"version", "aifs.entitlement.v1"}, {"license_id", "lic_test"}, {"device_id", device_id},
+        {"issued_at", "2026-09-13T00:00:00Z"},
+        {"entitlements", QJsonArray{QJsonObject{
+            {"plugin_id", plugin_id}, {"product_id", plugin_id}, {"status", "active"}}}},
+    }).toJson(QJsonDocument::Compact);
+    const auto encoded = [](const QByteArray& bytes) {
+        return QString::fromLatin1(bytes.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
+    };
+    const auto receipt = QJsonDocument(QJsonObject{{"payload", encoded(payload)},
+        {"signature", encoded(sign_storage_package_payload(payload))}, {"key_id", kStoragePackageTestKeyId}}).toJson();
+    activation_server.respond = [&](const auto& request) -> ChatCompletionTestServer::Reply {
+        if (request.json.value("license_key") == QStringLiteral("test-valid-key")) {
+            return {200, receipt};
+        }
+        return {400, R"({"message":"The test key is invalid."})"};
+    };
+
+    const auto wait_until = [](const auto& complete) {
+        const auto deadline = std::chrono::steady_clock::now() + std::chrono::seconds(5);
+        while (!complete() && std::chrono::steady_clock::now() < deadline) {
+            QCoreApplication::processEvents(QEventLoop::AllEvents, 20);
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        return complete();
+    };
+    auto manager = std::make_shared<StoragePluginManager>(
+        config_dir.path().string(), download, storage_package_test_keys(), entitlement_service);
+    StoragePluginDialog dialog(manager);
+    auto* activate = dialog.findChild<QPushButton*>(QStringLiteral("activateStoragePluginLicense"));
+    REQUIRE(activate);
+    REQUIRE(wait_until([&] { return activate->isEnabled(); }));
+    auto* obtain = dialog.findChild<QPushButton*>(QStringLiteral("obtainStoragePlugin"));
+    REQUIRE(obtain);
+    CHECK_FALSE(obtain->isHidden());
+    CHECK(obtain->isEnabled());
+    CHECK(obtain->text() == QStringLiteral("Get It"));
+    CHECK_FALSE(obtain->icon().isNull());
+    QPushButton* install = nullptr;
+    for (auto* button : dialog.findChildren<QPushButton*>()) {
+        if (button->text() == QStringLiteral("Install")) {
+            install = button;
+            break;
+        }
+    }
+    REQUIRE(install);
+    CHECK_FALSE(activate->isHidden());
+    CHECK_FALSE(install->isEnabled());
+
+    const auto enter_key = [&](const QString& key) {
+        QTimer::singleShot(0, &dialog, [&dialog, key] {
+            if (auto* prompt = dialog.findChild<QInputDialog*>()) {
+                prompt->setTextValue(key);
+                prompt->accept();
+            }
+        });
+        activate->click();
+    };
+    QString rejection_message;
+    QTimer dismiss_warning;
+    QObject::connect(&dismiss_warning, &QTimer::timeout, &dialog, [&] {
+        if (auto* warning = dialog.findChild<QMessageBox*>(); warning && warning->isVisible()) {
+            rejection_message = warning->text();
+            warning->accept();
+        }
+    });
+    dismiss_warning.start(10);
+
+    enter_key(QStringLiteral("test-invalid-key"));
+    REQUIRE(wait_until([&] { return !rejection_message.isEmpty(); }));
+    CHECK(rejection_message.contains(QStringLiteral("The test key is invalid.")));
+    CHECK(activate->isEnabled());
+    CHECK_FALSE(install->isEnabled());
+
+    enter_key(QStringLiteral("  test-valid-key  "));
+    REQUIRE(wait_until([&] { return install->isEnabled(); }));
+    CHECK(activate->isHidden());
+    CHECK_FALSE(obtain->isHidden());
+    CHECK(obtain->isEnabled());
+    CHECK(obtain->text() == QStringLiteral("Read more"));
+    CHECK(obtain->icon().isNull());
+    REQUIRE(activation_server.requests.size() == 2);
+    const auto& request = activation_server.requests.back().json;
+    CHECK(request.value("license_key") == QStringLiteral("test-valid-key"));
+    CHECK(request.value("product_id") == QString::fromLatin1(plugin_id));
+    CHECK(request.value("device_id") == device_id);
+    CHECK(manager->has_required_entitlement(*manifest));
+
+    install->click();
+    REQUIRE(manager->is_installed(plugin_id));
+    CHECK(manager->installed_plugin_manifests().size() == 1);
+    CHECK(obtain->text() == QStringLiteral("Read more"));
+}
+
+TEST_CASE("StoragePluginManager activates a signed declarative OneDrive package", "[onedrive]") {
+    TempDir config_dir;
+    TempDir archive_dir;
+    const auto archive = archive_dir.path() / "onedrive.aifsplugin";
+    const std::string manifest = R"json({
+  "id": "onedrive_storage_support",
+  "name": "Cloud Folder Tools",
+  "version": "1.0.0",
+  "provider_ids": ["onedrive"],
+  "entry_point_kind": "builtin_bundle",
+  "entry_point": "onedrive_storage_bundle",
+  "license_required": true,
+  "product_id": "onedrive_storage_support",
+  "platforms": ["macos", "windows", "linux"]
+})json";
+    constexpr auto plugin_id = "onedrive_storage_support";
+    auto entitlement_service = std::make_shared<PluginEntitlementService>(
+        config_dir.path(), std::vector<PluginEntitlementPublicKey>{
+            {kStoragePackageTestKeyId, kStoragePackageTestPublicKey}});
+    StoragePluginManager manager(config_dir.path().string(), {}, storage_package_test_keys(), entitlement_service);
+    create_signed_storage_plugin_archive(archive, manifest, {});
+    std::string error;
+    CHECK_FALSE(manager.install_from_archive(archive, nullptr, &error));
+    CHECK_THAT(error, Catch::Matchers::ContainsSubstring("entitlement"));
+    CHECK(manager.installed_plugin_manifests().empty());
+
+    const QByteArray entitlement = QJsonDocument(QJsonObject{
+        {"version", "aifs.entitlement.v1"},
+        {"license_id", "lic_test"},
+        {"device_id", QString::fromStdString(entitlement_service->device_id())},
+        {"issued_at", "2026-09-13T00:00:00Z"},
+        {"offline_until", "2999-01-01T00:00:00Z"},
+        {"entitlements", QJsonArray{QJsonObject{
+            {"plugin_id", plugin_id}, {"product_id", plugin_id}, {"status", "active"}
+        }}}
+    }).toJson(QJsonDocument::Compact);
+    REQUIRE(entitlement_service->store_receipt(entitlement, sign_storage_package_payload(entitlement),
+                                               kStoragePackageTestKeyId));
+
+#ifdef __linux__
+    SECTION("Windows and macOS signed packages remain platform restricted") {
+        auto restricted = QJsonDocument::fromJson(QByteArray::fromStdString(manifest)).object();
+        restricted["platforms"] = QJsonArray{"windows", "macos"};
+        create_signed_storage_plugin_archive(
+            archive, QJsonDocument(restricted).toJson(QJsonDocument::Compact).toStdString(), {});
+        CHECK_FALSE(manager.install_from_archive(archive, nullptr, &error));
+        CHECK_THAT(error, Catch::Matchers::ContainsSubstring("platform"));
+        CHECK(manager.installed_plugin_manifests().empty());
+    }
+#endif
+
+    SECTION("additional signed files are rejected") {
+        create_signed_storage_plugin_archive(archive, manifest, {{"connector", "unexpected payload"}});
+        CHECK_FALSE(manager.install_from_archive(archive, nullptr, &error));
+        CHECK_THAT(error, Catch::Matchers::ContainsSubstring("only its manifest"));
+        CHECK(manager.installed_plugin_manifests().empty());
+    }
+
+    SECTION("only the authenticated package activates the in-app provider") {
+        REQUIRE_FALSE(manager.is_installed(plugin_id));
+        REQUIRE(manager.install_from_archive(archive, nullptr, &error));
+        CHECK(manager.is_installed(plugin_id));
+        const auto package_dir =
+            StoragePluginManager::package_directory_for_config_dir(config_dir.path().string()) / plugin_id / "1.0.0";
+        CHECK(std::filesystem::is_regular_file(package_dir / "bundle.aifsplugin"));
+        CHECK(std::distance(std::filesystem::directory_iterator(package_dir), std::filesystem::directory_iterator()) == 1);
+
+        StoragePluginManager reloaded(config_dir.path().string(), {}, storage_package_test_keys(), entitlement_service);
+        const auto installed = reloaded.find_plugin(plugin_id);
+        REQUIRE(installed.has_value());
+        CHECK(installed->verified_signer_key_id == kStoragePackageTestKeyId);
+        CHECK(installed->entry_point == "onedrive_storage_bundle");
+        const auto providers = StoragePluginLoader().create_providers_for_installed_plugins(
+            reloaded.installed_plugin_manifests());
+        REQUIRE(providers.size() == 1);
+        CHECK(providers.front()->id() == "onedrive");
+        CHECK(dynamic_cast<NativeSyncStorageProvider*>(providers.front().get()) != nullptr);
+
+        // Replacing the installed archive with a zip of the same manifest cannot unlock the provider.
+        create_zip_archive(package_dir / "bundle.aifsplugin", {{"manifest.json", manifest}});
+        REQUIRE(reloaded.reload());
+        CHECK_FALSE(reloaded.is_installed(plugin_id));
+        CHECK(reloaded.installed_plugin_manifests().empty());
+    }
+
+    SECTION("the new manifest enables Dropbox alongside the existing compatibility provider") {
+        auto both = QJsonDocument::fromJson(QByteArray::fromStdString(manifest)).object();
+        both["provider_ids"] = QJsonArray{NativeSyncStorageProvider::dropbox_provider_id(), "onedrive"};
+        create_signed_storage_plugin_archive(
+            archive, QJsonDocument(both).toJson(QJsonDocument::Compact).toStdString(), {});
+        REQUIRE(manager.install("cloud_storage_compat"));
+        REQUIRE(manager.install_from_archive(archive, nullptr, &error));
+
+        const auto native_dropbox = manager.find_plugin_for_provider(NativeSyncStorageProvider::dropbox_provider_id());
+        REQUIRE(native_dropbox);
+        CHECK(native_dropbox->id == plugin_id);
+        StorageProviderRegistry registry;
+        for (auto& provider : StoragePluginLoader().create_providers_for_installed_plugins(
+                 manager.installed_plugin_manifests())) {
+            registry.register_builtin(std::move(provider));
+        }
+        CHECK(dynamic_cast<NativeSyncStorageProvider*>(registry.find_by_id("onedrive").get()) != nullptr);
+        CHECK(dynamic_cast<NativeSyncStorageProvider*>(
+                  registry.find_by_id(NativeSyncStorageProvider::dropbox_provider_id()).get()) != nullptr);
+        CHECK(dynamic_cast<CloudCompatibilityProvider*>(registry.find_by_id("dropbox").get()) != nullptr);
+    }
+}
+#endif
 
 TEST_CASE("StoragePluginManager rejects unsigned and tampered storage plugin archives") {
     EnvVarGuard platform_guard("QT_QPA_PLATFORM", std::string("offscreen"));
@@ -1189,7 +1577,7 @@ TEST_CASE("StoragePluginManager installs builtin plugin ids from local archives"
     const auto plugin_payload = read_binary_file(storage_plugin_stub_path());
     const std::string manifest = R"json({
   "id": "onedrive_storage_support",
-  "name": "OneDrive Storage Support",
+  "name": "Cloud Folder Tools",
   "description": "Local archive install for the builtin OneDrive plugin id.",
   "version": "9.9.9",
   "provider_ids": ["onedrive"],
@@ -1633,7 +2021,7 @@ TEST_CASE("StorageProviderRegistry resolves installed cloud provider ahead of lo
     for (auto& provider : loader.create_detection_providers()) {
         registry.register_builtin(std::move(provider));
     }
-    for (auto& provider : loader.create_providers_for_installed_plugins(plugin_manager.installed_plugin_ids())) {
+    for (auto& provider : loader.create_providers_for_installed_plugins(plugin_manager.installed_plugin_manifests())) {
         registry.register_builtin(std::move(provider));
     }
 
@@ -1651,6 +2039,7 @@ TEST_CASE("StorageProviderRegistry resolves installed cloud provider ahead of lo
 
 TEST_CASE("UndoManager rejects external-process restores when revision metadata changed") {
     EnvVarGuard platform_guard("QT_QPA_PLATFORM", std::string("offscreen"));
+    EnvVarGuard revision_guard("AIFS_STORAGE_STUB_OMIT_REVISION", std::nullopt);
     QtAppContext qt;
     TempDir config_dir;
     TempDir archive_dir;
@@ -1667,7 +2056,7 @@ TEST_CASE("UndoManager rejects external-process restores when revision metadata 
     for (auto& provider : loader.create_detection_providers()) {
         registry.register_builtin(std::move(provider));
     }
-    for (auto& provider : loader.create_providers_for_installed_plugins(plugin_manager.installed_plugin_ids())) {
+    for (auto& provider : loader.create_providers_for_installed_plugins(plugin_manager.installed_plugin_manifests())) {
         registry.register_builtin(std::move(provider));
     }
 
@@ -1675,6 +2064,7 @@ TEST_CASE("UndoManager rejects external-process restores when revision metadata 
     const auto source = cloud_dir / "report.docx";
     const auto destination = cloud_dir / "Sorted" / "report.docx";
     write_file(source);
+    std::ofstream(source, std::ios::binary) << "original";
 
     auto provider = registry.resolve_for(cloud_dir.string());
     REQUIRE(provider);
@@ -1682,17 +2072,15 @@ TEST_CASE("UndoManager rejects external-process restores when revision metadata 
 
     const auto move_result = provider->move_entry(source.string(), destination.string());
     REQUIRE(move_result.success);
-
-    {
-        std::ofstream out(destination, std::ios::app);
-        out << "changed";
-    }
+    const auto moved_status = provider->inspect_path(destination.string());
+    REQUIRE_FALSE(moved_status.revision_token.empty());
+    REQUIRE(moved_status.revision_token == move_result.metadata.revision_token);
 
     const auto undo_dir = (cloud_dir / ".undo").string();
     UndoManager writer(undo_dir, &registry);
     REQUIRE(writer.save_plan(cloud_dir.string(), provider->id(),
                              {UndoManager::Entry{source.string(), destination.string(), move_result.metadata.size_bytes,
-                                                 move_result.metadata.mtime, move_result.metadata.stable_identity,
+                                                 move_result.metadata.mtime, moved_status.stable_identity,
                                                  move_result.metadata.revision_token}},
                              nullptr));
 
@@ -1700,10 +2088,117 @@ TEST_CASE("UndoManager rejects external-process restores when revision metadata 
     const auto plan_path = reader.latest_plan_path();
     REQUIRE(plan_path.has_value());
 
-    const auto undo_result = reader.undo_plan(*plan_path);
-    CHECK(undo_result.restored == 0);
-    CHECK(undo_result.skipped == 1);
-    CHECK(std::filesystem::exists(destination));
+    SECTION("Same-size edit changes the revision") {
+        const auto old_time = std::filesystem::last_write_time(destination);
+        std::ofstream(destination, std::ios::binary) << "modified";
+        std::filesystem::last_write_time(destination, old_time + std::chrono::seconds(10));
+
+        const auto undo_result = reader.undo_plan(*plan_path);
+        CHECK(undo_result.restored == 0);
+        CHECK(undo_result.skipped == 1);
+        CHECK(undo_result.details.join('\n').contains("Revision mismatch"));
+        CHECK(std::filesystem::exists(destination));
+    }
+
+    SECTION("Previously recorded revision becomes unavailable") {
+        EnvVarGuard unavailable_revision("AIFS_STORAGE_STUB_OMIT_REVISION", std::string("1"));
+        const auto undo_result = reader.undo_plan(*plan_path);
+        CHECK(undo_result.restored == 0);
+        CHECK(undo_result.skipped == 1);
+        CHECK(undo_result.details.join('\n').contains("Could not verify revision"));
+        CHECK(std::filesystem::exists(destination));
+    }
+
+    SECTION("Unchanged revision allows undo") {
+        const auto undo_result = reader.undo_plan(*plan_path);
+        CHECK(undo_result.restored == 1);
+        CHECK(std::filesystem::exists(source));
+    }
+}
+
+TEST_CASE("External storage undo verifies contents after hydration changes metadata", "[storage-plugin]") {
+    QtAppContext qt;
+    TempDir temp;
+    EnvVarGuard content_mode("AIFS_STORAGE_STUB_CONTENT_REVISIONS", std::string("capture"));
+    auto provider = std::make_shared<ExternalProcessStorageProvider>(
+        StoragePluginManifest{.entry_point = Utils::path_to_utf8(storage_plugin_stub_path())},
+        "mockcloud", "mockcloud", false);
+    StorageProviderRegistry registry;
+    registry.register_builtin(provider);
+
+    const auto source = temp.path() / "source.txt";
+    const auto destination = temp.path() / "destination.txt";
+    const auto source_text = Utils::path_to_utf8(source);
+    const auto destination_text = Utils::path_to_utf8(destination);
+    std::ofstream(source, std::ios::binary) << "original";
+    const auto moved = provider->move_entry(source_text, destination_text);
+    REQUIRE(moved.success);
+    REQUIRE(moved.metadata.revision_token.starts_with("fixture:sha256:"));
+    CHECK_FALSE(provider->capabilities().should_relax_undo_mtime_validation);
+
+    UndoManager manager(Utils::path_to_utf8(temp.path() / "undo"), &registry);
+    REQUIRE(manager.save_plan(Utils::path_to_utf8(temp.path()), provider->id(),
+                              {UndoManager::Entry{source_text, destination_text, moved.metadata.size_bytes,
+                                                  moved.metadata.mtime, moved.metadata.stable_identity,
+                                                  moved.metadata.revision_token}}, nullptr));
+    const auto plan = manager.latest_plan_path();
+    REQUIRE(plan.has_value());
+    const auto moved_time = std::filesystem::last_write_time(destination);
+
+    SECTION("Rehydration with the same contents permits undo") {
+        EnvVarGuard rehydrated("AIFS_STORAGE_STUB_CONTENT_REVISIONS", std::string("rehydrated"));
+        std::filesystem::last_write_time(destination, moved_time + std::chrono::seconds(10));
+        CHECK(provider->inspect_path(destination_text).stable_identity != moved.metadata.stable_identity);
+        CHECK(manager.undo_plan(*plan).restored == 1);
+        CHECK(read_binary_file(source) == "original");
+    }
+    SECTION("An equal-length edit with a preserved write time blocks undo") {
+        std::ofstream(destination, std::ios::binary) << "modified";
+        std::filesystem::last_write_time(destination, moved_time);
+        CHECK(manager.undo_plan(*plan).skipped == 1);
+        CHECK(read_binary_file(destination) == "modified");
+    }
+    SECTION("Unavailable contents block undo") {
+        EnvVarGuard unavailable("AIFS_STORAGE_STUB_CONTENT_REVISIONS", std::string("unavailable"));
+        CHECK(manager.undo_plan(*plan).skipped == 1);
+        CHECK(read_binary_file(destination) == "original");
+    }
+    SECTION("A legacy connector cannot validate a saved content token") {
+        EnvVarGuard legacy("AIFS_STORAGE_STUB_CONTENT_REVISIONS", std::nullopt);
+        CHECK(manager.undo_plan(*plan).skipped == 1);
+        CHECK(read_binary_file(destination) == "original");
+    }
+}
+
+TEST_CASE("External storage listings preserve project protection and scan errors", "[storage-plugin]") {
+    QtAppContext qt;
+    TempDir temp;
+    ExternalProcessStorageProvider provider(
+        StoragePluginManifest{.entry_point = Utils::path_to_utf8(storage_plugin_stub_path())},
+        "mockcloud", "mockcloud", false);
+    const auto root = temp.path();
+    const auto repo = root / "nested" / "repository";
+    write_file(repo / ".git" / "config");
+    write_file(repo / "README.txt");
+    write_file(root / "python" / "pyproject.toml");
+    write_file(root / "python" / "module.py");
+    write_file(root / "nested" / "ordinary.txt");
+    std::filesystem::create_directory(root / "empty");
+
+    const auto files = FileScanOptions::Files | FileScanOptions::Recursive | FileScanOptions::HiddenFiles;
+    const auto entries = provider.list_directory(Utils::path_to_utf8(root), files);
+    REQUIRE(entries.size() == 1);
+    CHECK(entries.front().file_name == "ordinary.txt");
+    CHECK(provider.list_directory(Utils::path_to_utf8(repo), files).empty());
+    CHECK(provider.list_directory(Utils::path_to_utf8(root / "empty"), files).empty());
+
+    const auto directories = provider.list_directory(
+        Utils::path_to_utf8(repo.parent_path()), FileScanOptions::Directories);
+    CHECK(directories.empty());
+    for (const auto& path : {root / "missing", repo / "README.txt"}) {
+        CHECK_THROWS_WITH(provider.list_directory(Utils::path_to_utf8(path), files),
+                          Catch::Matchers::ContainsSubstring("scan_failed: Fixture directory cannot be enumerated."));
+    }
 }
 
 TEST_CASE("StorageProviderRegistry resolves installed external process provider") {
@@ -1738,7 +2233,7 @@ TEST_CASE("StorageProviderRegistry resolves installed external process provider"
     for (auto& provider : loader.create_detection_providers()) {
         registry.register_builtin(std::move(provider));
     }
-    for (auto& provider : loader.create_providers_for_installed_plugins(plugin_manager.installed_plugin_ids())) {
+    for (auto& provider : loader.create_providers_for_installed_plugins(plugin_manager.installed_plugin_manifests())) {
         registry.register_builtin(std::move(provider));
     }
 
@@ -1766,7 +2261,7 @@ TEST_CASE("StorageProviderRegistry resolves installed external process provider"
     CHECK(std::filesystem::exists(original_path));
 }
 
-TEST_CASE("StorageProviderRegistry resolves installed OneDrive external connector") {
+TEST_CASE("StorageProviderRegistry resolves installed OneDrive external connector", "[onedrive][storage-registry]") {
     EnvVarGuard platform_guard("QT_QPA_PLATFORM", std::string("offscreen"));
     QtAppContext qt;
     TempDir config_dir;
@@ -1775,7 +2270,7 @@ TEST_CASE("StorageProviderRegistry resolves installed OneDrive external connecto
     EnvVarGuard onedrive_guard("OneDrive", onedrive_root.path().string());
 
     const auto archive_path = create_signed_stub_storage_plugin_archive(
-        archive_dir.path(), "onedrive_storage_support", "OneDrive Storage Support", "onedrive", "9.9.9");
+        archive_dir.path(), "onedrive_storage_support", "Cloud Folder Tools", "onedrive", "9.9.9");
     StoragePluginManager plugin_manager(config_dir.path().string(), {}, storage_package_test_keys());
     REQUIRE(plugin_manager.install_from_archive(archive_path));
 
@@ -1791,7 +2286,7 @@ TEST_CASE("StorageProviderRegistry resolves installed OneDrive external connecto
     for (auto& provider : loader.create_detection_providers()) {
         registry.register_builtin(std::move(provider));
     }
-    for (auto& provider : loader.create_providers_for_installed_plugins(plugin_manager.installed_plugin_ids())) {
+    for (auto& provider : loader.create_providers_for_installed_plugins(plugin_manager.installed_plugin_manifests())) {
         registry.register_builtin(std::move(provider));
     }
 
@@ -1806,12 +2301,16 @@ TEST_CASE("StorageProviderRegistry resolves installed OneDrive external connecto
     CHECK(resolved->id() == "onedrive");
 
     const auto locked_file = onedrive_root.path() / "~$draft.docx";
+    const auto destination = onedrive_root.path() / "Sorted" / "draft.docx";
     write_file(locked_file);
-    const auto preflight =
-        resolved->preflight_move(locked_file.string(), (onedrive_root.path() / "Sorted" / "draft.docx").string());
+    const auto preflight = resolved->preflight_move(locked_file.string(), destination.string());
     CHECK_FALSE(preflight.allowed);
     CHECK(preflight.sync_locked);
     CHECK(preflight.should_retry);
+    const auto failed = resolved->move_entry(locked_file.string(), destination.string());
+    CHECK_FALSE(failed.success);
+    CHECK(failed.skipped);
+    CHECK(failed.message == "Fixture file is still locked.");
 }
 
 TEST_CASE("StoragePluginManager uninstalls packaged external-process plugins") {

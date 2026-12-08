@@ -25,6 +25,9 @@ struct ProbeResult {
     std::string failure_reason;
 };
 
+/** @brief Probes NVIDIA driver/device support without requiring a CUDA runtime or GGML payload. */
+ProbeResult probe_driver();
+
 /**
  * @brief Find the CUDA payload without mistaking a selected CPU/Vulkan directory for it.
  * @param executable_path Running executable; empty uses the native executable path on Windows.

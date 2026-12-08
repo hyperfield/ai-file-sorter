@@ -979,17 +979,6 @@ Click OK to enable this setting or Cancel to leave it disabled.</source>
             <translation>설치</translation>
         </message>
         <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="201"></location>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Get It</source>
-            <translation>받기</translation>
-        </message>
-        <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Read more</source>
-            <translation>자세히 보기</translation>
-        </message>
-        <message>
             <location filename="../../lib/FolderStructurePluginDialog.cpp" line="267"></location>
             <source>Available</source>
             <translation>사용 가능</translation>
@@ -1268,13 +1257,13 @@ Status: %4%5
         <name>FolderStructureUiText</name>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="64"></location>
-            <source>Johnny.Decimal Support</source>
-            <translation>Johnny.Decimal 지원</translation>
+            <source>Numbered Folder Tools</source>
+            <translation>번호 매기기 폴더 도구</translation>
         </message>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="77"></location>
-            <source>Adds Johnny.Decimal starter folders, archive recognition, validation, index views, next-folder creation, and routing guidance.</source>
-            <translation>Johnny.Decimal 시작 폴더, 보관 인식, 검증, 인덱스 보기, 다음 폴더 생성 및 라우팅 안내를 추가합니다.</translation>
+            <source>Create numbered folders, browse the archive index, and check your folder structure. Compatible with Johnny.Decimal.</source>
+            <translation>번호가 매겨진 폴더를 만들고, 보관 인덱스를 살펴보고, 폴더 구조를 점검하세요. Johnny.Decimal과 호환됩니다.</translation>
         </message>
     </context>
     <context>
@@ -1476,6 +1465,18 @@ Select a more specific destination folder or reorganize this branch.</source>
     </context>
     <context>
         <name>LLMSelectionDialog</name>
+        <message>
+            <source>Set up local backends...</source>
+            <translation>로컬 백엔드 설정...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>로컬 백엔드가 설치되어 있지 않습니다.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>앱을 닫고 일치하는 백엔드 팩으로 Install-LocalBackends.ps1을 실행한 후 앱을 다시 시작하세요.</translation>
+        </message>
         <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
@@ -1971,12 +1972,6 @@ Supports: Nvidia (CUDA), Apple (Metal), CPU.</source>
             <translation>런타임</translation>
         </message>
         <message>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1293"></location>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1641"></location>
-            <source>Download URL setting</source>
-            <translation>다운로드 URL 설정</translation>
-        </message>
-        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1296"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1631"></location>
             <source>Model ID</source>
@@ -1992,8 +1987,8 @@ Supports: Nvidia (CUDA), Apple (Metal), CPU.</source>
         <name>MainApp</name>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2800"></location>
-            <source>Johnny.Decimal support available</source>
-            <translation>Johnny.Decimal 지원 사용 가능</translation>
+            <source>%1: available</source>
+            <translation>%1: 사용 가능</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2803"></location>
@@ -2002,8 +1997,8 @@ Supports: Nvidia (CUDA), Apple (Metal), CPU.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2818"></location>
-            <source>The Johnny.Decimal Support plugin can add dedicated starter folders and routing guidance.</source>
-            <translation>Johnny.Decimal Support 플러그인은 전용 시작 폴더와 라우팅 지침을 추가할 수 있습니다.</translation>
+            <source>%1 can add dedicated starter folders and routing guidance.</source>
+            <translation>%1 플러그인은 전용 시작 폴더와 분류 지침을 추가할 수 있습니다.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2821"></location>
@@ -2595,8 +2590,8 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2630"></location>
-            <source>The Johnny.Decimal plugin package is not available from the plugin catalog yet.</source>
-            <translation>Johnny.Decimal 플러그인 패키지는 아직 플러그인 카탈로그에서 사용할 수 없습니다.</translation>
+            <source>The %1 plugin package is not available from the plugin catalog yet.</source>
+            <translation>%1 플러그인 패키지는 아직 플러그인 카탈로그에서 사용할 수 없습니다.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2631"></location>
@@ -2615,8 +2610,8 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2651"></location>
-            <source>Johnny.Decimal Support is installed. Run the analysis again to use the new folder guidance.</source>
-            <translation>Johnny.Decimal 지원이 설치되었습니다. 새 폴더 안내를 사용하려면 분석을 다시 실행하세요.</translation>
+            <source>%1 is installed. Run the analysis again to use the new folder guidance.</source>
+            <translation>%1 플러그인이 설치되었습니다. 새 폴더 안내를 사용하려면 분석을 다시 실행하세요.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2819"></location>
@@ -2625,13 +2620,13 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2799"></location>
-            <source>Johnny.Decimal support disabled</source>
-            <translation>Johnny.Decimal 지원 비활성화됨</translation>
+            <source>%1: disabled</source>
+            <translation>%1: 비활성화됨</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2812"></location>
-            <source>Johnny.Decimal Support is installed but disabled. Enable it to load its folder guidance.</source>
-            <translation>Johnny.Decimal 지원이 설치되어 있으나 비활성화되어 있습니다. 폴더 안내를 불러오려면 활성화하세요.</translation>
+            <source>%1 is installed but disabled. Enable it to load its folder guidance.</source>
+            <translation>%1 플러그인이 설치되어 있지만 비활성화되어 있습니다. 폴더 안내를 불러오려면 활성화하세요.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2813"></location>
@@ -2655,8 +2650,8 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2666"></location>
-            <source>Failed to enable Johnny.Decimal Support.</source>
-            <translation>Johnny.Decimal 지원을 활성화하지 못했습니다.</translation>
+            <source>Failed to enable %1.</source>
+            <translation>%1 플러그인을 활성화하지 못했습니다.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2673"></location>
@@ -2665,8 +2660,8 @@ A valid code will permanently hide this support reminder.</source>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2674"></location>
-            <source>Johnny.Decimal Support is enabled. Run the analysis again to use the folder guidance.</source>
-            <translation>Johnny.Decimal 지원이 활성화되었습니다. 폴더 안내를 사용하려면 분석을 다시 실행하세요.</translation>
+            <source>%1 is enabled. Run the analysis again to use the folder guidance.</source>
+            <translation>%1 플러그인이 활성화되었습니다. 폴더 안내를 사용하려면 분석을 다시 실행하세요.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2259"></location>
@@ -3904,6 +3899,82 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Failed to uninstall plugin.</source>
             <translation>플러그인 제거에 실패했습니다.</translation>
         </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="63"></location>
+            <source>Activate License...</source>
+            <translation>라이선스 활성화...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Active</source>
+            <translation>활성</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Activation needed</source>
+            <translation>활성화 필요</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="186"></location>
+            <source>Activating license...</source>
+            <translation>라이선스 활성화 중...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="188"></location>
+            <source>License: %1</source>
+            <translation>라이선스: %1</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="331"></location>
+            <source>Activate Plugin License</source>
+            <translation>플러그인 라이선스 활성화</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="332"></location>
+            <source>Paste the license key for %1:</source>
+            <translation>%1의 라이선스 키를 붙여넣으세요:</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="359"></location>
+            <source>Activation failed</source>
+            <translation>활성화 실패</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="360"></location>
+            <source>Failed to activate the plugin license.</source>
+            <translation>플러그인 라이선스 활성화에 실패했습니다.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginPurchaseButton</name>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Get It</source>
+            <translation>받기</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Read more</source>
+            <translation>자세히 보기</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginsDialog</name>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="21"></location>
+            <source>Manage plugins</source>
+            <translation>플러그인 관리</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="25"></location>
+            <source>Folder structure plugins</source>
+            <translation>폴더 구조 플러그인</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="27"></location>
+            <source>Storage plugins</source>
+            <translation>스토리지 플러그인</translation>
+        </message>
     </context>
     <context>
         <name>UiTranslator</name>
@@ -4023,9 +4094,9 @@ Please update to continue. If you choose to quit, the application will close.</s
             <translation>&amp;LLM 선택…</translation>
         </message>
         <message>
-            <location filename="../../lib/UiTranslator.cpp" line="65"></location>
-            <source>Manage storage plugins…</source>
-            <translation>스토리지 플러그인 관리…</translation>
+            <location filename="../../lib/UiTranslator.cpp" line="62"></location>
+            <source>Manage plugins</source>
+            <translation>플러그인 관리</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="67"></location>
@@ -4192,11 +4263,6 @@ Please update to continue. If you choose to quit, the application will close.</s
             <location filename="../../lib/UiTranslator.cpp" line="257"></location>
             <source>Create folder structure...</source>
             <translation>폴더 구조 만들기...</translation>
-        </message>
-        <message>
-            <location filename="../../lib/UiTranslator.cpp" line="63"></location>
-            <source>Manage folder structure plugins...</source>
-            <translation>폴더 구조 플러그인 관리...</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="230"></location>
@@ -4671,6 +4737,179 @@ Please update to continue. If you choose to quit, the application will close.</s
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>기본 목록은 제거할 수 없습니다.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>로컬 모델 백엔드</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>이 컴퓨터에서 로컬 텍스트 및 이미지 모델을 실행하려면 백엔드를 설치하세요. 모델 파일은 별도로 다운로드됩니다.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>CPU 전용</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>시스템 호환성 확인 중...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>다운로드 및 설치</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>ZIP에서 설치...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>CPU에서 실행합니다. 다운로드 크기가 가장 작습니다.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>선택한 GPU 백엔드를 사용하며 대체 실행을 위한 별도의 CPU 백엔드를 포함합니다.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>설치 크기 %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>백엔드가 설치되었습니다. 로컬 모델을 사용하려면 AI File Sorter를 다시 시작하세요.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>HTTPS 다운로드 소스를 사용하거나 일치하는 ZIP 팩을 설치하세요.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 다운로드됨</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>설치된 백엔드를 변경하기 전에 AI File Sorter를 다시 시작하세요.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>확인 및 설치 중...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>AI File Sorter 다시 시작</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>나중에 다시 시작</translation>
+        </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>백엔드 변경 사항이 준비되었습니다. 적용하려면 AI File Sorter를 다시 시작하세요.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>선택한 모델 설정을 저장하지 못했습니다. 앱은 열린 상태로 유지됩니다.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorter를 다시 시작하지 못했습니다. 앱을 직접 닫았다가 다시 여세요.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>로컬 백엔드 관리...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>변경 사항은 재시작 후 적용됩니다. 모델 파일은 유지됩니다. GPU 백엔드가 설치되어 있으면 CPU 대체 백엔드가 필요합니다.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>이 컴퓨터</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>설치...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>모두 제거</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>하드웨어 다시 확인</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>보류 중인 변경 취소</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>설치됨</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>설치되지 않음</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>설치 대기 중</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>제거 대기 중</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>지원됨</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>이 컴퓨터에서 지원되지 않음</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>다시 설치...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>모든 백엔드를 제거할까요?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>%1을(를) 제거할까요?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>지원되는 하드웨어가 변경되었습니다. 이 컴퓨터의 로컬 백엔드를 검토하세요.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>나중에</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>백엔드</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>상태</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>제거</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>백엔드 변경 사항을 적용하지 못했습니다. 백엔드 관리에서 보류 중인 변경 사항을 검토하세요.</translation>
         </message>
     </context>
 </TS>

@@ -979,17 +979,6 @@ Klik på OK for at aktivere indstillingen eller Annuller for at lade den være d
             <translation>Installer</translation>
         </message>
         <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="201"></location>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Get It</source>
-            <translation>Få den</translation>
-        </message>
-        <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Read more</source>
-            <translation>Læs mere</translation>
-        </message>
-        <message>
             <location filename="../../lib/FolderStructurePluginDialog.cpp" line="267"></location>
             <source>Available</source>
             <translation>Tilgængelig</translation>
@@ -1268,13 +1257,13 @@ Status: %4%5
         <name>FolderStructureUiText</name>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="64"></location>
-            <source>Johnny.Decimal Support</source>
-            <translation>Johnny.Decimal-understøttelse</translation>
+            <source>Numbered Folder Tools</source>
+            <translation>Værktøjer til nummererede mapper</translation>
         </message>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="77"></location>
-            <source>Adds Johnny.Decimal starter folders, archive recognition, validation, index views, next-folder creation, and routing guidance.</source>
-            <translation>Tilføjer Johnny.Decimal-startmapper, arkivgenkendelse, validering, indeksvisninger, oprettelse af næste mappe og vejledning i rutning.</translation>
+            <source>Create numbered folders, browse the archive index, and check your folder structure. Compatible with Johnny.Decimal.</source>
+            <translation>Opret nummererede mapper, gennemse arkivindekset, og kontrollér din mappestruktur. Kompatibel med Johnny.Decimal.</translation>
         </message>
     </context>
     <context>
@@ -1476,6 +1465,18 @@ Vælg en mere specifik destinationsmappe, eller omorganiser denne gren.</transla
     </context>
     <context>
         <name>LLMSelectionDialog</name>
+        <message>
+            <source>Set up local backends...</source>
+            <translation>Konfigurer lokale bakender...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Lokale backends er ikke installeret.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Luk appen, og kør Install-LocalBackends.ps1 med en matchende backendpakke. Genstart derefter.</translation>
+        </message>
         <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
@@ -1971,12 +1972,6 @@ Understøtter: Nvidia (CUDA), Apple (Metal), CPU.</translation>
             <translation>Kørselsmiljø</translation>
         </message>
         <message>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1293"></location>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1641"></location>
-            <source>Download URL setting</source>
-            <translation>Indstilling for downloadadresse</translation>
-        </message>
-        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1296"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1631"></location>
             <source>Model ID</source>
@@ -1992,8 +1987,8 @@ Understøtter: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         <name>MainApp</name>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2800"></location>
-            <source>Johnny.Decimal support available</source>
-            <translation>Johnny.Decimal-understøttelse tilgængelig</translation>
+            <source>%1: available</source>
+            <translation>%1: tilgængelig</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2803"></location>
@@ -2002,8 +1997,8 @@ Understøtter: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2818"></location>
-            <source>The Johnny.Decimal Support plugin can add dedicated starter folders and routing guidance.</source>
-            <translation>Johnny.Decimal Support-pluginet kan tilføje dedikerede startmapper og routingsvejledning.</translation>
+            <source>%1 can add dedicated starter folders and routing guidance.</source>
+            <translation>%1 kan tilføje særlige startmapper og vejledning til sortering.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2821"></location>
@@ -2593,8 +2588,8 @@ En gyldig kode vil permanent skjule denne påmindelse om støtte.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2630"></location>
-            <source>The Johnny.Decimal plugin package is not available from the plugin catalog yet.</source>
-            <translation>Johnny.Decimal-pluginpakken er endnu ikke tilgængelig i plugin-kataloget.</translation>
+            <source>The %1 plugin package is not available from the plugin catalog yet.</source>
+            <translation>Pluginpakken til %1 er endnu ikke tilgængelig i pluginkataloget.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2631"></location>
@@ -2613,8 +2608,8 @@ En gyldig kode vil permanent skjule denne påmindelse om støtte.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2651"></location>
-            <source>Johnny.Decimal Support is installed. Run the analysis again to use the new folder guidance.</source>
-            <translation>Johnny.Decimal-understøttelse er installeret. Kør analysen igen for at bruge den nye vejledning til mapper.</translation>
+            <source>%1 is installed. Run the analysis again to use the new folder guidance.</source>
+            <translation>%1 er installeret. Kør analysen igen for at bruge den nye mappevejledning.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2819"></location>
@@ -2623,13 +2618,13 @@ En gyldig kode vil permanent skjule denne påmindelse om støtte.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2799"></location>
-            <source>Johnny.Decimal support disabled</source>
-            <translation>Johnny.Decimal-understøttelse deaktiveret</translation>
+            <source>%1: disabled</source>
+            <translation>%1: deaktiveret</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2812"></location>
-            <source>Johnny.Decimal Support is installed but disabled. Enable it to load its folder guidance.</source>
-            <translation>Johnny.Decimal-understøttelse er installeret, men deaktiveret. Aktivér den for at indlæse dens vejledning til mapper.</translation>
+            <source>%1 is installed but disabled. Enable it to load its folder guidance.</source>
+            <translation>%1 er installeret, men deaktiveret. Aktivér pluginet for at indlæse mappevejledningen.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2813"></location>
@@ -2653,8 +2648,8 @@ En gyldig kode vil permanent skjule denne påmindelse om støtte.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2666"></location>
-            <source>Failed to enable Johnny.Decimal Support.</source>
-            <translation>Kunne ikke aktivere Johnny.Decimal-understøttelse.</translation>
+            <source>Failed to enable %1.</source>
+            <translation>Kunne ikke aktivere %1.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2673"></location>
@@ -2663,8 +2658,8 @@ En gyldig kode vil permanent skjule denne påmindelse om støtte.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2674"></location>
-            <source>Johnny.Decimal Support is enabled. Run the analysis again to use the folder guidance.</source>
-            <translation>Johnny.Decimal-understøttelse er aktiveret. Kør analysen igen for at bruge vejledningen til mapper.</translation>
+            <source>%1 is enabled. Run the analysis again to use the folder guidance.</source>
+            <translation>%1 er aktiveret. Kør analysen igen for at bruge mappevejledningen.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2259"></location>
@@ -3902,6 +3897,82 @@ Opdater venligst for at fortsætte. Hvis du vælger at afslutte, lukkes applikat
             <source>Failed to uninstall plugin.</source>
             <translation>Kunne ikke afinstallere plugin.</translation>
         </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="63"></location>
+            <source>Activate License...</source>
+            <translation>Aktivér licens...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Active</source>
+            <translation>Aktiv</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Activation needed</source>
+            <translation>Aktivering påkrævet</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="186"></location>
+            <source>Activating license...</source>
+            <translation>Aktiverer licens...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="188"></location>
+            <source>License: %1</source>
+            <translation>Licens: %1</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="331"></location>
+            <source>Activate Plugin License</source>
+            <translation>Aktivér plugin-licens</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="332"></location>
+            <source>Paste the license key for %1:</source>
+            <translation>Indsæt licensnøglen til %1:</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="359"></location>
+            <source>Activation failed</source>
+            <translation>Aktivering mislykkedes</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="360"></location>
+            <source>Failed to activate the plugin license.</source>
+            <translation>Kunne ikke aktivere plugin-licensen.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginPurchaseButton</name>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Get It</source>
+            <translation>Få den</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Read more</source>
+            <translation>Læs mere</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginsDialog</name>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="21"></location>
+            <source>Manage plugins</source>
+            <translation>Administrer plugins</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="25"></location>
+            <source>Folder structure plugins</source>
+            <translation>Mappestruktur-plugins</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="27"></location>
+            <source>Storage plugins</source>
+            <translation>Lagringsplugins</translation>
+        </message>
     </context>
     <context>
         <name>UiTranslator</name>
@@ -4021,9 +4092,9 @@ Opdater venligst for at fortsætte. Hvis du vælger at afslutte, lukkes applikat
             <translation>&amp;Vælg LLM…</translation>
         </message>
         <message>
-            <location filename="../../lib/UiTranslator.cpp" line="65"></location>
-            <source>Manage storage plugins…</source>
-            <translation>Administrer storage-plugins…</translation>
+            <location filename="../../lib/UiTranslator.cpp" line="62"></location>
+            <source>Manage plugins</source>
+            <translation>Administrer plugins</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="67"></location>
@@ -4160,11 +4231,6 @@ Opdater venligst for at fortsætte. Hvis du vælger at afslutte, lukkes applikat
             <location filename="../../lib/UiTranslator.cpp" line="257"></location>
             <source>Create folder structure...</source>
             <translation>Opret mappestruktur...</translation>
-        </message>
-        <message>
-            <location filename="../../lib/UiTranslator.cpp" line="63"></location>
-            <source>Manage folder structure plugins...</source>
-            <translation>Administrer mappestruktur-plugins...</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="230"></location>
@@ -4669,6 +4735,179 @@ Opdater venligst for at fortsætte. Hvis du vælger at afslutte, lukkes applikat
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>Standardlisten kan ikke fjernes.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Bakender til lokale modeller</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Installer en bakende for at køre lokale tekst- og billedmodeller på denne computer. Modelfiler downloades separat.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Kun CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Kontrollerer systemkompatibilitet...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Download og installer</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Installer fra ZIP...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Kører på CPU. Mindste download.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Bruger den valgte GPU-bakende og inkluderer en separat CPU-bakende som reserve.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Installeret størrelse %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Bakenden er installeret. Genstart AI File Sorter for at bruge lokale modeller.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Brug en HTTPS-downloadkilde, eller installer en tilsvarende ZIP-pakke.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 downloadet</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Genstart AI File Sorter, før du ændrer installerede bakender.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Kontrollerer og installerer...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>Genstart AI File Sorter</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Genstart senere</translation>
+        </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Backendændringer er klar. Genstart AI File Sorter for at anvende dem.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Indstillingerne for den valgte model kunne ikke gemmes. Appen forbliver åben.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorter kunne ikke genstartes. Luk og åbn appen manuelt.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Administrer lokale backends...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Ændringer træder i kraft efter genstart. Modelfiler bevares. CPU-reservebackend er påkrævet, når GPU-backends er installeret.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Denne computer</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Installer...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Fjern alle</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Kontroller hardware igen</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Annuller ventende ændringer</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Installeret</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Ikke installeret</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Installation afventer</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Fjernelse afventer</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Understøttet</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Understøttes ikke på denne computer</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Geninstaller...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Fjern alle backends?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>Fjern %1?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>Hardwareunderstøttelsen er ændret. Gennemgå de lokale backends til denne computer.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Ikke nu</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Backend</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Status</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Fjern</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Backendændringer kunne ikke anvendes. Gennemgå ventende ændringer i backendadministration.</translation>
         </message>
     </context>
 </TS>

@@ -32,8 +32,9 @@ Use the equivalent executable/build directory on POSIX. The maintained cases in
 
 - `Translated taxonomy accepts wrapped JSON and collapsed pairs`: plain, fenced
   and prose-wrapped French JSON, plus collapsed category/subcategory fields.
-- `Loose taxonomy pairs preserve Unicode letters`: Chinese/Cyrillic pairs and
-  sanitizer extraction after chatter.
+- `Shared taxonomy response formats preserve multilingual labels`: English,
+  French, Simplified Chinese, Hindi, and Russian values in JSON and plain-text
+  responses, including the local model sanitizer.
 - `Category length accepts fifty Unicode letters`: ASCII, accented Latin,
   Cyrillic and Japanese labels pass both public validators.
 - `Retry After numbers use the protocol decimal separator in French`: actual
@@ -69,7 +70,7 @@ Use the equivalent executable/build directory on POSIX. The maintained cases in
 Additional maintained cases:
 
 - `Unicode geocoded places survive filename prefixes and cache reopen` in
-  `test_image_rename_metadata_service.cpp`: München, 東京, Москва and New York,
+  `test_image_rename_metadata_service.cpp`: München, 東京, Сан-Паулу and New York,
   duplicate-prefix handling and native SQLite reopen, with synthetic GPS/loopback HTTP.
 - `Storage plugin installation and process execution preserve Unicode native paths`
   in `test_cache_interactions.cpp`: signed archive extraction, staging, manifest
@@ -258,8 +259,11 @@ symlinks. The ELF inspection case requires GCC and `readelf`.
 `tests/packaging/test_run_wrapper.py` generates and executes installed launchers
 against temporary package layouts. It covers packaged CPU/CUDA/Vulkan directory
 selection, CUDA priority when both GPU runtimes are available, shared-library
-search paths, legacy CPU directory support, and CPU
-fallback using the Vulkan payload.
+search paths, legacy CPU directory support, and CPU fallback using the Vulkan
+payload. Incomplete GPU payloads (including older runtimes missing
+`libllama-common`) fall back to a complete Vulkan or CPU runtime for automatic
+selection and explicit GPU requests, without adding incomplete directories to
+the library search path. Run `python3 tests/packaging/test_run_wrapper.py -v`.
 
 The `verify-ubuntu-package` GitHub Actions job installs the Ubuntu artifact in
 a fresh `ubuntu:24.04` container with runtime dependencies only, then runs the
@@ -431,7 +435,7 @@ The production executable supports two developer-oriented test modes:
 
 `tests/live_llm/headless_live_llm_tests.py` is an opt-in black-box integration suite. It runs the production `aifilesorter --headless` command against isolated copies of real/generated files, seeds a temporary app config with a custom local text model, writes a persisted test whitelist, and validates the emitted status/review JSON plus filesystem effects. The explicit `--model` / `AI_FILE_SORTER_LIVE_LLM_MODEL` value wins; if omitted, the runner reads AI File Sorter `config.ini` and uses the selected local/custom GGUF when it can resolve the file. On bundled Windows builds it uses the `aifilesorter.exe` launcher, or auto-promotes a supplied `aifilesorter-bin.exe` path to the sibling launcher, so llama.cpp backend DLL selection matches the non-Store app. The runner emits per-case progress, writes `progress.log`, and includes runtime backend fields from the headless status JSON. The suite exits with `77` when the required executable or usable text model path is missing so CTest reports it as skipped rather than failed.
 
-Covered cases include categorization with and without subcategories, whitelist-restricted categorization, selected-file auto-apply boundaries, document renaming in English/French/Simplified Chinese/Hindi, optional image-content renaming in the same languages when visual artifacts are configured, a FLAC metadata rename capability probe, and categorize-and-rename review-plan generation. Exact model labels are not treated as golden output; assertions focus on stable invariants such as non-empty categories, whitelist confinement, extension preservation, and review-plan creation. Non-English rename language/script signals are warning-only by default; set `AI_FILE_SORTER_LIVE_REQUIRE_LOCALIZED_RENAMES=1` for strict localized rename failures.
+Covered cases include categorization with and without subcategories, whitelist-restricted categorization, selected-file auto-apply boundaries, document renaming in English/French/Simplified Chinese/Hindi/Russian, optional image-content renaming in the same languages when visual artifacts are configured, a FLAC metadata rename capability probe, and categorize-and-rename review-plan generation. The `categorize_russian_unicode_paths` and `categorize_simplified_chinese_unicode_paths` cases verify generated category folders and actual moves from directories and filenames using Cyrillic and Han characters. Exact model labels are not treated as golden output; assertions focus on stable invariants such as non-empty categories, whitelist confinement, extension preservation, and review-plan creation. Non-English rename language/script signals are warning-only by default; set `AI_FILE_SORTER_LIVE_REQUIRE_LOCALIZED_RENAMES=1` for strict localized rename failures.
 
 Run directly with: `python tests/live_llm/headless_live_llm_tests.py --app app\build-windows\Release\aifilesorter.exe --model C:\models\text-model.gguf --backend cpu --keep-work-dir --verbose`. See `tests/live_llm/README.md` for all environment variables and public fixture sources.
 
@@ -1135,6 +1139,13 @@ Run: `./build-tests/ai_file_sorter_tests "HeadlessSettingsOverridesJson parses d
 
 ### `tests/unit/test_headless_status_json.cpp`
 
+#### Test case: HeadlessStatusJson handles temporary Windows replacement locks
+Purpose: Ensure status publication survives a reader temporarily denying atomic replacement on Windows.
+Procedure: Hold a status file open without delete sharing, publish on a worker, then either release the reader or retain it through the bounded retry window.
+Expected: A temporary lock permits a complete new status; a persistent lock reports failure and preserves the previous valid JSON.
+Run: `./build-tests/ai_file_sorter_tests "[status-sharing]"`
+
+
 #### Test case: HeadlessStatusJson exports authoritative review destinations and routing explanations
 
 Uses the real apply service in dry-run mode for existing trees, proposed folders, generated
@@ -1462,7 +1473,9 @@ Procedure: Compose a filename for a representative media path.
 Expected outcome: The resulting filename preserves the UTF-8 metadata words and joins them with underscores.
 Run: `./build-tests/ai_file_sorter_tests "MediaRenameMetadataService preserves UTF-8 metadata in composed filenames"`
 
-### `tests/unit/test_main_app_cache_action.cpp` (non-Windows only)
+### `tests/unit/test_main_app_cache_action.cpp`
+
+The plugin-menu case runs on every platform; the other cases are non-Windows only.
 
 #### Test case: Settings maintenance actions stay separate and follow analysis state
 Purpose: Ensure learned-behavior reset and cache clearing are separate Settings actions and disabled while analysis is active.
@@ -1471,12 +1484,12 @@ Procedure: Read the Settings menu action order, then toggle the analysis-in-prog
 Expected outcome: `Reset learned behavior…` appears before `Clear cache…`, both actions start enabled, both become disabled during analysis, and both re-enable afterward.
 Run: `./build-tests/ai_file_sorter_tests "Settings maintenance actions stay separate and follow analysis state"`
 
-#### Test case: Folder-structure plugins are public and storage plugins stay development-only
-Purpose: Ensure signed folder-structure plugin management is visible in public builds while storage plugin management remains developer-only.
+#### Test case: Plugins menu opens both plugin managers through one public action
+Purpose: Ensure the shared plugin manager is accessible in normal builds, including Light, without development mode.
 Setup: Build one `MainApp` with development mode disabled and one with development mode enabled.
-Procedure: Inspect the Plugins menu, folder-structure plugin action, and storage plugin action through the test access layer.
-Expected outcome: Public mode exposes the Plugins menu and folder-structure plugin action only; development mode also exposes storage plugin management.
-Run: `./build-tests/ai_file_sorter_tests "Folder-structure plugins are public and storage plugins stay development-only"`
+Procedure: Inspect the Plugins menu in each mode, trigger its only action, and switch between the manager tabs.
+Expected outcome: Both modes expose exactly one visible, enabled `Manage plugins` action, opening a dialog with folder-structure and storage tabs.
+Run: `./build-tests/ai_file_sorter_tests "[plugins-menu]"`
 
 #### Test case: Tests menu is only available in test mode
 Purpose: Ensure real-runtime test presets are hidden unless the app is launched in test mode.
@@ -1545,6 +1558,13 @@ Procedure: Retranslate the window through the test access layer, capture the vis
 Expected outcome: The translated visible labels are already alphabetized.
 Run: `./build-tests/ai_file_sorter_tests "Category language menu keeps visible entries alphabetized"`
 
+#### Test case: Category language labels strip postfix interface mnemonics
+Purpose: Keep translated postfix accelerators out of category-language labels reused from the interface-language menu.
+Setup: Install a synthetic Swedish translation and create `MainApp` with headless Qt and isolated settings explicitly set to English, so a host-language catalog cannot override the synthetic translator.
+Procedure: Retranslate with `瑞典文(&W)` and `瑞典文 (&W)` and inspect the Swedish category-language action.
+Expected outcome: Both category-language labels contain only `瑞典文`, without the postfix accelerator or its preceding whitespace.
+Run: `./build-tests/ai_file_sorter_tests "Category language labels strip postfix interface mnemonics"`
+
 #### Test case: Full Gemma 3 category language menus are compartmentalized into submenus
 Purpose: Keep the much longer Gemma/custom category-language list usable on smaller screens by grouping it into alphabetic submenus instead of forcing one oversized flat menu.
 Setup: Build `MainApp` with offscreen Qt in a temporary config directory and switch settings to `Local_4b_Gemma`.
@@ -1575,11 +1595,18 @@ Procedure: Call `retranslate_all()` and verify the text of buttons, checkboxes, 
 Expected outcome: All UI elements show the expected English strings, including File/Edit/View, the interface/category language menus, the `Reset learned behavior…` and `Clear cache…` Settings actions, representative category-language labels such as `Hindi`, `Japanese`, `Simplified Chinese`, and `Traditional Chinese`, the interface-language menu is alphabetized, and the French language action is marked checked, demonstrating the retranslate pipeline is correctly wired.
 Run: `./build-tests/ai_file_sorter_tests "*UiTranslator updates menus*"`
 
+#### Test case: MenuMnemonicController strips postfix mnemonics while preserving literal text
+Purpose: Verify the shared mnemonic stripper removes postfix accelerators without damaging escaped ampersands or ordinary parentheses.
+Setup: Provide translated labels, prefix/postfix accelerators, whitespace, escaped ampersands, short strings, and non-accelerator parentheses.
+Procedure: Strip mnemonic markers from each label and compare the visible text with its expected value.
+Expected outcome: Valid trailing `(&X)` suffixes and preceding whitespace disappear; escaped ampersands and ordinary parentheses remain visible.
+Run: `./build-tests/ai_file_sorter_tests "MenuMnemonicController strips postfix mnemonics while preserving literal text"`
+
 #### Test case: MenuMnemonicController hides top-level menu mnemonics until activated
 Purpose: Verify that top-level menu access-key markers remain available for keyboard navigation without rendering underlines during normal pointer-driven use.
-Setup: Build a headless Qt `QMainWindow` with File and Edit menus and attach `MenuMnemonicController` to its menu bar.
-Procedure: Store mnemonic titles such as `&File` and `&Edit`, verify the visible menu titles are stripped by default, then toggle mnemonic visibility on and off.
-Expected outcome: Visible top-level titles are `File` and `Edit` until mnemonics are activated, while the stored mnemonic titles remain `&File` and `&Edit` for Alt-key access.
+Setup: Build a headless Qt `QMainWindow` with File, Edit, and postfix-mnemonic Tools menus and attach `MenuMnemonicController` to its menu bar.
+Procedure: Store mnemonic titles such as `&File`, `&Edit`, and `工具(&T)`, verify the visible menu titles are stripped by default, then send Alt press/release events and toggle mnemonic visibility on and off.
+Expected outcome: Visible top-level titles omit prefix and postfix accelerators until mnemonics are activated, while the stored mnemonic titles remain intact for Alt-key access.
 Run: `./build-tests/ai_file_sorter_tests "MenuMnemonicController hides top-level menu mnemonics until activated"`
 
 ### `tests/unit/test_cache_maintenance_service.cpp`
@@ -2058,7 +2085,7 @@ Run: `./build-tests/ai_file_sorter_tests "LLM selection dialog switches between 
 Purpose: Keep long URLs and local paths behind See details in the text-model and visual-file download sections.
 Setup: Configure Qwen text and projector URLs containing a long path segment, open Downloads, and show the dialog.
 Procedure: Expand and collapse each details panel, inspect the URL, local path, and metadata, then switch to Gemma with its URL unset.
-Expected outcome: Details start hidden, show selectable technical information when expanded, and do not significantly widen the dialog. Switching models updates metadata and clears the previous URL when the new model has no configured download.
+Expected outcome: Details start hidden, show selectable technical information without the internal download URL setting in text-model and visual-file metadata, and do not significantly widen the dialog. Switching models updates metadata and clears the previous URL when the new model has no configured download.
 Run: `./build-tests/ai_file_sorter_tests "LLM selection dialog keeps technical download details collapsed and compact"`
 
 #### Test case: LLM selection dialog restores saved API and custom dropdown selections
@@ -2497,6 +2524,12 @@ Procedure: Parse the feed for each platform enum.
 Expected outcome: Each platform receives its own version and URLs, and the Windows installer checksum is normalized.
 Run: `./build-tests/ai_file_sorter_tests "UpdateFeed selects the correct platform stream"`
 
+#### Test case: UpdateFeed keeps Windows Light editions on their own update streams
+Purpose: Verify installed and portable Light builds select the download for their edition.
+Procedure: Parse a feed containing all three Windows streams, then one containing only the Full stream.
+Expected outcome: Light Installer receives its installer and checksum, Light Portable receives its ZIP, and neither uses the Full installer when its own stream is missing.
+Run: `./build-tests/ai_file_sorter_tests "UpdateFeed keeps Windows Light editions on their own update streams"`
+
 #### Test case: UpdateFeed falls back to the legacy single-stream schema
 Purpose: Preserve compatibility with existing single-stream feeds.
 Setup: Build a feed JSON payload with the original flat `update` object.
@@ -2878,6 +2911,22 @@ Procedure: Scan with `Files | Recursive`.
 Expected outcome: The readable file is returned, the scan does not throw, and the unreadable subtree is skipped.
 Run: `./build-tests/ai_file_sorter_tests "recursive scans skip unreadable directories and continue"`
 
+#### macOS dataless source scans
+
+Run `./build-tests/ai_file_sorter_tests "[mac-dataless]~[.live]"` on macOS. The
+default, compatibility, and native OneDrive and Dropbox providers must restore
+the caller's materialization policy after flat or recursive scans, including
+when enumeration fails or the caller already disabled downloads.
+
+To exercise real placeholders, create a dedicated File Provider test folder
+containing a downloaded `local.txt`, a dataless `online-only.txt`, and a dataless
+`Online Folder`. Use Finder to evict the latter two and verify the `dataless`
+flag with `ls -lO` on the test folder. Set `AI_FILE_SORTER_DATALESS_SCAN_FIXTURE`
+to the test folder's path and run
+`./build-tests/ai_file_sorter_tests "[mac-dataless][.live]"`. All four providers
+must return only `local.txt`, yield no entries when the online-only folder is
+selected directly, and leave the dataless flags set.
+
 ### `tests/unit/test_folder_tree_catalog.cpp`
 
 #### Test case: FolderTreeCatalog scans relative destination folders
@@ -3187,11 +3236,25 @@ Expected outcome: The matching Johnny.Decimal product is entitled, while unrelat
 Run: `./build-tests/ai_file_sorter_tests "PluginEntitlementService verifies signed device receipts"`
 
 #### Test case: PluginEntitlementService rejects invalid receipts
-Purpose: Ensure cached entitlement receipts are not accepted when tampered, expired, or bound to another device.
-Setup: Build signed test receipts with an altered payload, an expired offline window, and a mismatched device id.
+Purpose: Preserve signature, signer trust, active-entitlement, and device checks without periodic renewal.
+Setup: Build receipts with an altered payload, an untrusted signer id, revoked/refunded/expired entitlement status, and a mismatched device id.
 Procedure: Attempt to store each invalid receipt and query the Johnny.Decimal entitlement state.
 Expected outcome: Every invalid receipt is rejected and no local entitlement is granted.
 Run: `./build-tests/ai_file_sorter_tests "PluginEntitlementService rejects invalid receipts"`
+
+#### Test case: PluginEntitlementService keeps cached activations after the legacy offline window
+Purpose: Ensure upgrading the app restores existing activations without reentering a key or contacting the activation service.
+Setup: Write a signed, device-bound legacy receipt with an elapsed offline window directly into an isolated receipt directory.
+Procedure: Reopen the entitlement service and query matching and non-matching product/plugin IDs.
+Expected outcome: The matching activation remains usable; unrelated products and plugins stay locked, and the receipt bytes are unchanged.
+Run: `./build-tests/ai_file_sorter_tests "PluginEntitlementService keeps cached activations after the legacy offline window"`
+
+#### Test case: PluginEntitlementService stores activations without a renewal deadline
+Purpose: Ensure a signed activation can be stored and reopened without a recurring expiry requirement.
+Setup: Sign device-bound active receipts whose legacy offline window has elapsed, is absent, or is null.
+Procedure: Store each receipt, reopen the service, and query the licensed product.
+Expected outcome: All three receipts grant the matching entitlement without a new activation.
+Run: `./build-tests/ai_file_sorter_tests "PluginEntitlementService stores activations without a renewal deadline"`
 
 #### Test case: FolderStructurePluginManager installs signed declarative plugins
 Purpose: Verify signed `.aifsplugin` packages can contribute folder-structure templates and recognition guidance.
@@ -3216,7 +3279,7 @@ Run: `./build-tests/ai_file_sorter_tests "FolderStructurePluginManager requires 
 
 #### Test case: FolderStructurePluginManager installs licensed plugins with entitlement receipts
 Purpose: Ensure licensed folder-structure plugins install and load when a valid local entitlement receipt exists.
-Setup: Store a signed Johnny.Decimal entitlement receipt, then build a signed licensed Johnny.Decimal archive.
+Setup: Store a signed Johnny.Decimal entitlement receipt with an elapsed legacy offline window, then build a signed licensed Johnny.Decimal archive.
 Procedure: Install the archive and query installed plugins/profiles.
 Expected outcome: Installation succeeds and the licensed profile enables the enhanced index; disabling the plugin or removing its receipt restores the basic view.
 Run: `./build-tests/ai_file_sorter_tests "FolderStructurePluginManager installs licensed plugins with entitlement receipts"`
@@ -3230,16 +3293,16 @@ Run: `./build-tests/ai_file_sorter_tests "FolderStructurePluginDialog controls p
 
 #### Test case: FolderStructurePluginDialog lists remote catalog plugins
 Purpose: Ensure the folder-structure plugin dialog can show server-catalog plugins that are not installed yet.
-Setup: Refresh a manager from a mock catalog containing the Johnny.Decimal support entry, with and without an active entitlement receipt, and construct the dialog.
+Setup: Refresh a manager from a mock catalog containing the legacy Johnny.Decimal Support entry, with and without an active entitlement receipt, and construct the dialog.
 Procedure: Inspect the plugin list row and the selected plugin actions.
-Expected outcome: The dialog lists Johnny.Decimal Support as an available catalog plugin with the advertised version, shows purchase plus license activation actions when entitlement is missing, and shows an enabled `Read more` link when the license is active before installation.
+Expected outcome: The dialog lists Numbered Folder Tools with its Johnny.Decimal compatibility description and advertised version. It shows purchase and activation actions without a license, and an enabled `Read more` link with an active license.
 Run: `./build-tests/ai_file_sorter_tests "FolderStructurePluginDialog lists remote catalog plugins"`
 
 #### Test case: FolderStructurePluginDialog shows read-more action for installed activated plugins
-Purpose: Ensure installed licensed folder-structure plugins keep a visible link to their product/info page after activation.
-Setup: Store a signed Johnny.Decimal entitlement receipt, install a signed licensed Johnny.Decimal archive, and construct the dialog.
-Procedure: Inspect the selected plugin actions.
-Expected outcome: The dialog shows an enabled `Read more` action instead of the `Get It` action.
+Purpose: Ensure an existing licensed installation displays the new name without reinstalling or reactivating.
+Setup: Store a signed entitlement receipt, install a signed plugin package with the legacy name, then reopen the manager and entitlement service using the same data.
+Procedure: Inspect the signed metadata, entitlement, and selected plugin row and actions.
+Expected outcome: The signed name stays unchanged, the license and enabled state carry over, and the dialog shows Numbered Folder Tools with an enabled `Read more` action instead of `Get It`.
 Run: `./build-tests/ai_file_sorter_tests "FolderStructurePluginDialog shows read-more action for installed activated plugins"`
 
 #### Test case: PluginArchiveExtractor rejects unsafe paths with either separator
@@ -3274,8 +3337,9 @@ Run: `./build-tests/ai_file_sorter_tests "FolderStructurePluginManager rejects e
 
 Run `[folder-language]` for starter-language defaults, independent language
 selection, translated-preview creation, numeric-prefix and parent preservation,
-invalid/incomplete/colliding translation rejection, retry, and cancellation that
-holds the analysis runtime until the worker has finished. These tests use
+invalid/incomplete/colliding translation rejection, retry, cancellation that
+holds the analysis runtime until the worker has finished, and localized display
+of current and legacy Numbered Folder Tools metadata. These tests use
 injected clients; they do not download models or contact API services.
 
 ### `tests/unit/test_folder_structure_templates.cpp`
@@ -3621,6 +3685,38 @@ Procedure: Hide the subcategory column, close the dialog, and reload the cached 
 Expected outcome: The cached category and subcategory remain unchanged instead of being normalized to `General`.
 Run: `./build-tests/ai_file_sorter_tests "CategorizationDialog preserves cached subcategories when the subcategory column is hidden"`
 
+#### Local filesystem move regressions
+
+Rebuild `ai_file_sorter_tests`, then run
+`QT_QPA_PLATFORM=offscreen ./build-tests/ai_file_sorter_tests "[local-fs]"`
+(use the executable in your configured build directory). Cross-filesystem tests
+inject `std::errc::cross_device_link` at the initial rename and exercise real
+destination-side staging, copying, exclusive publication, and source removal;
+they do not require a mounted second volume or NAS.
+
+- `LocalFsProvider moves and undoes entries on the same filesystem`: verifies
+  the normal rename path and reverse move preserve file contents.
+- `LocalFsProvider copies files and folders across filesystems and supports undo`:
+  covers binary contents, Unicode paths, nested/empty/hidden entries, permissions,
+  modification times, returned metadata, staging cleanup, and persisted
+  `UndoManager` plans for both files and whole folders.
+- `LocalFsProvider preserves symlinks during cross-filesystem moves`: covers
+  dangling links, external targets, and directory-link cycles without following
+  links, including reverse moves. Skips if symlink creation is unavailable.
+- `LocalFsProvider only falls back for cross-device errors`: verifies permission
+  errors do not trigger copying or remove the source.
+- `LocalFsProvider preserves the source and cleans staging after an incomplete copy`:
+  simulates a partial copy followed by an out-of-space failure; the source remains
+  intact, the final destination is absent, and temporary data is removed.
+- `LocalFsProvider never overwrites destinations during cross-filesystem transfer`:
+  covers existing targets and files or empty directories appearing during copying.
+- `LocalFsProvider retains the complete copy when source removal fails`: simulates
+  a directory deletion failing partway through and verifies the full destination
+  survives with an explicit recovery diagnostic.
+- `LocalFsProvider rejects unsupported entries without deleting source data`:
+  verifies a folder containing a FIFO fails safely without deleting original
+  contents or leaving a partial final destination (POSIX only).
+
 #### Test case: UndoManager restores saved plans through the active storage provider
 Purpose: Verify persisted undo plans can be replayed through the storage provider abstraction.
 Setup: Create a saved move plan and attach a storage provider that records undo calls.
@@ -3826,8 +3922,8 @@ Run: `./build-tests/ai_file_sorter_tests "Quick Start guide content follows the 
 #### Test case: What's New content is packaged for the current app version
 Purpose: Ensure the first-run-per-version What's New popup has packaged Markdown content for the active `APP_VERSION`, and that localized What's New resources still load when a version ships them.
 Setup: Initialize the Qt test app context with embedded resources.
-Procedure: Load What's New markdown for `APP_VERSION`, verify that existing-folder sorting leads and Qwen3.5 appears third across all interface languages, then check the filename-limit highlight, earlier localized notes, and invalid-version handling.
-Expected outcome: The current version returns its release highlights, previous release notes remain packaged, localized resources for the translated fixture version differ from the English fallback, and invalid version strings return no content.
+Procedure: Load What's New Markdown for `APP_VERSION` across all interface languages. Check the Light and plugin highlights, the existing-folder sorting and Qwen3.5 highlights in the 2.0.0 notes, earlier localized notes, and invalid-version handling.
+Expected outcome: Each locale returns the current release highlights in its own language. Versions 2.1.1 and 2.1.2 reuse the unchanged 2.1.0 Highlights, previous release notes remain packaged, and invalid version strings return no content.
 Run: `./build-tests/ai_file_sorter_tests "What's New content is packaged for the current app version"`
 
 #### Test case: Interface language action labels are translated for the newly added Nordic UI languages
@@ -4438,6 +4534,13 @@ Procedure: Analyze the document and inspect both the captured prompt text and th
 Expected outcome: The prompt includes the UTF-8 source filename intact, and the suggested filename preserves the UTF-8 rename result with its original extension.
 Run: `./build-tests/ai_file_sorter_tests "DocumentTextAnalyzer handles UTF-8 filenames"`
 
+#### Test case: StoragePluginManager keeps legacy compatibility installations manageable without advertising them
+Purpose: Avoid offering the old compatibility bundle beside Cloud Folder Tools in commercial builds while retaining existing installs and repository-build behavior.
+Setup: Use an isolated storage-plugin profile and the compiled plugin build policy.
+Procedure: Inspect a fresh catalog, install the legacy bundle, reload its saved state, resolve its Dropbox/pCloud providers, and uninstall it.
+Expected outcome: Commercial fresh profiles offer Cloud Folder Tools without the legacy row; installed compatibility bundles remain visible and functional until uninstalled. Repository builds continue to offer the compatibility bundle.
+Run: `./build-tests/ai_file_sorter_tests "[storage-catalog]"`
+
 #### Test case: StoragePluginManager installs .aifsplugin archives with manifest and assets
 Purpose: Verify signed storage `.aifsplugin` archives can install an external-process connector and register its provider.
 Setup: Build a signed mock storage package containing `manifest.json`, signature metadata, and the connector stub.
@@ -4496,17 +4599,130 @@ Run: `./build-tests/ai_file_sorter_tests "StoragePluginManager installs catalog 
 
 #### Test case: UndoManager rejects external-process restores when revision metadata changed
 Purpose: Verify host undo safety still works when metadata comes from an external-process storage connector.
-Setup: Install a signed mock storage package, move a file through the external connector, then modify the moved file.
-Procedure: Save an undo plan with the connector metadata and attempt to restore it.
-Expected outcome: Undo skips the changed file and leaves the moved file in place.
+Setup: Install a signed mock storage package and move a file through the external connector.
+Procedure: Try undo after a same-length edit, with an unavailable revision, and with the recorded revision intact.
+Expected outcome: Undo skips changed and unverifiable revisions and restores the file with the recorded revision.
 Run: `./build-tests/ai_file_sorter_tests "UndoManager rejects external-process restores when revision metadata changed"`
 
+#### Test case: External storage listings preserve project protection and scan errors
+Purpose: Verify external listings respect built-in project protections and propagate enumeration failures.
+Setup: Create a fixture with a nested Git repository, a Python project, and an empty directory.
+Procedure: List the fixture recursively, scan the protected repository and empty root directly, and submit invalid roots.
+Expected outcome: Project trees are excluded, the empty directory returns an empty list, and invalid roots report the connector error.
+Run: `./build-tests/ai_file_sorter_tests "External storage listings preserve project protection and scan errors"`
+
+#### Test case: External storage undo verifies contents after hydration changes metadata
+Purpose: Verify that undo uses the content revision captured from a supporting connector.
+Procedure: Save a move with a content revision and try undo after metadata changes, a same-length edit with the original timestamp, an unavailable file, or a switch to a legacy connector.
+Expected outcome: Undo restores the unchanged contents after metadata changes and skips the edit and both unverifiable cases.
+Run: `./build-tests/ai_file_sorter_tests "External storage undo verifies contents after hydration changes metadata"`
+
+#### Provider selection regression tests
+
+- `StorageProviderRegistry prefers available providers when confidence ties`
+  checks both registration orders and agreement between detection and runtime
+  resolution for an installed provider with the same confidence as its detector.
+- `StorageProviderRegistry preserves confidence priority over availability`
+  checks that higher-confidence matches win and unmatched providers are ignored.
+
+Run the selection checks and legacy OneDrive connector case with the `[storage-registry]` Catch2 filter.
+
 #### Test case: StorageProviderRegistry resolves installed OneDrive external connector
-Purpose: Prove the public host can install and invoke a signed package that provides the `onedrive` provider id without bundling OneDrive implementation code.
+Purpose: Preserve compatibility with earlier signed OneDrive packages that used an external connector.
 Setup: Install a signed test package for `onedrive_storage_support` that points at the generic external-process stub.
-Procedure: Detect a OneDrive-root path, resolve the runtime provider, and run preflight against a locked file.
-Expected outcome: The installed external connector wins over the local fallback and reports the locked-file preflight result through the protocol.
+Procedure: Detect a OneDrive-root path, resolve the runtime provider, and request a preflight and move for a locked file.
+Expected outcome: At equal confidence the installed external connector wins over the installation detector, agrees with runtime resolution, and reports the retryable lock for both requests.
 Run: `./build-tests/ai_file_sorter_tests "StorageProviderRegistry resolves installed OneDrive external connector"`
+
+#### Test case: StoragePluginDialog activates Cloud Folder Tools before installation
+Purpose: Verify that users can enter a license for Cloud Folder Tools and install it from the app.
+Setup: Serve test license responses on loopback and provide a signed test package through a mock catalog.
+Procedure: Inspect `Get It`, submit an invalid key, retry with a valid key, and click `Install`.
+Expected outcome: The purchase button is available before activation. Rejection leaves activation available and installation disabled. A valid signed receipt unlocks the selected plugin, enables installation, and changes the purchase button to `Read more` before and after installation.
+Run: `./build-tests/ai_file_sorter_tests "[plugin-activation]"`
+
+#### Test case: StoragePluginManager activates a signed declarative OneDrive package
+Purpose: Verify signature and entitlement checks for the in-app OneDrive provider.
+Procedure: Install a manifest-only package with a valid test receipt, reload it, and try extra payload files and a replacement archive without a signature.
+Expected outcome: Only the valid package activates the in-app provider, and the installed files consist of the signed archive.
+Run: `./build-tests/ai_file_sorter_tests "StoragePluginManager activates a signed declarative OneDrive package"`
+
+### `tests/unit/test_onedrive_storage_provider.cpp`
+
+Purpose: Exercise the built-in OneDrive provider and its native platform helpers.
+Coverage: Authoritative root detection, hydration and lock handling, scan filters, project protection, move and undo, and native file IDs and revision checks. macOS cases use File Provider metadata fixtures and native coordinated moves. Windows cases use sharing locks and a temporary Cloud Files sync root.
+Run: `./build-tests/ai_file_sorter_tests "[onedrive]"`
+
+#### Dropbox provider tests
+
+The Dropbox tests cover verified root detection, the online-only move guard,
+client metadata and conflicted copies, and content-based undo. The signed
+archive test also checks that native Dropbox and the compatibility provider
+can coexist. Run `./build-tests/ai_file_sorter_tests "[dropbox],[onedrive]"`.
+
+
+Windows cross-drive cases use `AIFS_TEST_CROSS_VOLUME_DIR` to select a writable
+directory on a different volume from the system temporary directory. They create
+and remove isolated temporary folders on both volumes. With the variable unset,
+these cases are skipped.
+
+- `Dropbox Windows moves files and folders across drives and supports persisted undo`
+  checks Unicode paths, nested, hidden and empty entries, preserved write times,
+  destination metadata and content fingerprints, and undo through `UndoManager`.
+- `Dropbox Windows cross-drive folders preserve blocked descendants` checks that
+  online-only entries, client metadata, conflicted copies and sharing locks
+  preserve the source tree and leave no published destination or staging files.
+- `Dropbox Windows cross-drive folders retry temporary source removal locks`
+  checks temporary source locks and preserves files added during the cleanup retry.
+- `Dropbox Windows cross-drive folders retry temporary publication locks`
+  checks publication locks and preserves source contents changed during the publication retry.
+- `LocalFileTransfer preserves source when publication fails`
+  checks source preservation and staging cleanup after a permanent publication error.
+- `Dropbox Windows file copier preserves unavailable sources` checks that files
+  dehydrated or locked after the initial preflight cannot be copied.
+- `LocalFileTransfer validates every copied entry before publishing` checks nested
+  policy rejection and staging cleanup.
+- `LocalFileTransfer cleans staging when its file copier fails` checks partial
+  file-copy cleanup while preserving the source.
+
+Run these cases with the `[dropbox],[onedrive],[local-fs]` Catch2 filter.
+
+### `tests/unit/test_dropbox_linux.cpp`
+
+Linux fixtures exercise the native Dropbox provider without a running Dropbox
+client or network access:
+
+- `Dropbox Linux detects configured roots with case and symlink boundaries`
+  checks personal/business roots from `info.json`, relocated Unicode paths,
+  aliases, symlink escapes, case differences and similarly prefixed siblings.
+- `Dropbox Linux rejects missing and invalid root configuration` checks invalid
+  JSON, relative paths, missing roots, filesystem roots and non-directory roots.
+- `Dropbox Linux resolves native plugin detection before and after installation`
+  checks the default `~/.dropbox/info.json` lookup, installation detector,
+  bundle registration, native provider selection and Linux capabilities/catalog.
+- `Dropbox Linux moves preserve identity and guard undo against changed contents`
+  checks device/inode identity, content fingerprints, edits with restored write
+  times, expected-metadata binding and persisted `UndoManager` restoration.
+- `Dropbox Linux rejects links special files and destinations created after preflight`
+  checks symlinks, FIFOs, aliases into client metadata and exclusive publication.
+- `Dropbox Linux folder undo tolerates sync extended attributes` applies Dropbox's
+  sync attribute after a move and verifies persisted undo still restores the
+  directory, while actual directory entry changes continue to block undo.
+- `Dropbox Linux moves files and folders across filesystems with persisted undo`
+  checks Unicode, nested/hidden/empty entries, preserved write times, destination
+  identities, staging cleanup and persisted undo for files and folders.
+- `Dropbox Linux cross-filesystem copies preserve blocked descendants` checks
+  client metadata, conflicts, symlinks and FIFOs without publishing a destination.
+- `Dropbox Linux retains a complete copy when the source changes during transfer`
+  verifies that cleanup preserves same-size concurrent edits and the completed
+  destination even when the native revision repeats.
+
+Cross-filesystem cases create isolated fixtures in the system temporary directory
+and `/dev/shm`. They skip if `/dev/shm` is unavailable, unwritable or on the same
+filesystem. Rebuild `ai_file_sorter_tests`, then run
+`./build-tests/ai_file_sorter_tests "[dropbox],[onedrive],[local-fs],[storage-registry]"`.
+The signed declarative package case above also runs on Linux and checks signature,
+entitlement, platform restrictions and native/compatibility provider coexistence.
 
 ### `tests/unit/test_storage_plugin_conformance.cpp`
 
@@ -4541,6 +4757,27 @@ Expected outcome: The state is `detected_but_no_plugin_exists` and no plugin id 
 Run: `./build-tests/ai_file_sorter_tests "MainApp resolves unsupported storage support when no plugin exists"`
 
 ### `tests/unit/test_storage_plugin_dialog.cpp`
+
+#### Test case: Plugin purchase buttons follow selection license and busy state
+Purpose: Keep purchase and information links consistent in both plugin managers.
+Setup: Create the shared purchase button with an HTTPS handler that records requests without opening a browser.
+Procedure: Open a purchase link, disable the action while busy, switch to another plugin's information link, then clear the link. Also inspect storage management without a selected plugin.
+Expected outcome: `Get It` uses the existing download icon and opens the selected URL. `Read more` opens the current information URL without that icon. Busy or empty selections cannot open a link; builds without commercial plugin actions hide and disable the button.
+Run: `./build-tests/ai_file_sorter_tests "[plugin-purchase]"`
+
+#### Test case: PluginsDialog preserves both manager layouts and closes from either tab
+Purpose: Preserve the existing manager controls when embedding them in the shared dialog.
+Setup: Create `PluginsDialog` with offscreen Qt.
+Procedure: Inspect both manager views and their lists, switch tabs, then close each tab using its Close button or Escape.
+Expected outcome: Both views are embedded in the same window, folder-structure management opens first, the existing four-column and two-column lists remain, and each close action dismisses the whole dialog.
+Run: `./build-tests/ai_file_sorter_tests "PluginsDialog preserves both manager layouts and closes from either tab"`
+
+#### Test case: PluginsDialog translates its title and both tabs
+Purpose: Verify the shared dialog uses its bundled translation context.
+Setup: Select French and construct `PluginsDialog`.
+Procedure: Inspect the window title and both tab labels.
+Expected outcome: The title and tab labels are translated into French. Bundled-catalog coverage also checks the new menu action and all three dialog labels in every interface language.
+Run: `./build-tests/ai_file_sorter_tests "PluginsDialog translates its title and both tabs"`
 
 #### Test case: StoragePluginDialog refreshes plugin metadata on open and shows update actions
 Purpose: Ensure opening the plugin dialog refreshes remote metadata in the background and exposes per-plugin update actions.
@@ -4603,23 +4840,183 @@ Johnny.Decimal tabs/placeholders, cache and storage dialogs, and model-artifact 
 canonical folder paths, backend IDs, and external or signed metadata remain unchanged.
 Rebuild, then run `ai_file_sorter_tests "[localization-gaps]"`.
 
-The `[release-notes]` native test loads the current release and releases 1.9.2
-and 1.9.1 for all 18 non-English languages, requiring translated bundled
-content rather than English fallback. `[help]` checks bundled Quick Start
-content in the selected interface language.
+The `[release-notes]` native test checks the current release and preserves
+coverage for the bundled notes for 2.0.0, 1.9.2, and 1.9.1. It checks the
+localized notes to catch unexpected English fallback. `[help]` checks bundled
+Quick Start content in the selected interface language.
 
 ### Windows build test options
 
 `windows_build_options` executes the build script's configure-argument function for
 Ninja and Visual Studio. It checks enabled, disabled, and enabled-then-disabled
 unit/live-test options, ensuring explicit OFF flags clear prior cached test builds.
+It also verifies explicit Light ON/OFF flags so runtime packaging choices cannot
+survive a switch back to a full build. Light is additive for Standard and
+Standalone, preserves their packaging target, uses isolated build directories
+and notification-only updates, and rejects incompatible variants.
 Run `ctest --test-dir build-tests -C Release -R '^windows_build_options$' --output-on-failure`.
 
-### Windows executable DPI manifests
+### Windows Light backend setup
+
+`windows_backend_packs` creates CPU, CUDA and Vulkan pack fixtures, installs them
+through the shipped script, checks reinstall cleanup, and rejects incomplete,
+corrupt and unsafe archives, insecure download URLs and concurrent installers.
+Rejected packs preserve the previously installed runtime.
+Run `powershell -NoProfile -File tests/test_windows_backend_packs.ps1` or CTest's
+`windows_backend_packs` after configuring the Windows test build.
+
+`tests/integration/test_windows_light.py` exercises the compiled Light app and
+launcher without local DLLs, checks the production TLS self-test, runs text and
+image analysis through a loopback API, and verifies a blocked headless status
+with `actionRequired: select_llm` when a local model is requested before backend
+setup. The shared Linux and macOS checks require the same setup action and verify
+that the source file remains unchanged. It also checks the output
+folder for accidentally shipped inference DLLs and verifies that an active
+backend installer blocks runtime startup. A portable-upgrade fixture leaves old
+DLLs in place and verifies continued API analysis through both Windows entry points.
+Run `python tests/integration/test_windows_light.py --directory app/build-windows-light/Release -v`.
+Add `--cpu-pack <matching-cpu-pack.zip>` to exercise the bundled installer with
+real backend DLLs and verify matching CPU fallback from an old GPU runtime.
+Add `--per-user-backends` for the Installer Light build to verify loading from
+the separate, manifest-keyed user directory after restart.
+
+### Linux Light backend setup
+
+`linux_backend_packs` (`tests/packaging/test_linux_backend_packs.py`) verifies
+CPU fallback in both GPU archives, exact manifest-fingerprinted website paths,
+installation and reinstall into a Unicode user directory, rejection of corrupt,
+incomplete and unsafe archives, architecture mismatch and active runtime locks.
+Repackaging after timestamp-only source changes preserves the immutable ZIP bytes.
+Dependency staging includes runtime libraries and license notices while excluding
+system GPU drivers; unresolved dependencies are rejected before publication.
+Run `python3 tests/packaging/test_linux_backend_packs.py -v` on Linux.
+
+`tests/integration/test_linux_light.py` runs real text/image API analysis, checks
+the executable's ELF dependencies contain no llama/ggml libraries, and installs
+a real CPU pack into user storage before restarting the production executable.
+It also inherits the model-free headless stdout contract checks.
+Both Light integration suites launch a real replacement process and verify that
+startup waits until the previous process exits.
+Run `python3 tests/integration/test_linux_light.py --app <light-executable>
+--cpu-pack <matching-cpu-pack.zip> -v`.
+The Arch packaging regression includes a Light archive that retains setup files
+and Python runtime requirements while excluding all inference libraries.
+The Makefile regression checks isolated Linux/macOS Light outputs and removal of
+backend link dependencies.
+
+### macOS Light backend setup
+
+`tests/packaging/test_macos_backend_packs.py` (`macos_backend_packs` in CTest)
+builds signed native Mach-O fixtures and verifies alias normalization, exact
+signed-byte identities, CPU fallback inside Metal packs, immutable website paths,
+Unicode/non-default install and reinstall, tampering, incomplete/unsafe/symlink
+archives, architecture/family rejection, active locks and storage redirects.
+The CLI case verifies custom artifact-root propagation through staging and pack output.
+Release-wrapper cases exercise `package_macos_backend_release.py` with sealed
+bundle and loose-build manifests, byte-level mismatches, CPU-only releases,
+immutable output, signed-source changes, invalid inventories, and cleanup after
+runtime or manifest changes during packaging. Complete releases appear together
+under the exact manifest fingerprint; failed runs leave no staging or partial ZIPs.
+`macos_bundle_runtime` also rejects inference payloads, imports and statically
+linked inference code in Light bundles.
+`make_build_config` checks independent Linux/macOS Light outputs, omitted
+inference link flags and custom macOS artifact-root propagation to runtime
+sources. Rebuild native targets before running their checks.
+`macos_light_options` (or `python3 tests/test_macos_light_options.py -v`) checks `-Light`/`--light` parsing
+on the bundle, DMG and verification scripts, including existing bundle variants.
+
+`tests/unit/test_backend_archive_installer.cpp` (`[backend-archive]`, also included
+in backend setup/management filters) checks native streamed verification, signed
+byte tampering, extra/missing/unsafe/duplicate entries, symlink rejection,
+architecture mismatch, cancellation, staging ownership and deferred Metal/CPU
+maintenance. A bundle relocation case verifies manifest lookup in sealed Resources
+and stable per-user release identity. macOS GUI tests use native preparation and
+restart-time publication.
+`tests/integration/test_macos_light_bundle.py --bundle <Light.app> --cpu-pack <zip>
+--metal-pack <zip> -v` verifies signed bundles, Unicode/read-only relocation,
+queued install/reinstall/removal, preserved settings/models, and text/image API
+use after removal, followed by strict signature and inference-payload audits.
+`[backend-live-management]` additionally uses actually loaded signed CPU dylibs
+when `AIFS_TEST_BACKEND_APPLICATION` and `AIFS_TEST_CPU_PACK` are supplied with an
+isolated profile. It drives native GUI reinstall, deferred removal, active-lock
+exclusion and cancellation while verifying loaded files remain unchanged.
+
+```sh
+python3 tests/integration/test_macos_light.py --app <Light-executable> \
+  --cpu-pack <matching-cpu.zip> --metal-pack <matching-metal.zip> -v
+```
+
+The production suite checks Mach-O imports and API-only startup, loopback text
+and image analysis, missing-runtime guidance, JSON/status contracts, restart
+handoff, queued installation/removal, preserved models, relocated/read-only app
+directories, real CPU/Metal loading, explicit CPU fallback, tamper rejection and
+active locks. Platform skips distinguish macOS coverage from Windows/Linux runs.
+`AIFS_TEST_BACKEND_APPLICATION=<manifest-directory>` enables runtime-dependent
+native chat/schema/context unit tests in Light with matching packs installed in
+an isolated `AI_FILE_SORTER_CONFIG_DIR`. These tests skip without that fixture;
+the full build continues using linked inference libraries.
+
+### Guided GUI backend setup
+
+`tests/unit/test_backend_setup_dialog.cpp` covers manifest-fingerprinted URLs,
+CPU fallback size accounting, hardware-filtered recommendations and progress-bar
+style equality with model downloads. It also checks that local-model confirmation
+offers backend setup, cancellation leaves the choice unconfirmed, and API choices
+can be confirmed directly. French labels verify translation catalog wiring.
+Windows and Linux loopback tests transfer a throttled ZIP through
+the actual model downloader, observe intermediate progress, install through the
+platform helper into a Unicode path, and check restart guidance. A
+stalled HEAD request verifies asynchronous cancellation without installing files.
+Additional cases reject corrupted packs, retry a repaired download and install
+a matching ZIP without contacting a download server.
+The per-user installation case verifies the application directory receives no
+runtime files when a separate destination is selected.
+Completion presents "Restart AI File Sorter" and "Restart later". Tests verify
+that deferral accepts setup without requesting restart, that restart stays hidden
+before installation, and that the restart choice reaches the model-selection
+settings owner. French labels cover the new buttons.
+
+`tests/unit/test_application_restart.cpp` checks launcher selection, preserved
+profile/development/style arguments, removal of consumed GUI actions and stale
+backend bindings, graceful save/launch failures, and waiting for an actual old
+process to exit before replacement startup. Run `[application-restart]` after
+rebuilding `ai_file_sorter_tests`.
+
+Rebuild `ai_file_sorter_tests`, then run `ai_file_sorter_tests "[backend-setup]"`.
+Run website development checks separately with
+`docker exec docker-web-1 python manage.py test website.tests_backend_downloads --noinput`.
+
+### Optional backend management
+
+`tests/unit/test_backend_maintenance.cpp` checks verified restart-time replacement,
+CPU fallback dependencies, individual/all-backend removal, cancellation, rejection
+of unsafe destinations and release mismatches, active runtime locks, retry after
+staged-file corruption, and recovery after interrupted publication. Model files
+and settings are preserved. Hardware policy tests cover API-only installations,
+missing acceleration, obsolete GPU support, and one offer per capability change.
+
+`tests/unit/test_backend_setup_dialog.cpp` also checks installed/unsupported rows,
+disabled CPU removal while a GPU remains, queued removal and cancellation,
+reinstall setup, translated manager labels, and verified deferred offline setup.
+Explicit CPU setup records the supported hardware so the next startup does not
+immediately propose overriding that choice.
+Rebuild `ai_file_sorter_tests`, then run `[backend-management]` alongside
+`[backend-setup],[application-restart]`.
+
+The Windows and Linux Light integration suites stage a real CPU pack, queue it,
+launch the production executable to apply/load it, then queue removal and launch
+again to confirm API startup and retained model files. Windows also exercises
+removal through the launcher before backend selection.
+Linux additionally checks that a leftover GPU pack with matching file identities
+is skipped when its driver is unavailable, loading the CPU fallback instead.
+`tests/test_windows_backend_packs.ps1` also installs and reinstalls into a deep
+per-user staging path beyond classic Windows MAX_PATH using native file APIs.
+
+### Windows executable manifests
 
 `windows_app_manifest` reads the embedded manifest resources of the freshly
 built app and launcher without executing either binary or loading dependencies.
-It requires Per-Monitor V2, the older per-monitor fallback, and standard-user
+It requires a UTF-8 process code page, Per-Monitor V2, the older per-monitor fallback, and standard-user
 `asInvoker` privileges without UI access. Rebuild the native targets, then run
 `ctest --test-dir build-tests -C Release -R '^windows_app_manifest$' --output-on-failure`.
 

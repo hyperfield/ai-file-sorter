@@ -52,7 +52,7 @@ resolve_cpu_lib_dir() {
 }
 
 select_cuda_dir() {
-    if [ -d "$CUDA_LIB_DIR" ]; then
+    if has_cpu_payload "$CUDA_LIB_DIR"; then
         if command -v ldconfig >/dev/null 2>&1 && ldconfig -p 2>/dev/null | grep -q libcudart; then
             echo "$CUDA_LIB_DIR"
             return
@@ -69,7 +69,7 @@ select_cuda_dir() {
 }
 
 select_vulkan_dir() {
-    if [ -d "$VULKAN_LIB_DIR" ]; then
+    if has_cpu_payload "$VULKAN_LIB_DIR"; then
         if command -v ldconfig >/dev/null 2>&1 && ldconfig -p 2>/dev/null | grep -q libvulkan; then
             echo "$VULKAN_LIB_DIR"
             return

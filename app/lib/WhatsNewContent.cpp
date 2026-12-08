@@ -63,8 +63,12 @@ QString resource_path_for_version(const QString& version, const QString& suffix)
     if (clean_version.isEmpty()) {
         return {};
     }
+    // These patch releases carry forward the 2.1.0 Highlights in every language.
+    const bool carries_previous_highlights = clean_version == QStringLiteral("2.1.1") ||
+                                             clean_version == QStringLiteral("2.1.2");
+    const QString highlights_version = carries_previous_highlights ? QStringLiteral("2.1.0") : clean_version;
     return QStringLiteral(":/dev/hfstudio/AIFileSorter/whats_new/%1%2.md")
-        .arg(clean_version, suffix);
+        .arg(highlights_version, suffix);
 }
 
 QString load_markdown_resource(const QString& path)

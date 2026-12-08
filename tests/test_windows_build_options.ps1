@@ -9,6 +9,11 @@ $definition = $tree.Find({ param($node)
 }, $true)
 if (-not $definition) { throw 'Windows build configure function is missing.' }
 Invoke-Expression $definition.Extent.Text
+$resolver = $tree.Find({ param($node)
+    $node -is [Management.Automation.Language.FunctionDefinitionAst] -and $node.Name -eq 'Resolve-WindowsBuildVariants'
+}, $true)
+if (-not $resolver) { throw 'Windows build variant resolver is missing.' }
+Invoke-Expression $resolver.Extent.Text
 
 $appDir = Join-Path ([IO.Path]::GetTempPath()) 'aifs-build-options'
 $sharedVcpkgInstalledDir = Join-Path $appDir 'dependencies'
@@ -17,7 +22,13 @@ $FolderStructurePluginPublicKeys = ''
 $StoragePluginPublicKeys = ''
 $PluginEntitlementPublicKeys = ''
 $EnablePluginEntitlementDevBypass = $false
-$variant = [pscustomobject]@{ Name='Standard'; BuildDir=(Join-Path $appDir 'build'); UpdateMode='AUTO_INSTALL'; PackageKind='STANDARD' }
+$variantAssignment = $tree.Find({ param($node)
+    $node -is [Management.Automation.Language.AssignmentStatementAst] -and
+    $node.Left.Extent.Text -eq '$variantDefinitions'
+}, $true)
+if (-not $variantAssignment) { throw 'Windows build variants are missing.' }
+Invoke-Expression $variantAssignment.Extent.Text
+$variant = $variantDefinitions.Standard
 $cases = @(
     @{ Tests=$true; Live=$true },
     @{ Tests=$true; Live=$false },
@@ -37,6 +48,38 @@ foreach ($Generator in @('Ninja', 'Visual Studio 18 2026')) {
         if ($arguments -notcontains "-DAI_FILE_SORTER_ENABLE_LIVE_LLM_TESTS=$live") {
             throw "Missing explicit live-test state $live for $Generator."
         }
+        if ($arguments -notcontains '-DAI_FILE_SORTER_LIGHT=OFF') {
+            throw 'Normal builds must explicitly clear the Light setting.'
+        }
+    }
+    $profiles = @(Resolve-WindowsBuildVariants -Names @('Standard', 'Standalone'))
+    $profiles += @(Resolve-WindowsBuildVariants -Names @('Standard', 'Standalone') -Light)
+    $profiles += @(Resolve-WindowsBuildVariants -Names @('MsStore'))
+    foreach ($buildVariant in $profiles) {
+        $arguments = Get-ConfigureArguments -Variant $buildVariant -ToolchainFile 'toolchain.cmake' -CMakeMajor 4 -CMakeMinor 3
+        $light = if ($buildVariant.Light) { 'ON' } else { 'OFF' }
+        if ($arguments -notcontains "-DAI_FILE_SORTER_LIGHT=$light") {
+            throw "Incorrect Light runtime packaging for $($buildVariant.Name)."
+        }
+        if ($arguments -notcontains "-DAI_FILE_SORTER_WINDOWS_PACKAGE_KIND=$($buildVariant.PackageKind)") {
+            throw "Incorrect packaging target for $($buildVariant.Name)."
+        }
+        $original = $variantDefinitions[$buildVariant.Name]
+        if ($buildVariant.PackageKind -ne $original.PackageKind) {
+            throw 'Light must preserve the selected packaging target.'
+        }
+        if ($buildVariant.UpdateMode -ne $original.UpdateMode -or
+            $arguments -notcontains "-DAI_FILE_SORTER_UPDATE_MODE=$($original.UpdateMode)") {
+            throw 'Each variant must preserve its update mode when selecting Light.'
+        }
+        $expectedDirectory = $original.BuildDir + $(if ($buildVariant.Light) { '-light' } else { '' })
+        if ($buildVariant.BuildDir -ne $expectedDirectory) { throw 'Light builds must use isolated output directories.' }
+    }
+    $rejected = $false
+    try { Resolve-WindowsBuildVariants -Names @('MsStore') -Light | Out-Null }
+    catch { $rejected = $true }
+    if (-not $rejected) {
+        throw 'Light must reject incompatible Windows variants.'
     }
 }
 Write-Output 'Windows build options: explicit test ON/OFF states passed for Ninja and Visual Studio.'

@@ -40,6 +40,8 @@ const char* platform_key(UpdateFeed::Platform platform)
 {
     switch (platform) {
         case UpdateFeed::Platform::Windows: return "windows";
+        case UpdateFeed::Platform::WindowsLight: return "windows_light";
+        case UpdateFeed::Platform::WindowsLightPortable: return "windows_light_portable";
         case UpdateFeed::Platform::MacOS: return "macos";
         case UpdateFeed::Platform::Linux: return "linux";
     }
@@ -56,13 +58,15 @@ bool has_platform_streams(const Json::Value& update)
 const Json::Value* resolve_stream_root(const Json::Value& update, UpdateFeed::Platform platform)
 {
     const char* key = platform_key(platform);
+    const bool requires_dedicated_stream = platform == UpdateFeed::Platform::WindowsLight ||
+                                           platform == UpdateFeed::Platform::WindowsLightPortable;
 
     if (update.isMember("streams") && update["streams"].isObject()) {
         const Json::Value& streams = update["streams"];
         if (streams.isMember(key) && streams[key].isObject()) {
             return &streams[key];
         }
-        if (has_platform_streams(streams)) {
+        if (!requires_dedicated_stream && has_platform_streams(streams)) {
             return nullptr;
         }
     }
@@ -70,7 +74,7 @@ const Json::Value* resolve_stream_root(const Json::Value& update, UpdateFeed::Pl
     if (update.isMember(key) && update[key].isObject()) {
         return &update[key];
     }
-    if (has_platform_streams(update)) {
+    if (requires_dedicated_stream || has_platform_streams(update)) {
         return nullptr;
     }
 
@@ -151,7 +155,11 @@ std::vector<std::string> changelog_member(const Json::Value& object, const char*
 
 UpdateFeed::Platform UpdateFeed::current_platform()
 {
-#if defined(_WIN32)
+#if defined(AI_FILE_SORTER_WINDOWS_LIGHT_PORTABLE)
+    return Platform::WindowsLightPortable;
+#elif defined(_WIN32) && defined(AI_FILE_SORTER_LIGHT)
+    return Platform::WindowsLight;
+#elif defined(_WIN32)
     return Platform::Windows;
 #elif defined(__APPLE__)
     return Platform::MacOS;
@@ -194,8 +202,10 @@ std::optional<UpdateInfo> UpdateFeed::parse_for_platform(const std::string& upda
     info.min_version = string_member(*stream, "min_version");
     info.download_url = string_member(*stream, "download_url");
     info.release_notes_url = string_member(*stream, "release_notes_url");
-    info.installer_url = string_member(*stream, "installer_url");
-    info.installer_sha256 = normalized_sha256(string_member(*stream, "installer_sha256"));
+    if (platform != Platform::WindowsLightPortable) {
+        info.installer_url = string_member(*stream, "installer_url");
+        info.installer_sha256 = normalized_sha256(string_member(*stream, "installer_sha256"));
+    }
     info.changelog_items = changelog_member(*stream, "changelog");
 
     if (info.min_version.empty()) {

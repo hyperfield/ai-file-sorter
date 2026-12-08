@@ -1,7 +1,7 @@
 <!-- markdownlint-disable MD046 -->
 # AI File Sorter
 
-[![Code Version](https://img.shields.io/badge/Code-2.0.0-blue)](#)
+[![Code Version](https://img.shields.io/badge/Code-2.1.2-blue)](#)
 [![Release Version](https://img.shields.io/github/v/release/hyperfield/ai-file-sorter?label=Release)](#)
 ![filesorter.app Downloads](https://filesorter.app/download-stats/badge.svg)
 [![SourceForge Downloads](https://img.shields.io/sourceforge/dt/ai-file-sorter.svg?label=SourceForge%20downloads)](https://sourceforge.net/projects/ai-file-sorter/files/latest/download)
@@ -24,6 +24,8 @@
 
 AI File Sorter is a cross-platform desktop application that uses AI to organize files and suggest cleaner, more consistent names for images, documents, and supported audio/video files. It is designed to reduce clutter, improve consistency, and make files easier to find later, whether for review, archiving, or long-term storage.
 
+Get the latest release for Windows, macOS, or Linux from the [download page](https://filesorter.app/download/).
+
 <p align="center">
   <img src="images/screenshots/aifs-main-window-win.png" alt="AI File Sorter on Windows with 60 mixed files and an existing destination library" width="900">
 </p>
@@ -34,11 +36,11 @@ AI File Sorter helps tidy up cluttered folders such as Downloads, external drive
 
 Instead of relying only on fixed rules, the app combines AI suggestions with optional whitelists, recent similar results, and your approved review decisions. This helps keep sorting more consistent over time while still letting you review and adjust everything before anything is changed.
 
-Categories (and optional subcategories) are suggested for each file, and for supported file types, rename suggestions are provided as well. Once you confirm, the required folders are created automatically and files are sorted accordingly.
-
-You can also sort into an existing folder structure, choose a separate destination,
-and decide whether the app may suggest new folders. Starter structures and optional
-folder-structure plugins help you set up and maintain archives such as Johnny.Decimal.
+Sort into an existing folder structure by default, or create category folders
+with optional subcategories. Choose a separate destination if needed and decide
+whether the app may suggest new folders. The app applies the moves and renames
+you select after you confirm. Starter layouts and optional plugins help you
+set up and maintain archives such as Johnny.Decimal.
 
 Privacy-first by design:
 AI File Sorter can run entirely on your device. With local text and visual models and online photo place lookup disabled, analysis inputs stay on your computer, and no telemetry is sent.
@@ -83,7 +85,7 @@ the organized library.
 
 If you are trying AI File Sorter for the first time, start with a small test folder instead of a full archive or drive. Copy 20-50 files from `Downloads`, screenshots, photos, or documents into a temporary folder, run the analysis, and inspect the review table before applying anything.
 
-This keeps the first run low risk: your files stay on your computer when you use local models, the AI only suggests categories and filenames, and no move or rename happens until you approve it. If you do apply changes and then want to reverse them, use **Edit -> Undo last run**.
+For a local-only analysis, choose local models for the analysis options you enable and leave **Add photo date and place to filename (if available)** off. Review the suggestions and choose which files to move or rename. To reverse an applied sort, use **Edit -> Undo last run**.
 
 ---
 
@@ -112,6 +114,7 @@ This keeps the first run low risk: your files stay on your computer when you use
   - [Categorization](#categorization)
     - [Sorting modes and destinations](#sorting-modes-and-destinations)
     - [Folder structures and plugins](#folder-structures-and-plugins)
+    - [Synced cloud folders](#synced-cloud-folders)
     - [Sorting styles](#sorting-styles)
     - [Category language selection](#category-language-selection)
     - [Category whitelists](#category-whitelists)
@@ -129,16 +132,18 @@ This keeps the first run low risk: your files stay on your computer when you use
     - [Linux](#linux)
     - [macOS](#macos)
     - [Windows](#windows)
+    - [Running tests](#running-tests)
+      - [Optional headless live LLM tests](#optional-headless-live-llm-tests)
   - [Categorization cache and learned behavior](#categorization-cache-and-learned-behavior)
   - [Uninstallation](#uninstallation)
   - [Using your OpenAI API key](#using-your-openai-api-key)
   - [Using your Gemini API key](#using-your-gemini-api-key)
   - [Using a custom OpenAI-compatible API](#using-a-custom-openai-compatible-api)
   - [Testing](#testing)
-    - [Optional headless live LLM tests](#optional-headless-live-llm-tests)
   - [Diagnostics](#diagnostics)
   - [Help and onboarding](#help-and-onboarding)
   - [How to Use](#how-to-use)
+    - [Using dry run and undo](#using-dry-run-and-undo)
   - [Sorting a Remote Directory (e.g., NAS)](#sorting-a-remote-directory-eg-nas)
   - [Contributing](#contributing)
   - [Credits](#credits)
@@ -149,9 +154,7 @@ This keeps the first run low risk: your files stay on your computer when you use
 
 ## Technical reference
 
-The main README stays focused on installation, features, and normal everyday
-use. For contributor-facing and integration-facing details that are too deep for
-the main entry page, use these technical references:
+These guides cover the app's architecture, settings, and integration behavior.
 
 - [Architecture](docs/architecture.md)
 - [Headless runtime contract](docs/headless-runtime-contract.md)
@@ -164,8 +167,11 @@ the main entry page, use these technical references:
 
 ## Changelog
 
-See [what's new in 2.0.0](CHANGELOG.md#200---unreleased) for the latest release
-highlights, or the [full changelog](CHANGELOG.md) for earlier releases.
+Version 2.1.2 brings folder-structure and storage plugins together in one manager,
+adds purchase links for **Cloud Folder Tools**, and fixes plugin activation and
+installation in macOS packages.
+See [what's new in 2.1.2](CHANGELOG.md#212---2026-12-07) or browse the
+[full changelog](CHANGELOG.md).
 
 ---
 
@@ -173,8 +179,8 @@ highlights, or the [full changelog](CHANGELOG.md) for earlier releases.
 
 - **AI-powered categorization**: Sort files using either local AI models on your computer or remote models with your own API key.
 - **Flexible destinations**: Generate category folders or sort into an existing folder structure, with a separate destination and optional new-folder suggestions.
-- **Folder structures and plugins**: Create starter layouts and add optional Johnny.Decimal guidance, numbered-folder tools, archive indexes, and validation reports.
-- **Offline-Friendly**: Use a local LLM to categorize files entirely - no internet or API key required.
+- **Folder structures and plugins**: Create starter layouts and use the optional Numbered Folder Tools plugin for Johnny.Decimal-compatible numbered folders, archive indexes, and validation reports.
+- **Offline sorting**: After setting up a local model, you can categorize files without an internet connection or API key.
 - **Robust categorization**: Built-in rules and category matching help keep results more consistent across runs.
 - **Configurable categorization controls**: Use whitelists, taxonomy normalization, consistency modes, and review-time edits to steer categories and subcategories.
 - **Two categorization modes**: Pick **More Refined** for more specific labels with less pressure to stay in broad default categories, or **More Consistent** for steadier top-level categories across similar files.
@@ -182,7 +188,7 @@ highlights, or the [full changelog](CHANGELOG.md) for earlier releases.
 - **Category and rename languages**: Categories are chosen in English behind the scenes and then shown in your selected category language. Suggested filenames for images, documents, and supported audio/video files are localized the same way. The available languages depend on the selected local model.
 - **Custom local LLMs**: Register your own local GGUF models directly from the **Select LLM** dialog. Add a matching MMProj file to make a custom model available for image analysis as well.
 - **Grouped model selection**: The **Select LLM** dialog has a **Local LLMs** tab for built-in models and custom GGUF files, and an **API connections** tab for Gemini, OpenAI, and custom OpenAI-compatible endpoints. Each tab uses a dropdown and shows the selected option's description and settings.
-- **Image content analysis (Visual LLM)**: Analyze supported picture files with built-in visual backends including the default Qwen3.5 4B, Gemma 3 4B IT, and LLaVA 1.6 Mistral 7B, with special handling for screenshots and UI captures so categories describe on-screen content more accurately (rename-only mode supported).
+- **Image content analysis (Visual LLM)**: Suggest categories and filenames from what's in a picture, including screenshots. Use a local visual model or a vision-capable OpenAI-compatible connection. You can also rename pictures in place.
 - **Image date-to-category suffix (optional)**: Append image creation date metadata to image category names when available.
 - **Document content analysis (Text LLM)**: Analyze supported document files to summarize content and suggest filenames; uses the same selected LLM (local or remote).
 - **Filename length controls**: Set independent maximum word limits for image and document name suggestions, from 3 to 6 words, defaulting to 3.
@@ -191,7 +197,7 @@ highlights, or the [full changelog](CHANGELOG.md) for earlier releases.
 - **Qt6 Interface**: Lightweight and responsive UI with refreshed menus and icons.
 - **Interface languages**: English, Danish, Dutch, Finnish, French, German, Hindi, Icelandic, Italian, Korean, Norwegian, Polish, Portuguese (Portugal), Russian, Simplified Chinese, Spanish, Swedish, Turkish, and Ukrainian.
 - **Cross-Platform Compatibility**: Works on Windows, macOS, and Linux.
-- **Windows File Explorer integration**: Use the separately installed AI File Sorter for File Explorer extension to analyze selections and review changes. Extension version 1.1.0 uses the sorting and filename settings available in AI File Sorter 2.0.0. Legacy 1.0.x Explorer jobs retain generated-category sorting so their review destinations and category edits remain compatible.
+- **Windows File Explorer integration**: Use the separately installed AI File Sorter for File Explorer extension to analyze selections and review changes. Extension version 1.1.0 supports the sorting and filename settings introduced in AI File Sorter 2.0.0. Legacy 1.0.x Explorer jobs retain generated-category sorting so their review destinations and category edits remain compatible.
 - **Local Database Caching**: Speeds up repeated categorization, preserves approved labels and rename suggestions, and provides recent-category hints for consistency.
 - **Local learning from approved reviews**: Approved category decisions can be stored locally and reused as hints for future runs without modifying the underlying model.
 - **Cache maintenance tools**: Use **Settings → Clear cache…** to inspect and clear categorization cache, image location cache, and logs, or **Settings → Reset learned behavior…** to remove the separate learned-review database.
@@ -201,7 +207,7 @@ highlights, or the [full changelog](CHANGELOG.md) for earlier releases.
 - **Project-folder protection**: Recursive scans skip recognized structured project roots such as Unity, Unreal, Godot, Blender project folders, Git repositories, and common source-code projects so files that depend on project-relative paths are not moved independently.
 - **Bring your own remote credentials**: Store your OpenAI key, Gemini key, or custom OpenAI-compatible endpoint details locally for reuse in later runs.
 - **Update Notifications**: Get notified about updates - with optional or required update flows.
-- **Storage plugin support**: Install provider-specific compatibility modes from the **Plugins** menu when the app detects supported cloud-backed folders.
+- **Synced cloud folders**: Use Cloud Folder Tools to sort locally synced Dropbox files on Windows, macOS, and Linux, or OneDrive files on Windows and macOS. See [Synced cloud folders](#synced-cloud-folders).
 - **In-app help**: Open the localized **Help → Quick Start Guide** for a guided walkthrough or **Help → FAQ** for troubleshooting and common questions.
 
 ---
@@ -229,21 +235,35 @@ Open **Sorting rules...** to adjust categorization preferences and the separate
 image and document filename word limits. Both limits range from 3 to 6 words and
 default to 3. You can edit each suggested name during review.
 
+Existing-folder sorting supports destination folders up to eight levels below
+the selected destination root. If the app finds a deeper folder, select a more
+specific destination root or reorganize the indicated branch before starting.
+
 ### Folder structures and plugins
 
 Use **Create folder structure...** to preview and create an available starter
-layout. Johnny.Decimal support includes tools for creating the next numbered
-folder, browsing an archive index, and checking the archive for structural issues.
+layout. The optional **Numbered Folder Tools** plugin is compatible with
+Johnny.Decimal. It lets you create the next numbered folder, browse the archive
+index, and check the folder structure for issues.
 
-Optional folder-structure plugins provide additional guidance for supported
-archives. Install and manage them from the **Plugins** menu. The app can suggest
-Johnny.Decimal support when it recognizes a matching archive; some plugins require
-a separate license and activation.
+Open **Plugins -> Manage plugins** and choose **Folder structure plugins** to
+install and manage folder-structure plugins. The app can suggest Numbered Folder
+Tools when it recognizes a compatible archive.
 
-Existing-folder sorting supports destination folders up to eight levels below
-the selected destination root. The app checks the destination in the background
-and checks it again before analysis. If a deeper folder is found, select a more
-specific destination root or reorganize the indicated branch before starting.
+Some plugins require a separate license. After activation, the app checks the
+license on that computer without periodic online renewal.
+
+### Synced cloud folders
+
+Use **Cloud Folder Tools** with Dropbox on Windows, macOS, or Linux, or with
+OneDrive on Windows or macOS. Open **Plugins -> Manage plugins**, choose the
+**Storage plugins** tab, and select **Cloud Folder Tools**. Use **Get It** to open
+the purchase page, or enter an existing key under **Activate License...**.
+Click **Install**, then select a folder synced by your Dropbox or OneDrive app.
+
+Make the files you want to sort available offline in your sync app before
+running the analysis. Review the suggested moves and renames as you would for
+any local folder. Your sync app picks up the changes after you apply them.
 
 ### Sorting styles
 
@@ -311,7 +331,7 @@ The **Select LLM** dialog includes an "Image analysis models" section with backe
 
 Both files are required for a local visual backend. API visual backends use the server's model instead. If either local file is missing, image analysis is disabled and the app will prompt to open the **Select LLM** dialog to download them. The download URLs can be overridden with backend-specific environment variables such as `LLAVA_MODEL_URL` / `LLAVA_MMPROJ_URL`, `GEMMA3_4B_MODEL_URL` / `GEMMA3_4B_MMPROJ_URL`, or `QWEN35_4B_MODEL_URL` / `QWEN35_4B_MMPROJ_URL` (see [Environment variables](#environment-variables)).
 
-Download sections show file size, status, and actions. Expand **See details** for a file's download URL, local path, model identifier, file type, runtime, and download URL setting. Details are collapsed by default, and long values wrap within the dialog.
+Download sections show file size, status, and actions. Expand **See details** for the file's download URL, local path, and model information.
 
 The same dialog also includes **Model storage**, which changes where built-in local text and visual model downloads are stored. Leave it empty to use the platform default.
 
@@ -399,6 +419,8 @@ Tip: quit CPU/GPU‑intensive apps before running the check for more accurate re
 
 ## Requirements
 
+These requirements apply to source builds. For ready-to-install packages, see the [download page](https://filesorter.app/download/).
+
 - **Operating System**: Linux, macOS, or Windows. Linux/macOS source builds use the Makefile flow below; Windows source builds use the native Qt/MSVC + CMake flow in the Windows section. HTTPS uses maintained platform trust: distribution CA certificates on Linux, Secure Transport on macOS, and Schannel with strict revocation on Windows. The app ships no static CA bundle. Windows builds verify the active linked backend and loaded DLL path.
 - **Compiler**: A C++20-capable compiler (`g++` or `clang++` on Linux/macOS, MSVC 2022 on Windows).
 - **Qt 6**: Core, Gui, Widgets modules and the Qt resource compiler (`qt6-base-dev` / `qt6-tools` on Linux, `brew install qt` on macOS, or a Qt 6 MSVC kit / `qtbase` via vcpkg on Windows).
@@ -406,14 +428,22 @@ Tip: quit CPU/GPU‑intensive apps before running the check for more accurate re
 - **MediaInfo policy**: MediaInfo must be installed through a package manager (`apt`/`dnf`/`pacman`/`brew`/`vcpkg`). The build rejects vendored MediaInfo submodules and checked-in binaries.
 - **Document analysis libraries**: PDFium, libzip, and pugixml. PDFium is embedded by default for upstream builds so PDF extraction stays in-process on Windows, macOS, and Linux. Set `-DAI_FILE_SORTER_PDF_BACKEND=pdftotext` for the CLI fallback or `-DAI_FILE_SORTER_PDF_BACKEND=system-pdfium` when a distro ships a compatible PDFium package.
 - **Optional GPU backends**: CUDA 12.x for NVIDIA cards or a Vulkan 1.2+ runtime. On Windows installer/standalone builds, `aifilesorter.exe` auto-detects the best available backend and now prefers CUDA over Vulkan when both are available, falling back to CPU/OpenBLAS automatically. On Linux, the same applies through `run_aifilesorter.sh`; when a dedicated CPU runtime bundle is absent, the launcher can also reuse the staged Vulkan payload for CPU/OpenBLAS fallback, so CUDA is never required to run the app.
-- **Git** (optional): For cloning this repository. Archives can also be downloaded.
+- **Git**: Clone the repository and its submodules.
 - **Remote model credentials** (optional): Required only when using ChatGPT, Gemini, or a custom OpenAI-compatible API endpoint.
 
 ---
 
 ## Installation
 
-File categorization with local LLMs is completely free of charge. If you prefer to use a remote workflow (ChatGPT, Gemini, or a custom OpenAI-compatible endpoint) you will need your own API credentials or endpoint configuration with a suitable quota or local server setup (see [Using your OpenAI API key](#using-your-openai-api-key), [Using your Gemini API key](#using-your-gemini-api-key), or [Using a custom OpenAI-compatible API](#using-a-custom-openai-compatible-api)).
+The full build includes the components needed to run models on your computer.
+Starting with 2.1.0, the smaller **Light** edition is ready to connect to an AI
+service. To add local model support in Light, open **Settings -> Select LLM ->
+Local LLMs** and choose **Set up local backends...**. Follow the setup and
+restart when prompted.
+
+Local models do not need an API key. For an API connection, use your own
+credentials or configure a server you can access. See [OpenAI setup](#using-your-openai-api-key),
+[Gemini setup](#using-your-gemini-api-key), or [custom API setup](#using-a-custom-openai-compatible-api).
 
 ### Linux
 
@@ -423,28 +453,18 @@ source install. Debian and RPM packages declare this runtime dependency.
 
 #### Prebuilt Debian/Ubuntu package
 
-1. **Install runtime prerequisites** (Qt6, networking, database, math libraries):
-   - Ubuntu 24.04 / Debian 12:
-     ```bash
-     sudo apt update && sudo apt install -y \
-       libqt6widgets6 libcurl4 libjsoncpp25 libfmt9 libopenblas0-pthread \
-       libvulkan1 mesa-vulkan-drivers patchelf
-     ```
-   - Debian 13 (trixie):
-     ```bash
-     sudo apt update && sudo apt install -y \
-       libqt6widgets6 libcurl4t64 libjsoncpp26 libfmt10 libopenblas0-pthread \
-       libvulkan1 mesa-vulkan-drivers patchelf
-     ```
-   If you build the Vulkan backend from source, install `glslc` (Debian/Ubuntu package: `glslc`; on some distros: `shaderc` or `shaderc-tools`).
-   On Debian 13, use `libjsoncpp26`, `libfmt10`, and `libcurl4t64` (APT may auto-select `libcurl4t64` if `libcurl4` is not available).
-   Ensure that the Qt platform plugins are installed (on Ubuntu 22.04 this is provided by `qt6-wayland`).
-   GPU acceleration additionally requires either a working Vulkan 1.2+ stack (Mesa, AMD/Intel/NVIDIA drivers) or, for NVIDIA users, the matching CUDA runtime (`nvidia-cuda-toolkit` or vendor packages). The launcher automatically prefers CUDA when both are present and falls back to CPU if neither is available.
-2. **Install the package**
-   ```bash
-   sudo apt install ./aifilesorter_*.deb
-   ```
-   Using `apt install` (rather than `dpkg -i`) ensures any missing dependencies listed above are installed automatically.
+Download the `.deb` for your distribution and version. From the directory
+containing the downloaded file, install it with APT so it can resolve the
+package dependencies:
+
+```bash
+sudo apt update
+sudo apt install ./aifilesorter_*.deb
+```
+
+If the directory contains more than one AI File Sorter package, use the exact
+filename you downloaded. GPU acceleration is optional and requires a compatible
+graphics driver and runtime. See [Selecting a backend at runtime](#selecting-a-backend-at-runtime).
 
 #### Build from source
 
@@ -706,7 +726,9 @@ source install. Debian and RPM packages declare this runtime dependency.
 
 ### macOS
 
-Apple Silicon Macs running macOS 26 or later are supported for macOS source builds and release bundles.
+The source-build steps below target Apple Silicon Macs running macOS 26 or
+later. For Intel Macs running macOS 26 or later, see the CPU-only option in
+[macOS Light builds](docs/macos-light-builds.md).
 
 HTTPS uses Apple's certificate trust service. The selected libcurl must use
 Secure Transport; both CMake and Make check the actual linked runtime and reject
@@ -791,7 +813,9 @@ overrides. Linux/macOS builds do not embed or install a separate CA bundle.
    ```
 
    Set `EXECUTABLE_SRC` and `BUNDLE_OUTPUT_DIR` for a CMake executable or a separate
-   output directory. The packager copies the linked dependency closure, verifies
+   output directory. Full bundles default to
+   `~/projects/dist/ai-file-sorter/macos-bundles/full`; DMGs use `macos-dmg/full`
+   under that artifact root. The packager copies the linked dependency closure, verifies
    architectures, removes developer search paths, and checks actual loaded images
    from `/` with all `DYLD_*` overrides removed. System library references remain
    system references. Developer ID signing, notarization, and DMG creation are
@@ -802,7 +826,8 @@ overrides. Linux/macOS builds do not embed or install a separate CA bundle.
 
 ### Windows
 
-Build now targets native MSVC + Qt6 without MSYS2. Two options are supported; the vcpkg route is simplest.
+Build the Windows app with MSVC, Qt 6, and CMake. The local model runtime build
+uses MSYS2 for OpenBLAS. The recommended option uses vcpkg for app dependencies.
 
 Option A - CMake + vcpkg (recommended)
 
@@ -907,6 +932,97 @@ Option A - CMake + vcpkg (recommended)
    - `-VcpkgRoot` is optional if `VCPKG_ROOT`/`VPKG_ROOT` is set or `vcpkg`/`vpkg` is on `PATH`.
    - Pass `-SkipDeploy` if you only want the binaries without bundling runtime DLLs.
    - Pass `-Parallel <N>` to override the default "all cores" parallel build behaviour (for example, `-Parallel 8`). By default the script invokes `cmake --build ... --parallel <core-count>` and `ctest -j <core-count>` to keep both MSBuild and Ninja fully utilized.
+
+   Add `-Light` to `-Variants Standard` for a lightweight Installer build under
+   `app\build-windows-light\Release`, or to `-Variants Standalone` for a lightweight
+   portable build under `app\build-windows-standalone-light\Release`.
+   `-Variants Standard,Standalone -Light` builds both. Passing `-Light` without
+   `-Variants` selects these two supported variants. Light supports text and image
+   APIs and omits local llama.cpp, CPU/BLAS, Vulkan and CUDA runtime payloads.
+   The build machine still needs the pinned llama headers and CPU import libraries.
+   The Light Installer can download and launch its own updates. Light Portable
+   shows a notice with a link to the portable ZIP. Select Light explicitly when building.
+
+   To distribute optional local inference, stage the desired runtimes before
+   building Light, then create matching backend packs outside the checkout:
+
+   ```powershell
+   app\scripts\package_windows_backend_release.ps1 `
+       -InstallerLightDirectory app\build-windows-light\Release `
+       -PortableLightDirectory app\build-windows-standalone-light\Release
+   ```
+
+   The script checks that both Light builds share a manifest and creates all
+   three packs under `..\dist\ai-file-sorter\backend-packs\windows-x64\<manifest-sha256>`.
+   Distribute each pack alongside its matching Light release. Each GPU pack
+   includes CPU fallback. Confirming a local model in the LLM selection dialog
+   opens guided backend setup when runtimes are missing. The dialog detects
+   supported CUDA and Vulkan devices, offers CPU-only operation, and recommends
+   the preferred available option. It provides the same download progress bar
+   as model downloads, cancellation, integrity checks and offline ZIP installation.
+   After setup, choose "Restart AI File Sorter" or "Restart later". Restart saves
+   the selected model, closes the app and relaunches it with fresh backend
+   detection. Deferral keeps API use available until the next restart.
+   Settings -> Manage local backends lists installed and supported backends,
+   including packages left over from another computer. Recheck hardware to refresh
+   recommendations, install or reinstall a compatible pack, or remove individual
+   backends or all backends. Changes are queued until restart and can be cancelled.
+   CPU fallback cannot be removed while a GPU backend remains. Model files and
+   settings are retained. A useful change in supported hardware triggers one
+   startup offer; unchanged hardware does not repeatedly prompt.
+   Installer builds keep optional backends in writable, build-specific per-user
+   storage; portable builds keep them beside the application.
+
+   Backend downloads use `https://filesorter.app/download/backends` and the exact
+   bundled manifest fingerprint. For a local website development server, set
+   `AI_FILE_SORTER_BACKEND_PACK_BASE_URL=http://127.0.0.1:8000/download/backends`
+   before launching Light. Use `-OutputDirectory <backend-storage-root>` with
+   the release packaging script to choose a different location. For a single
+   Light build, `package_windows_backends.ps1` accepts `-Backends` and can stage
+   the website layout with `-WebsiteDirectory <backend-storage-root>`.
+   Keep the output outside Git worktrees. The local `filesorter_web`
+   development Compose service mounts `dist/ai-file-sorter/backend-packs`
+   under the shared projects directory.
+
+   The bundled command-line installer also supports
+   `Install-LocalBackends.ps1 -Backend Cpu -Source <path-to-pack.zip>` with the
+   app closed. Choose `Cuda` or `Vulkan` for those packs. Light checks core runtime identities
+   at startup so DLLs left by older portable releases cannot enable incompatible
+   local inference. Matching CPU runtimes provide fallback when needed.
+
+   On Linux, Light is an independent build mode: run `make -C app light` or
+   `make -C app LIGHT=1`. Outputs use `app/bin/light` and `app/obj/light`.
+   CMake builds use `-DAI_FILE_SORTER_LIGHT=ON` in a separate build directory.
+   The executable starts without llama/ggml shared libraries and loads verified
+   optional runtimes from build-specific per-user storage after setup and restart.
+   macOS also supports Light through `make -C app light`, `LIGHT=1`, or
+   `-DAI_FILE_SORTER_LIGHT=ON`. Build its optional CPU/Metal runtimes with
+   `bash app/scripts/build_macos_light_backends.sh --arch arm64` first.
+   macOS packaging accepts `-Light` or `--light`, keeps separate bundles/DMGs,
+   and installs optional runtimes outside the signed app without developer tools.
+   Package the matching immutable CPU/Metal download release with
+   `python3 app/scripts/package_macos_backend_release.py --light-bundle <Light.app>`.
+   See [macOS Light builds](docs/macos-light-builds.md) for Make/CMake, Intel,
+   signing, distribution and validation commands.
+
+   Build Linux runtime artifacts with `app/scripts/build_llama_linux.sh` before
+   building Light so its manifest identifies the matching optional packs. Then run:
+
+   ```sh
+   python3 app/scripts/linux_backend_packs.py \
+       --light-directory app/bin/light --backends cpu cuda vulkan
+   ```
+
+   Only request backends staged on the build machine. Add `--website-directory`
+   to stage the same immutable download layout used by Windows packs. Linux
+   packaging scripts accept `--light` and omit inference libraries. The dialog
+   supports the same download, offline ZIP, and CPU fallback flows on Linux.
+   Set `AI_FILE_SORTER_BIN_PATH` to package a CMake-built executable instead of
+   the default Make output. `AI_FILE_SORTER_DIST_DIR` selects external package
+   storage; by default packages go under `../dist/ai-file-sorter`.
+   The Linux runtime builder stages optional BLAS, OpenMP, Fortran and CUDA
+   runtime dependencies with their license notices. GPU drivers remain system
+   components. Rebuild older runtime staging before creating Light packs.
 
 Option B - CMake + Qt online installer
 
@@ -1101,8 +1217,8 @@ Current live coverage includes categorization with and without subcategories, se
 
 Both the Linux launcher (`app/bin/run_aifilesorter.sh` / `aifilesorter-bin`) and the Windows launcher (`aifilesorter.exe` in bundled Windows builds) accept the following optional flags:
 
-- `--cuda={on|off}` – force-enable or disable the CUDA backend.
-- `--vulkan={on|off}` – force-enable or disable the Vulkan backend.
+- `--cuda={on|off}` - force-enable or disable the CUDA backend.
+- `--vulkan={on|off}` - force-enable or disable the Vulkan backend.
 
 When no flags are provided the app auto-detects available runtimes in priority order (CUDA → Vulkan → CPU). Use the flags to skip a backend (`--cuda=off` forces Vulkan/CPU even if CUDA is installed, `--vulkan=off` tests CUDA explicitly) or to validate a newly installed stack (`--vulkan=on`). Passing `on` to both flags is rejected, and if neither GPU backend is detected the app automatically stays on CPU. On Linux, CPU mode can reuse the staged Vulkan runtime payload when the dedicated CPU payload is not present.
 
@@ -1321,28 +1437,18 @@ For source installs, `make uninstall` removes the executable and the staged prec
 
 ## Using your OpenAI API key
 
-Want to use ChatGPT instead of the bundled local models? Bring your own OpenAI API key:
-
-1. Open **Settings -> Select LLM** in the app.
-2. Choose **ChatGPT (OpenAI API key)**, paste your key, and enter the ChatGPT model you want to use (for example `gpt-4o-mini`, `gpt-4.1`, or `o3-mini`).
-3. Click **OK**. The key is stored locally in your AI File Sorter config (`config.ini` in the app data folder) and reused for future runs. Clear the field to remove it.
-4. An internet connection is only required while this option is selected.
-
-> The app no longer embeds a bundled key; you always provide your own OpenAI key.
+1. Open **Settings -> Select LLM** and select the **API connections** tab.
+2. Choose **ChatGPT (OpenAI API key)**. Paste your API key and enter the model ID you want to use.
+3. Click **OK**. The app saves the connection settings on your computer for future runs.
 
 ---
 
 ## Using your Gemini API key
 
-Prefer Google's models? Use your own Gemini API key:
-
-1. Visit **https://aistudio.google.com** and sign in with your Google account.
-2. In the left navigation, open **API keys** (or **Get API key**) and click **Create API key**. Choose *Create API key in new project* (or select an existing project) and copy the generated key.
-3. In the app, open **Settings -> Select LLM**, choose **Gemini (Google AI Studio API key)**, paste your key, and enter the Gemini model you want (for example `gemini-2.5-flash-lite`, `gemini-2.5-flash`, or `gemini-2.5-pro`).
-4. Click **OK**. The key is stored locally in your AI File Sorter config and reused for future runs. Clear the field to remove it.
-
-> AI Studio keys can be used on the free tier until you hit Google’s limits; higher quotas or enterprise use require billing via Google Cloud.
-> The app calls the Gemini `v1` `generateContent` endpoint; use model IDs from `https://generativelanguage.googleapis.com/v1/models?key=YOUR_KEY`. You can enter them with or without the leading `models/` prefix.
+1. Create and copy a Gemini API key. See [Google's API key guide](https://ai.google.dev/gemini-api/docs/api-key).
+2. In the app, open **Settings -> Select LLM** and select the **API connections** tab.
+3. Choose **Gemini (Google AI Studio API key)**. Paste your key and enter a model ID available to your key. The `models/` prefix is optional.
+4. Click **OK**. The app saves the connection settings on your computer for future runs.
 
 ---
 
@@ -1350,7 +1456,7 @@ Prefer Google's models? Use your own Gemini API key:
 
 Prefer an OpenAI-compatible endpoint such as **LM Studio**, **Ollama**, or your own hosted gateway? AI File Sorter can use that too:
 
-1. Open **Settings -> Select LLM** in the app.
+1. Open **Settings -> Select LLM** and select the **API connections** tab.
 2. Choose **Custom OpenAI-compatible API (advanced)**.
 3. Click **Add…**, then enter a friendly name, the endpoint base URL, the model name to use, and an API key if your endpoint requires one.
 4. Save the endpoint, select it from the list, and click **OK**.
@@ -1364,16 +1470,15 @@ Use this option for local servers or remote providers that follow the OpenAI-sty
 
 ## Testing
 
-- From the repo root, clean any old cache and run the CTest wrapper:
-  
-  ```bash
-  cd app
-  rm -rf ../build-tests      # clear a cache from another checkout
-  ./scripts/rebuild_and_test.sh
-  ```
+On Linux or macOS, run the test wrapper from the repository root:
 
-- The script configures to `../build-tests`, builds, then runs `ctest`.
-- If you have multiple copies of the repo (e.g., `ai-file-sorter` and `ai-file-sorter-mac-dist`), each needs its own `build-tests` folder; reusing one from a different path will make CMake complain about mismatched source/build directories.
+```bash
+./app/scripts/rebuild_and_test.sh
+```
+
+It configures and builds the `build-tests` directory, then runs CTest. Each
+checkout needs its own build directory. For Windows and manual test commands,
+see [Running tests](#running-tests) and the [testing guide](docs/testing.md).
 
 ---
 
@@ -1403,47 +1508,36 @@ For log locations, rotation details, and other troubleshooting notes outside the
 
 ## How to Use
 
-1. Launch the application (see the last step in [Installation](#installation) according your OS).
-2. Select a directory to analyze.
+1. Open **Settings -> Select LLM** and choose a local model or an API connection.
+2. Click **Browse…** to select the folder to analyze.
+3. Choose **Use existing folder structure** or **Create category folders**. Select a separate destination if needed, and enable the analysis options you want.
+4. Click **Analyze folder**. In the review dialog, check the proposed folders and filenames. Edit any suggestions you want to change.
+5. Select the rows you want to process and click **Apply changes**. Use **Continue Later** to save suggestions and close the review without applying changes.
 
-If you want a guided walkthrough first, open **Help → Quick Start Guide**. For troubleshooting during setup or after a run, open **Help → FAQ**.
+For a guided walkthrough in the app, open **Help -> Quick Start Guide**.
 
 ### Using dry run and undo
 
-- In the results dialog, you can enable **"Dry run (preview only, do not move files)"** to preview planned moves. A preview dialog shows From/To without moving any files.
-- After a real sort, the app saves a persistent undo plan. You can revert later via **Edit → "Undo last run"** (best-effort; skips conflicts/changes).
-
-3. Tick off the checkboxes on the main window according to your preferences.
-4. Click **Analyze folder**. The app will scan each file and/or directory based on your selected options.
-
-Recursive scans intentionally skip recognized structured project roots, including Unity, Unreal, Godot, conservative Blender project folders, Git repositories, and common source-code project layouts. This protects folders where moving individual files can break project-relative links, imports, metadata, or build files.
-
-5. A review dialog will appear. Verify the assigned categories (and subcategories, if enabled in step 3).
-6. Click **Apply changes** to apply the selected moves and renames, or **Continue Later** to postpone. You can always resume where you left off since categorization results are saved.
+- In the review dialog, enable **Dry run (preview only, do not move files)** and click **Dry run preview** to see the planned moves and renames.
+- After applying changes, use **Edit -> Undo last run** to reverse the latest run. Undo skips files when it detects a conflict or a change that makes reversal unsafe.
 
 ---
 
 ## Sorting a Remote Directory (e.g., NAS)
 
-Follow the steps in [How to Use](#how-to-use), but modify **step 2** as follows:  
+Connect to the network share first, then select it in AI File Sorter with
+**Browse…**.
 
-- **Windows:** Assign a drive letter (e.g., `Z:` or `X:`) to your network share ([instructions here](https://support.microsoft.com/en-us/windows/map-a-network-drive-in-windows-29ce55d1-34e3-a7e2-4801-131475f9557d)).  
-- **Linux & macOS:** Mount the network share to a local folder using a command like:  
-
-  ```sh
-  sudo mount -t cifs //192.168.1.100/shared_folder /mnt/nas -o username=myuser,password=mypass,uid=$(id -u),gid=$(id -g)
-  ```
-
-(Replace 192.168.1.100/shared_folder with your actual network location path and adjust options as needed.)
+- **Windows** - Map the share to a drive letter such as `Z:`. [Microsoft's network drive guide](https://support.microsoft.com/en-us/windows/map-a-network-drive-in-windows-29ce55d1-34e3-a7e2-4801-131475f9557d)
+- **macOS** - In Finder, choose **Go -> Connect to Server** and enter the share address, such as `smb://nas/shared_folder`. [Apple's guide to network shares](https://support.apple.com/guide/mac-help/connect-mac-shared-computers-servers-mchlp1140/mac)
+- **Linux** - Mount the share to a local directory such as `/mnt/nas`, then select that directory in the app.
 
 ---
 
 ## Contributing
 
-- Fork the repository and submit pull requests.
-- Report ordinary bugs or suggest features on the GitHub issue tracker.
-- Report suspected security vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
-- Follow the existing code style and documentation format.
+Guidelines for pull requests, bug reports, and language requests are in the
+[contribution guide](CONTRIBUTING.md).
 
 ---
 

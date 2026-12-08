@@ -667,8 +667,7 @@ UiTranslator::Dependencies MainAppUiBuilder::build_translator_dependencies(MainA
             app.delete_action,
             app.toggle_explorer_action,
             app.toggle_llm_action,
-            app.manage_folder_structure_plugins_action,
-            app.manage_storage_plugins_action,
+            app.manage_plugins_action,
             app.windows_explorer_extension_install_action,
             app.windows_explorer_extension_settings_action,
             app.windows_explorer_extension_activity_action,
@@ -839,6 +838,11 @@ void MainAppUiBuilder::build_settings_menu(MainApp& app) {
     app.settings_menu->addSeparator();
     app.toggle_llm_action = app.settings_menu->addAction(llm_menu_icon(app), QString());
     QObject::connect(app.toggle_llm_action, &QAction::triggered, &app, &MainApp::show_llm_selection_dialog);
+#ifdef AI_FILE_SORTER_LIGHT
+    app.manage_backends_action = app.settings_menu->addAction(QString());
+    app.manage_backends_action->setObjectName(QStringLiteral("manageLocalBackendsAction"));
+    QObject::connect(app.manage_backends_action, &QAction::triggered, &app, &MainApp::show_backend_management_dialog);
+#endif
 
     app.manage_whitelists_action = app.settings_menu->addAction(whitelist_menu_icon(app), QString());
     QObject::connect(app.manage_whitelists_action, &QAction::triggered, &app, &MainApp::show_whitelist_manager);
@@ -1027,26 +1031,13 @@ void MainAppUiBuilder::build_extensions_menu(MainApp& app) {
 
 void MainAppUiBuilder::build_plugins_menu(MainApp& app) {
     app.plugins_menu = app.menuBar()->addMenu(QString());
-    app.manage_folder_structure_plugins_action = app.plugins_menu->addAction(
+    app.manage_plugins_action = app.plugins_menu->addAction(
         icon_for(app, "preferences-plugin", QStyle::SP_DriveFDIcon),
         QString());
-    QObject::connect(app.manage_folder_structure_plugins_action,
+    QObject::connect(app.manage_plugins_action,
                      &QAction::triggered,
                      &app,
-                     &MainApp::show_folder_structure_plugin_dialog);
-
-    if (!app.is_development_mode()) {
-        return;
-    }
-
-    app.plugins_menu->addSeparator();
-    app.manage_storage_plugins_action = app.plugins_menu->addAction(
-        icon_for(app, "preferences-plugin", QStyle::SP_DriveFDIcon),
-        QString());
-    QObject::connect(app.manage_storage_plugins_action,
-                     &QAction::triggered,
-                     &app,
-                     &MainApp::show_storage_plugin_dialog);
+                     &MainApp::show_plugins_dialog);
 }
 
 void MainAppUiBuilder::build_development_menu(MainApp& app) {

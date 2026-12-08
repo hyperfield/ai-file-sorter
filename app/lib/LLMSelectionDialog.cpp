@@ -1,7 +1,11 @@
 #include "LLMSelectionDialog.hpp"
+#include "LocalBackendRuntime.hpp"
 
 #include "AppIconResources.hpp"
 #include "DialogUtils.hpp"
+#include "DownloadProgressStyle.hpp"
+#include "BackendSetupDialog.hpp"
+#include "BackendManagementDialog.hpp"
 #include "LlmCatalog.hpp"
 #include "LLMSelectionVisualBackendModel.hpp"
 #include "ErrorMessages.hpp"
@@ -62,46 +66,6 @@ long long local_file_size_or_zero(const std::string& path)
         return 0;
     }
     return static_cast<long long>(size);
-}
-
-void set_fixed_progress_width(QProgressBar* bar, int multiplier)
-{
-    if (!bar || multiplier <= 0) {
-        return;
-    }
-    const QSize hint = bar->sizeHint();
-    int base_width = hint.width();
-    if (base_width <= 0) {
-        base_width = 120;
-    }
-    bar->setFixedWidth(base_width * multiplier);
-
-    int base_height = hint.height();
-    if (base_height <= 0) {
-        base_height = std::max(12, bar->fontMetrics().height());
-    }
-    bar->setMinimumHeight(base_height);
-    bar->setMaximumHeight(base_height);
-}
-
-void apply_progress_style(QProgressBar* bar)
-{
-    if (!bar) {
-        return;
-    }
-#if defined(__APPLE__)
-    bar->setTextVisible(false);
-    bar->setStyleSheet(QStringLiteral(
-        "QProgressBar {"
-        " border: 1px solid #d0d0d0;"
-        " border-radius: 4px;"
-        " background: #f4f4f4;"
-        " }"
-        "QProgressBar::chunk {"
-        " background-color: #0a84ff;"
-        " border-radius: 3px;"
-        " }"));
-#endif
 }
 
 void apply_download_toggle_style(QToolButton* button)
@@ -225,6 +189,11 @@ LLMSelectionDialog::LLMSelectionDialog(Settings& settings, QWidget* parent)
     }
 
     selected_choice = settings.get_llm_choice();
+#ifdef AI_FILE_SORTER_LIGHT
+    if (selected_choice == LLMChoice::Unset && !LocalBackendRuntime::available()) {
+        selected_choice = LLMChoice::Remote_OpenAI;
+    }
+#endif
     selected_custom_id = settings.get_active_custom_llm_id();
     selected_custom_api_id = settings.get_active_custom_api_id();
     refresh_custom_lists();
@@ -317,6 +286,36 @@ void LLMSelectionDialog::setup_ui()
     api_layout->addWidget(api_provider_description);
     llm_source_tabs->addTab(local_page, tr("Local LLMs"));
     llm_source_tabs->addTab(api_page, tr("API connections"));
+#ifdef AI_FILE_SORTER_LIGHT
+    if (!LocalBackendRuntime::available()) {
+        const auto app_directory = Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString());
+        auto* hint = new QLabel(LocalBackendRuntime::installed(app_directory)
+            ? QCoreApplication::translate("BackendSetupDialog", "Backend installed. Restart AI File Sorter to use local models.")
+            : tr("Local backends are not installed."), local_page);
+        hint->setObjectName(QStringLiteral("localBackendSetupHint"));
+        hint->setWordWrap(true);
+        local_page->layout()->addWidget(hint);
+        auto* setup = new QPushButton(tr("Set up local backends..."), local_page);
+        setup->setObjectName(QStringLiteral("setupLocalBackendsButton"));
+        local_page->layout()->addWidget(setup);
+        connect(setup, &QPushButton::clicked, this, [this] {
+            if (ensure_local_backend() && restart_requested_) finish_acceptance();
+        });
+    }
+    auto* manage = new QPushButton(QCoreApplication::translate("BackendManagementDialog", "Manage local backends..."), local_page);
+    manage->setObjectName(QStringLiteral("manageLocalBackendsButton"));
+    local_page->layout()->addWidget(manage);
+    connect(manage, &QPushButton::clicked, this, [this] {
+        try {
+            BackendSetupDialog::Options options;
+            options.application_directory = Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString());
+            options.cache_directory = Utils::utf8_to_path(settings.get_config_dir()) / "backend-downloads";
+            BackendManagementDialog dialog(std::move(options), this);
+            dialog.exec();
+            if (dialog.restart_requested()) { restart_requested_ = true; finish_acceptance(); }
+        } catch (const std::exception& error) { DialogUtils::show_error_dialog(this, error.what()); }
+    });
+#endif
     refresh_local_model_choices();
 
     gemini_inputs = new QWidget(api_page);
@@ -512,11 +511,7 @@ void LLMSelectionDialog::setup_ui()
     status_label->setTextInteractionFlags(Qt::TextSelectableByMouse);
 
     progress_bar = new QProgressBar(download_section);
-    progress_bar->setRange(0, 100);
-    progress_bar->setValue(0);
-    progress_bar->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    set_fixed_progress_width(progress_bar, 3);
-    apply_progress_style(progress_bar);
+    DownloadProgressStyle::configure(progress_bar);
     progress_bar->setVisible(false);
 
     download_button = new QPushButton(tr("Download"), download_section);
@@ -744,9 +739,70 @@ void LLMSelectionDialog::showEvent(QShowEvent* event)
 
 void LLMSelectionDialog::accept()
 {
+    const bool uses_local_visual = settings.get_analyze_images_by_content()
+        && !is_http_visual_model_id(selected_visual_model_id_);
+    if ((!is_remote_choice(selected_choice) || uses_local_visual) && !ensure_local_backend()) {
+        return;
+    }
+    finish_acceptance();
+}
+
+void LLMSelectionDialog::finish_acceptance()
+{
     accepted_ = true;
     QDialog::accept();
 }
+
+bool LLMSelectionDialog::apply_backend_setup_result(const BackendSetupDialog& setup, int result)
+{
+    auto* hint = findChild<QLabel*>(QStringLiteral("localBackendSetupHint"));
+    if (hint && LocalBackendRuntime::installed(Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString()))) {
+        hint->setText(QCoreApplication::translate("BackendSetupDialog", "Backend installed. Restart AI File Sorter to use local models."));
+    }
+    const bool installed = result == QDialog::Accepted && setup.installation_ready();
+    restart_requested_ = installed && setup.restart_requested();
+    return installed;
+}
+
+bool LLMSelectionDialog::ensure_local_backend()
+{
+#ifdef AI_FILE_SORTER_TEST_BUILD
+    if (backend_setup_override_) return backend_setup_override_();
+#endif
+#ifdef AI_FILE_SORTER_LIGHT
+    if (!LocalBackendRuntime::available()) {
+        try {
+            BackendSetupDialog::Options options;
+            options.application_directory = Utils::utf8_to_path(QCoreApplication::applicationDirPath().toStdString());
+            options.cache_directory = Utils::utf8_to_path(settings.get_config_dir()) / "backend-downloads";
+            BackendSetupDialog setup(std::move(options), this);
+            const int result = setup.exec();
+            return apply_backend_setup_result(setup, result);
+        } catch (const std::exception& error) {
+            DialogUtils::show_error_dialog(this, error.what());
+            return false;
+        }
+    }
+#endif
+    return true;
+}
+
+#ifdef AI_FILE_SORTER_TEST_BUILD
+void LLMSelectionDialogTestAccess::set_backend_setup_handler(LLMSelectionDialog& dialog, std::function<bool()> handler)
+{
+    dialog.backend_setup_override_ = std::move(handler);
+}
+
+void LLMSelectionDialogTestAccess::confirm(LLMSelectionDialog& dialog)
+{
+    dialog.accept();
+}
+
+bool LLMSelectionDialogTestAccess::apply_backend_setup_result(LLMSelectionDialog& dialog, const BackendSetupDialog& setup, int result)
+{
+    return dialog.apply_backend_setup_result(setup, result);
+}
+#endif
 
 LLMChoice LLMSelectionDialog::get_selected_llm_choice() const
 {
@@ -1288,9 +1344,7 @@ void LLMSelectionDialog::update_download_info()
             + QStringLiteral("<br>")
             + format_markup_label(tr("File type"), tr("GGUF text model"), text_color)
             + QStringLiteral("<br>")
-            + format_markup_label(tr("Runtime"), QStringLiteral("llama.cpp"), text_color)
-            + QStringLiteral("<br>")
-            + format_markup_label(tr("Download URL setting"), QString::fromUtf8(entry->url_env), text_color);
+            + format_markup_label(tr("Runtime"), QStringLiteral("llama.cpp"), text_color);
         if (entry->visual_backend_id) {
             metadata += QStringLiteral("<br>")
                 + format_markup_label(tr("Model ID"), QString::fromUtf8(entry->visual_backend_id), text_color);
@@ -1636,9 +1690,6 @@ void LLMSelectionDialog::setup_visual_llm_download_entry(VisualLlmDownloadEntry&
                               palette().color(QPalette::Text).name())
         + QStringLiteral("<br>")
         + format_markup_label(tr("Runtime"), QStringLiteral("llama.cpp (MTMD)"),
-                              palette().color(QPalette::Text).name())
-        + QStringLiteral("<br>")
-        + format_markup_label(tr("Download URL setting"), QString::fromUtf8(artifact.url_env),
                               palette().color(QPalette::Text).name()));
 
     entry.file_size_label = new QLabel(group);
@@ -1648,11 +1699,7 @@ void LLMSelectionDialog::setup_visual_llm_download_entry(VisualLlmDownloadEntry&
     entry.status_label->setTextInteractionFlags(Qt::TextSelectableByMouse);
 
     entry.progress_bar = new QProgressBar(group);
-    entry.progress_bar->setRange(0, 100);
-    entry.progress_bar->setValue(0);
-    entry.progress_bar->setSizePolicy(QSizePolicy::Fixed, QSizePolicy::Fixed);
-    set_fixed_progress_width(entry.progress_bar, 3);
-    apply_progress_style(entry.progress_bar);
+    DownloadProgressStyle::configure(entry.progress_bar);
     entry.progress_bar->setVisible(false);
 
     entry.download_button = new QPushButton(tr("Download"), group);

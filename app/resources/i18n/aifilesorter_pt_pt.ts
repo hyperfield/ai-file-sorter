@@ -979,17 +979,6 @@ Clique em OK para ativar esta definição ou em Cancelar para a deixar desativad
             <translation>Instalar</translation>
         </message>
         <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="201"></location>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Get It</source>
-            <translation>Obter</translation>
-        </message>
-        <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Read more</source>
-            <translation>Ler mais</translation>
-        </message>
-        <message>
             <location filename="../../lib/FolderStructurePluginDialog.cpp" line="267"></location>
             <source>Available</source>
             <translation>Disponível</translation>
@@ -1268,13 +1257,13 @@ Estado: %4%5
         <name>FolderStructureUiText</name>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="64"></location>
-            <source>Johnny.Decimal Support</source>
-            <translation>Suporte Johnny.Decimal</translation>
+            <source>Numbered Folder Tools</source>
+            <translation>Ferramentas para pastas numeradas</translation>
         </message>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="77"></location>
-            <source>Adds Johnny.Decimal starter folders, archive recognition, validation, index views, next-folder creation, and routing guidance.</source>
-            <translation>Adiciona pastas iniciais Johnny.Decimal, reconhecimento de arquivo, validação, vistas de índice, criação da próxima pasta e orientação de encaminhamento.</translation>
+            <source>Create numbered folders, browse the archive index, and check your folder structure. Compatible with Johnny.Decimal.</source>
+            <translation>Crie pastas numeradas, consulte o índice do arquivo e verifique a estrutura das pastas. Compatível com Johnny.Decimal.</translation>
         </message>
     </context>
     <context>
@@ -1476,6 +1465,18 @@ Selecione uma pasta de destino mais específica ou reorganize este ramo.</transl
     </context>
     <context>
         <name>LLMSelectionDialog</name>
+        <message>
+            <source>Set up local backends...</source>
+            <translation>Configurar motores locais...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Os motores locais não estão instalados.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Feche a aplicação e execute Install-LocalBackends.ps1 com um pacote de motores correspondente. Depois, reinicie a aplicação.</translation>
+        </message>
         <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
@@ -1971,12 +1972,6 @@ Suporta: Nvidia (CUDA), Apple (Metal), CPU.</translation>
             <translation>Tempo de execução</translation>
         </message>
         <message>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1293"></location>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1641"></location>
-            <source>Download URL setting</source>
-            <translation>Definição da URL de download</translation>
-        </message>
-        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1296"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1631"></location>
             <source>Model ID</source>
@@ -1992,8 +1987,8 @@ Suporta: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         <name>MainApp</name>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2800"></location>
-            <source>Johnny.Decimal support available</source>
-            <translation>Suporte Johnny.Decimal disponível</translation>
+            <source>%1: available</source>
+            <translation>%1: disponível</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2803"></location>
@@ -2002,8 +1997,8 @@ Suporta: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2818"></location>
-            <source>The Johnny.Decimal Support plugin can add dedicated starter folders and routing guidance.</source>
-            <translation>O plugin Johnny.Decimal Support pode adicionar pastas iniciais dedicadas e orientação de encaminhamento.</translation>
+            <source>%1 can add dedicated starter folders and routing guidance.</source>
+            <translation>O plugin %1 pode adicionar pastas iniciais e sugestões de organização.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2821"></location>
@@ -2595,8 +2590,8 @@ Um código válido ocultará permanentemente este lembrete de apoio.</translatio
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2630"></location>
-            <source>The Johnny.Decimal plugin package is not available from the plugin catalog yet.</source>
-            <translation>O pacote de plugin Johnny.Decimal ainda não está disponível no catálogo de plugins.</translation>
+            <source>The %1 plugin package is not available from the plugin catalog yet.</source>
+            <translation>O pacote do plugin %1 ainda não está disponível no catálogo de plugins.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2631"></location>
@@ -2615,8 +2610,8 @@ Um código válido ocultará permanentemente este lembrete de apoio.</translatio
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2651"></location>
-            <source>Johnny.Decimal Support is installed. Run the analysis again to use the new folder guidance.</source>
-            <translation>Johnny.Decimal Support está instalado. Execute a análise novamente para usar a nova orientação de pastas.</translation>
+            <source>%1 is installed. Run the analysis again to use the new folder guidance.</source>
+            <translation>O plugin %1 está instalado. Execute novamente a análise para usar as novas sugestões de organização.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2819"></location>
@@ -2625,13 +2620,13 @@ Um código válido ocultará permanentemente este lembrete de apoio.</translatio
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2799"></location>
-            <source>Johnny.Decimal support disabled</source>
-            <translation>Suporte Johnny.Decimal desativado</translation>
+            <source>%1: disabled</source>
+            <translation>%1: desativado</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2812"></location>
-            <source>Johnny.Decimal Support is installed but disabled. Enable it to load its folder guidance.</source>
-            <translation>Johnny.Decimal Support está instalado mas desativado. Ative-o para carregar a sua orientação de pastas.</translation>
+            <source>%1 is installed but disabled. Enable it to load its folder guidance.</source>
+            <translation>O plugin %1 está instalado, mas desativado. Ative-o para carregar as sugestões de organização.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2813"></location>
@@ -2655,8 +2650,8 @@ Um código válido ocultará permanentemente este lembrete de apoio.</translatio
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2666"></location>
-            <source>Failed to enable Johnny.Decimal Support.</source>
-            <translation>Falha ao ativar o Johnny.Decimal Support.</translation>
+            <source>Failed to enable %1.</source>
+            <translation>Não foi possível ativar %1.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2673"></location>
@@ -2665,8 +2660,8 @@ Um código válido ocultará permanentemente este lembrete de apoio.</translatio
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2674"></location>
-            <source>Johnny.Decimal Support is enabled. Run the analysis again to use the folder guidance.</source>
-            <translation>Johnny.Decimal Support está ativado. Execute a análise novamente para usar a orientação de pastas.</translation>
+            <source>%1 is enabled. Run the analysis again to use the folder guidance.</source>
+            <translation>O plugin %1 está ativado. Execute novamente a análise para usar as sugestões de organização.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2259"></location>
@@ -3904,6 +3899,82 @@ Por favor atualize para continuar. Se escolher sair, a aplicação será encerra
             <source>Failed to uninstall plugin.</source>
             <translation>Falha ao desinstalar o plugin.</translation>
         </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="63"></location>
+            <source>Activate License...</source>
+            <translation>Activar licença...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Active</source>
+            <translation>Ativo</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Activation needed</source>
+            <translation>Ativação necessária</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="186"></location>
+            <source>Activating license...</source>
+            <translation>A ativar a licença...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="188"></location>
+            <source>License: %1</source>
+            <translation>Licença: %1</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="331"></location>
+            <source>Activate Plugin License</source>
+            <translation>Ativar licença do plugin</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="332"></location>
+            <source>Paste the license key for %1:</source>
+            <translation>Cole a chave de licença para %1:</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="359"></location>
+            <source>Activation failed</source>
+            <translation>Falha na ativação.</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="360"></location>
+            <source>Failed to activate the plugin license.</source>
+            <translation>Falha ao ativar a licença do plugin.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginPurchaseButton</name>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Get It</source>
+            <translation>Obter</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Read more</source>
+            <translation>Ler mais</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginsDialog</name>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="21"></location>
+            <source>Manage plugins</source>
+            <translation>Gerir plugins</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="25"></location>
+            <source>Folder structure plugins</source>
+            <translation>Plugins de estrutura de pastas</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="27"></location>
+            <source>Storage plugins</source>
+            <translation>Plugins de armazenamento</translation>
+        </message>
     </context>
     <context>
         <name>UiTranslator</name>
@@ -4023,9 +4094,9 @@ Por favor atualize para continuar. Se escolher sair, a aplicação será encerra
             <translation>Selecionar &amp;LLM…</translation>
         </message>
         <message>
-            <location filename="../../lib/UiTranslator.cpp" line="65"></location>
-            <source>Manage storage plugins…</source>
-            <translation>Gerir plugins de armazenamento…</translation>
+            <location filename="../../lib/UiTranslator.cpp" line="62"></location>
+            <source>Manage plugins</source>
+            <translation>Gerir plugins</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="67"></location>
@@ -4192,11 +4263,6 @@ Por favor atualize para continuar. Se escolher sair, a aplicação será encerra
             <location filename="../../lib/UiTranslator.cpp" line="257"></location>
             <source>Create folder structure...</source>
             <translation>Criar estrutura de pastas...</translation>
-        </message>
-        <message>
-            <location filename="../../lib/UiTranslator.cpp" line="63"></location>
-            <source>Manage folder structure plugins...</source>
-            <translation>Gerir plugins de estrutura de pastas...</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="230"></location>
@@ -4671,6 +4737,179 @@ Por favor atualize para continuar. Se escolher sair, a aplicação será encerra
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>A lista predefinida não pode ser removida.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Motores de modelos locais</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Instale um motor para executar modelos locais de texto e imagem neste computador. Os ficheiros dos modelos são transferidos separadamente.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Apenas CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>A verificar a compatibilidade do sistema...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Transferir e instalar</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Instalar a partir de ZIP...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Funciona na CPU. A transferência mais pequena.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Utiliza o motor GPU selecionado e inclui um motor CPU separado como alternativa.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Tamanho instalado %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Motor instalado. Reinicie o AI File Sorter para utilizar modelos locais.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Utilize uma origem HTTPS ou instale um pacote ZIP correspondente.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 transferidos</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Reinicie o AI File Sorter antes de alterar os motores instalados.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>A verificar e instalar...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>Reiniciar AI File Sorter</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Reiniciar mais tarde</translation>
+        </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>As alterações dos motores estão prontas. Reinicie o AI File Sorter para as aplicar.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>Não foi possível guardar as definições do modelo selecionado. A aplicação permanecerá aberta.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>Não foi possível reiniciar o AI File Sorter. Feche e volte a abrir a aplicação manualmente.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Gerir motores locais...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>As alterações são aplicadas após reiniciar. Os ficheiros dos modelos são mantidos. Os motores GPU requerem um motor CPU de reserva.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Este computador</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Instalar...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Remover todos</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Detetar novamente o hardware</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Cancelar alterações pendentes</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Instalado</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Não instalado</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Instalação pendente</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Remoção pendente</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Suportado</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Não suportado neste computador</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Reinstalar...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Remover todos os motores?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>Remover %1?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>O suporte de hardware mudou. Reveja os motores locais deste computador.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Agora não</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Back-end</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Estado</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Remover</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Não foi possível aplicar as alterações dos motores. Reveja as alterações pendentes na gestão dos motores.</translation>
         </message>
     </context>
 </TS>

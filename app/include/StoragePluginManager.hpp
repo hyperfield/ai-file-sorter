@@ -1,5 +1,6 @@
 #pragma once
 
+#include <memory>
 #include <filesystem>
 #include <mutex>
 #include <optional>
@@ -7,6 +8,8 @@
 #include <unordered_map>
 #include <vector>
 
+#include "PluginEntitlementService.hpp"
+#include "PluginLicenseActivator.hpp"
 #include "StoragePluginLoader.hpp"
 #include "StoragePluginManifest.hpp"
 #include "StoragePluginPackageFetcher.hpp"
@@ -23,6 +26,8 @@ class StoragePluginManager {
     struct InstalledPluginRecord {
         std::string id;
         std::string version;
+        /** @brief Verified manifest from the installed data-only archive, when present. */
+        std::optional<StoragePluginManifest> declarative_manifest;
     };
 
     /**
@@ -32,11 +37,12 @@ class StoragePluginManager {
      * @param download_fn Optional fetch override used
      * primarily by tests.
      * @param trusted_package_keys Trusted public keys for signed storage package archives.
-
+     * @param entitlement_service Optional local receipt verifier. Defaults to the app's configured keys.
      */
     explicit StoragePluginManager(std::string config_dir,
                                   StoragePluginPackageFetcher::DownloadFunction download_fn = {},
-                                  std::vector<StoragePluginPackagePublicKey> trusted_package_keys = {});
+                                  std::vector<StoragePluginPackagePublicKey> trusted_package_keys = {},
+                                  std::shared_ptr<const PluginEntitlementService> entitlement_service = {});
 
     /**
      * @brief Returns the managed manifest directory for a config directory.
@@ -64,8 +70,9 @@ class StoragePluginManager {
     static std::filesystem::path download_directory_for_config_dir(const std::string& config_dir);
 
     /**
-     * @brief Returns the merged view of built-in, installed, and remote-catalog plugin entries.
-     * @return Available plugin manifests for the current runtime.
+     * @brief Returns plugin entries offered by the manager for the current runtime.
+     * @note Commercial builds omit the uninstalled legacy compatibility offer; existing installs remain visible.
+     * @return Merged built-in, installed, and remote-catalog offers.
      */
     std::vector<StoragePluginManifest> available_plugins() const;
     /**
@@ -119,6 +126,25 @@ class StoragePluginManager {
      * @return Installed plugin id list.
      */
     std::vector<std::string> installed_plugin_ids() const;
+    /**
+     * @brief Returns the installed manifests whose providers may be activated.
+     * @return Verified declarative manifests with valid entitlements and installed legacy manifests.
+     */
+    std::vector<StoragePluginManifest> installed_plugin_manifests() const;
+    /**
+     * @brief Checks whether a storage plugin's license requirement is satisfied locally.
+     * @param manifest Manifest describing the licensing requirement.
+     * @return True for a free plugin or a plugin unlocked by a local entitlement.
+     */
+    bool has_required_entitlement(const StoragePluginManifest& manifest) const;
+    /**
+     * @brief Activates a storage plugin license and verifies access to the selected plugin.
+     * @param manifest Manifest of the selected licensed plugin.
+     * @param license_key User-provided license key.
+     * @return Activation result with a failure message if the selected plugin remains locked.
+     */
+    PluginLicenseActivationResult activate_license(const StoragePluginManifest& manifest,
+                                                   const std::string& license_key) const;
     /**
      * @brief Installs a plugin by id from local or remote sources.
      * @param plugin_id Plugin identifier.
@@ -220,9 +246,19 @@ class StoragePluginManager {
      * @brief Installs a fully materialized manifest into managed state.
      * @param manifest Plugin manifest to persist and activate.
      * @param error Optional output for a user-facing failure description.
+     * @param verified_builtin_archive Staged, verified archive for a declarative bundle.
      * @return True when the manifest installs successfully.
      */
-    bool install_manifest(const StoragePluginManifest& manifest, std::string* error = nullptr);
+    bool install_manifest(const StoragePluginManifest& manifest, std::string* error = nullptr,
+                          const std::filesystem::path& verified_builtin_archive = {});
+    /**
+     * @brief Revalidates a previously installed data-only package.
+     * @param plugin_id Expected plugin identifier from install state.
+     * @param version Expected plugin version from install state.
+     * @return Its authenticated manifest, or an empty value if verification failed.
+     */
+    std::optional<StoragePluginManifest> load_installed_builtin(
+        const std::string& plugin_id, const std::string& version) const;
     /**
      * @brief Persists a manifest into the managed manifest directory.
      * @param manifest Plugin manifest to persist.
@@ -264,6 +300,7 @@ class StoragePluginManager {
     StoragePluginLoader loader_;
     StoragePluginPackageFetcher package_fetcher_;
     std::vector<StoragePluginPackagePublicKey> trusted_package_keys_;
+    std::shared_ptr<const PluginEntitlementService> entitlement_service_;
     std::string remote_catalog_url_;
     std::unordered_map<std::string, InstalledPluginRecord> installed_plugins_;
     std::vector<StoragePluginManifest> remote_catalog_manifests_;

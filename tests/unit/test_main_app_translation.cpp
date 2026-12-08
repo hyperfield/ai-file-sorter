@@ -957,22 +957,39 @@ TEST_CASE("What's New content is packaged for the current app version", "[releas
     const QString version = QString::fromStdString(APP_VERSION.to_numeric_string());
     const QString markdown = WhatsNewContent::markdown_for_version(version);
 
-    REQUIRE(markdown.contains(QStringLiteral("Highlights")));
-    REQUIRE(markdown.contains(QStringLiteral("existing folder structure")));
-    REQUIRE(markdown.contains(QStringLiteral("filename word limits")));
-    REQUIRE(markdown.contains(QStringLiteral("Qwen3.5 4B")));
-    REQUIRE(markdown.contains(QStringLiteral("Metal backend detection")));
-    REQUIRE(markdown.contains(QStringLiteral("image-analysis benchmark")));
-    REQUIRE(markdown.startsWith(QStringLiteral("## Highlights\n\n- Sort into an existing folder structure")));
-    REQUIRE(markdown.section(QStringLiteral("\n- "), 2, 2).startsWith(QStringLiteral("Refined folder routing")));
+    REQUIRE(markdown.startsWith(QStringLiteral("## Highlights\n\n- Get started with the smaller **Light** edition")));
+    REQUIRE(markdown.contains(QStringLiteral("locally synced Dropbox folders")));
+    REQUIRE(markdown.contains(QStringLiteral("without periodic online license checks")));
+    REQUIRE(markdown.contains(QStringLiteral("non-English filenames on Windows")));
 
-    REQUIRE(WhatsNewContent::markdown_for_version(version, Language::English) == markdown);
+    const QString v2_0_version = QStringLiteral("2.0.0");
+    const QString v2_0_notes = WhatsNewContent::markdown_for_version(v2_0_version);
+    REQUIRE(v2_0_notes.startsWith(QStringLiteral("## Highlights\n\n- Sort into an existing folder structure")));
+    REQUIRE(v2_0_notes.section(QStringLiteral("\n- "), 2, 2).startsWith(QStringLiteral("Refined folder routing")));
+    REQUIRE(v2_0_notes.contains(QStringLiteral("filename word limits")));
+    REQUIRE(v2_0_notes.contains(QStringLiteral("Metal backend detection")));
+    REQUIRE(v2_0_notes.contains(QStringLiteral("image-analysis benchmark")));
+
     for (const auto& locale : kInterfaceLanguages) {
         CAPTURE(locale.code);
         const QString notes = WhatsNewContent::markdown_for_version(version, locale.id);
-        REQUIRE(notes.section(QStringLiteral("\n- "), 3, 3).contains(QStringLiteral("Qwen3.5 4B")));
+        CHECK(WhatsNewContent::markdown_for_version(QStringLiteral("2.1.1"), locale.id) ==
+              WhatsNewContent::markdown_for_version(QStringLiteral("2.1.0"), locale.id));
+        CHECK(WhatsNewContent::markdown_for_version(QStringLiteral("2.1.2"), locale.id) ==
+              WhatsNewContent::markdown_for_version(QStringLiteral("2.1.0"), locale.id));
+        REQUIRE(notes.contains(QStringLiteral("**Light**")));
+        REQUIRE(notes.contains(QStringLiteral("**Cloud Folder Tools**")));
+        REQUIRE(notes.contains(QStringLiteral("Dropbox")));
+        REQUIRE(notes.contains(QStringLiteral("OneDrive")));
+        REQUIRE_FALSE(notes.contains(QStringLiteral("Johnny.Decimal Support")));
+        REQUIRE(notes.count(QStringLiteral("\n- ")) == 5);
+        const QString localized_v2_0 = WhatsNewContent::markdown_for_version(v2_0_version, locale.id);
+        REQUIRE(localized_v2_0.section(QStringLiteral("\n- "), 3, 3).contains(QStringLiteral("Qwen3.5 4B")));
         if (locale.id != Language::English) {
             REQUIRE(notes != markdown);
+            REQUIRE(localized_v2_0 != v2_0_notes);
+        } else {
+            REQUIRE(notes == markdown);
         }
     }
 
@@ -1389,11 +1406,18 @@ TEST_CASE("Bundled catalogs translate previously hidden dialogs and metadata", "
     struct Message { const char* context; const char* source; };
     const Message messages[] = {
         {"FolderStructureTemplates", "Media type folders"},
-        {"FolderStructureUiText", "Johnny.Decimal Support"},
+        {"FolderStructureUiText", "Numbered Folder Tools"},
+        {"FolderStructureUiText", "Create numbered folders, browse the archive index, and check your folder structure. Compatible with Johnny.Decimal."},
         {"FolderStructurePluginDialog", "Check for Updates"},
         {"FolderStructurePluginInstallFlow", "Activate Plugin License"},
         {"CacheMaintenanceDialog", "Clear cache"},
         {"StoragePluginDialog", "Manage Storage Plugins"},
+        {"PluginPurchaseButton", "Get It"},
+        {"PluginPurchaseButton", "Read more"},
+        {"UiTranslator", "Manage plugins"},
+        {"PluginsDialog", "Manage plugins"},
+        {"PluginsDialog", "Folder structure plugins"},
+        {"PluginsDialog", "Storage plugins"},
         {"VisualModelCatalog", "Qwen3.5 4B (text model)"},
         {"ReviewHistoryDialog", "Rename and Categorization History"},
     };
@@ -1447,6 +1471,7 @@ TEST_CASE("New European UI locales persist and load their bundled resources", "[
         REQUIRE_FALSE(help.isEmpty());
         REQUIRE_FALSE(help.contains(QStringLiteral("# Quick Start Guide")));
         for (const QString& version : {QString::fromStdString(APP_VERSION.to_numeric_string()),
+                                      QStringLiteral("2.0.0"),
                                       QStringLiteral("1.9.2"), QStringLiteral("1.9.1"), QStringLiteral("1.9.0")}) {
             const auto notes = WhatsNewContent::markdown_for_version(version, locale.id);
             REQUIRE_FALSE(notes.isEmpty());

@@ -170,7 +170,7 @@ std::string licensed_plugin_manifest() {
     return std::string(R"json({
   "id": "johnny_decimal_support",
   "name": "Johnny.Decimal Support",
-  "description": "Adds Johnny.Decimal structure guidance.",
+  "description": "Adds Johnny.Decimal starter folders, recognition, and routing guidance.",
   "version": "1.0.0",
   "entry_point_kind": "folder_structure_profile",
   "platforms": [")json") +
@@ -466,6 +466,50 @@ TEST_CASE("PluginEntitlementService verifies signed device receipts") {
     CHECK_FALSE(service.has_entitlement("other_product", "johnny_decimal_support"));
 }
 
+TEST_CASE("PluginEntitlementService keeps cached activations after the legacy offline window") {
+    TempDir config_dir;
+    PluginEntitlementService service(config_dir.path(), {test_entitlement_public_key()});
+    const QByteArray payload = entitlement_payload(service.device_id(), QStringLiteral("2000-01-01T00:00:00Z"));
+    const auto encode = [](const QByteArray& bytes) {
+        return QString::fromLatin1(bytes.toBase64(QByteArray::Base64UrlEncoding | QByteArray::OmitTrailingEquals));
+    };
+    const QJsonObject signature{{"algorithm", "ed25519"}, {"key_id", kTestKeyId},
+                                {"value", encode(sign_ed25519(payload))}};
+    const QJsonObject wrapper{{"schema_version", 1}, {"payload", encode(payload)}, {"signature", signature}};
+    const std::string original_bytes = QJsonDocument(wrapper).toJson(QJsonDocument::Compact).toStdString();
+    const auto receipts = PluginEntitlementService::receipt_directory_for_config_dir(config_dir.path());
+    std::filesystem::create_directories(receipts);
+    const auto receipt_path = receipts / "existing-activation.json";
+    {
+        std::ofstream receipt(receipt_path, std::ios::binary);
+        receipt << original_bytes;
+        REQUIRE(receipt.good());
+    }
+
+    PluginEntitlementService reopened(config_dir.path(), {test_entitlement_public_key()});
+    CHECK(reopened.has_entitlement("johnny_decimal_support", "johnny_decimal_support"));
+    CHECK_FALSE(reopened.has_entitlement("other_product", "johnny_decimal_support"));
+    CHECK_FALSE(reopened.has_entitlement("johnny_decimal_support", "other_plugin"));
+    CHECK(read_binary_file(receipt_path) == original_bytes);
+}
+
+TEST_CASE("PluginEntitlementService stores activations without a renewal deadline") {
+    TempDir config_dir;
+    PluginEntitlementService service(config_dir.path(), {test_entitlement_public_key()});
+    QJsonObject object = QJsonDocument::fromJson(
+        entitlement_payload(service.device_id(), QStringLiteral("2000-01-01T00:00:00Z"))).object();
+    SECTION("The legacy offline window has elapsed") {}
+    SECTION("The legacy offline window is absent") { object.remove("offline_until"); }
+    SECTION("The legacy offline window is null") { object.insert("offline_until", QJsonValue::Null); }
+    const QByteArray payload = QJsonDocument(object).toJson(QJsonDocument::Compact);
+
+    std::string error;
+    REQUIRE(service.store_receipt(payload, sign_ed25519(payload), kTestKeyId, &error));
+    CHECK(error.empty());
+    PluginEntitlementService reopened(config_dir.path(), {test_entitlement_public_key()});
+    CHECK(reopened.has_entitlement("johnny_decimal_support", "johnny_decimal_support"));
+}
+
 TEST_CASE("PluginEntitlementService rejects invalid receipts") {
     TempDir config_dir;
     PluginEntitlementService service(config_dir.path(), {test_entitlement_public_key()});
@@ -479,9 +523,16 @@ TEST_CASE("PluginEntitlementService rejects invalid receipts") {
     CHECK(error.find("signature") != std::string::npos);
 
     error.clear();
-    const QByteArray expired_payload = entitlement_payload(service.device_id(), QStringLiteral("2000-01-01T00:00:00Z"));
-    CHECK_FALSE(service.store_receipt(expired_payload, sign_ed25519(expired_payload), kTestKeyId, &error));
-    CHECK(error.find("expired") != std::string::npos);
+    CHECK_FALSE(service.store_receipt(valid_payload, sign_ed25519(valid_payload), "untrusted-key", &error));
+    CHECK(error.find("untrusted") != std::string::npos);
+
+    for (const auto* status : {"revoked", "refunded", "expired"}) {
+        error.clear();
+        const QByteArray inactive_payload = entitlement_payload(
+            service.device_id(), QStringLiteral("2000-01-01T00:00:00Z"), QString::fromLatin1(status));
+        CHECK_FALSE(service.store_receipt(inactive_payload, sign_ed25519(inactive_payload), kTestKeyId, &error));
+        CHECK(error.find("active entitlement") != std::string::npos);
+    }
 
     error.clear();
     const QByteArray other_device_payload = entitlement_payload("dev_other", QStringLiteral("2999-01-01T00:00:00Z"));
@@ -642,8 +693,9 @@ TEST_CASE("FolderStructurePluginManager installs licensed plugins with entitleme
 
     auto entitlement_service = std::make_shared<PluginEntitlementService>(
         config_dir.path(), std::vector<PluginEntitlementPublicKey>{test_entitlement_public_key()});
+    // A previously activated license keeps working after its legacy offline window.
     const QByteArray payload =
-        entitlement_payload(entitlement_service->device_id(), QStringLiteral("2999-01-01T00:00:00Z"));
+        entitlement_payload(entitlement_service->device_id(), QStringLiteral("2000-01-01T00:00:00Z"));
     std::string error;
     REQUIRE(entitlement_service->store_receipt(payload, sign_ed25519(payload), kTestKeyId, &error));
 
@@ -767,7 +819,8 @@ TEST_CASE("FolderStructurePluginDialog lists remote catalog plugins") {
     auto* item = plugin_list->topLevelItem(0);
     REQUIRE(item != nullptr);
     CHECK(item->text(0) == QStringLiteral("Available"));
-    CHECK(item->text(1) == QStringLiteral("Johnny.Decimal Support"));
+    CHECK(item->text(1) == QStringLiteral("Numbered Folder Tools"));
+    CHECK(item->toolTip(1).contains(QStringLiteral("Compatible with Johnny.Decimal.")));
     CHECK(item->text(2) == QStringLiteral("1.0.0"));
 
     QPushButton* activate_button = nullptr;
@@ -808,11 +861,18 @@ TEST_CASE("FolderStructurePluginDialog shows read-more action for installed acti
     std::string error;
     REQUIRE(entitlement_service->store_receipt(payload, sign_ed25519(payload), kTestKeyId, &error));
 
+    FolderStructurePluginManager legacy_manager(config_dir.path().string(), {test_public_key()}, entitlement_service);
+    REQUIRE(legacy_manager.install_from_archive(archive_path, nullptr, &error));
+
+    auto reopened_entitlement_service = std::make_shared<PluginEntitlementService>(
+        config_dir.path(), std::vector<PluginEntitlementPublicKey>{test_entitlement_public_key()});
     auto manager = std::make_shared<FolderStructurePluginManager>(
         config_dir.path().string(), std::vector<FolderStructurePluginPublicKey>{test_public_key()},
-        entitlement_service);
-    REQUIRE(manager->install_from_archive(archive_path, nullptr, &error));
-
+        reopened_entitlement_service);
+    const auto installed = manager->installed_plugins();
+    REQUIRE(installed.size() == 1);
+    CHECK(installed.front().name == "Johnny.Decimal Support");
+    CHECK(manager->has_plugin_entitlement(installed.front().product_id, installed.front().id));
     FolderStructurePluginDialog dialog(manager);
 
     auto* plugin_list = dialog.findChild<QTreeWidget*>();
@@ -821,6 +881,8 @@ TEST_CASE("FolderStructurePluginDialog shows read-more action for installed acti
     auto* item = plugin_list->topLevelItem(0);
     REQUIRE(item != nullptr);
     CHECK(item->checkState(0) == Qt::Checked);
+    CHECK(item->text(1) == QStringLiteral("Numbered Folder Tools"));
+    CHECK(item->toolTip(1).contains(QStringLiteral("Compatible with Johnny.Decimal.")));
 
     QPushButton* read_more_button = nullptr;
     QPushButton* obtain_button = nullptr;

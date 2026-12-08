@@ -979,17 +979,6 @@ Klik op OK om deze instelling in te schakelen of op Annuleren om deze uitgeschak
             <translation>Installeren</translation>
         </message>
         <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="201"></location>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Get It</source>
-            <translation>Ophalen</translation>
-        </message>
-        <message>
-            <location filename="../../lib/FolderStructurePluginDialog.cpp" line="377"></location>
-            <source>Read more</source>
-            <translation>Meer lezen</translation>
-        </message>
-        <message>
             <location filename="../../lib/FolderStructurePluginDialog.cpp" line="267"></location>
             <source>Available</source>
             <translation>Beschikbaar</translation>
@@ -1268,13 +1257,13 @@ Status: %4%5
         <name>FolderStructureUiText</name>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="64"></location>
-            <source>Johnny.Decimal Support</source>
-            <translation>Johnny.Decimal-ondersteuning</translation>
+            <source>Numbered Folder Tools</source>
+            <translation>Hulpmiddelen voor genummerde mappen</translation>
         </message>
         <message>
             <location filename="../../include/FolderStructureUiText.hpp" line="77"></location>
-            <source>Adds Johnny.Decimal starter folders, archive recognition, validation, index views, next-folder creation, and routing guidance.</source>
-            <translation>Voegt Johnny.Decimal-startmappen, archiefherkenning, validatie, indexweergaven, aanmaken van volgende map en routeringsadvies toe.</translation>
+            <source>Create numbered folders, browse the archive index, and check your folder structure. Compatible with Johnny.Decimal.</source>
+            <translation>Maak genummerde mappen, blader door de archiefindex en controleer je mappenstructuur. Compatibel met Johnny.Decimal.</translation>
         </message>
     </context>
     <context>
@@ -1476,6 +1465,18 @@ Kies een specifiekere doelmap of reorganiseer deze tak.</translation>
     </context>
     <context>
         <name>LLMSelectionDialog</name>
+        <message>
+            <source>Set up local backends...</source>
+            <translation>Lokale backends instellen...</translation>
+        </message>
+        <message>
+            <source>Local backends are not installed.</source>
+            <translation>Lokale backends zijn niet geïnstalleerd.</translation>
+        </message>
+        <message>
+            <source>Close the app and run Install-LocalBackends.ps1 with a matching backend pack, then restart.</source>
+            <translation>Sluit de app en voer Install-LocalBackends.ps1 uit met een bijbehorend backendpakket. Start de app daarna opnieuw.</translation>
+        </message>
         <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="206"></location>
             <source>Choose LLM Mode</source>
@@ -1971,12 +1972,6 @@ Ondersteunt: Nvidia (CUDA), Apple (Metal), CPU.</translation>
             <translation>Uitvoeringsomgeving</translation>
         </message>
         <message>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1293"></location>
-            <location filename="../../lib/LLMSelectionDialog.cpp" line="1641"></location>
-            <source>Download URL setting</source>
-            <translation>Instelling voor download-URL</translation>
-        </message>
-        <message>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1296"></location>
             <location filename="../../lib/LLMSelectionDialog.cpp" line="1631"></location>
             <source>Model ID</source>
@@ -1992,8 +1987,8 @@ Ondersteunt: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         <name>MainApp</name>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2800"></location>
-            <source>Johnny.Decimal support available</source>
-            <translation>Johnny.Decimal-ondersteuning beschikbaar</translation>
+            <source>%1: available</source>
+            <translation>%1: beschikbaar</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2803"></location>
@@ -2002,8 +1997,8 @@ Ondersteunt: Nvidia (CUDA), Apple (Metal), CPU.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2818"></location>
-            <source>The Johnny.Decimal Support plugin can add dedicated starter folders and routing guidance.</source>
-            <translation>De Johnny.Decimal Support-plugin kan speciale startmappen en routeringsadvies toevoegen.</translation>
+            <source>%1 can add dedicated starter folders and routing guidance.</source>
+            <translation>%1 kan speciale startmappen en sorteeradviezen toevoegen.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2821"></location>
@@ -2595,8 +2590,8 @@ Een geldige code verbergt deze steunherinnering permanent.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2630"></location>
-            <source>The Johnny.Decimal plugin package is not available from the plugin catalog yet.</source>
-            <translation>Het Johnny.Decimal pluginpakket is nog niet beschikbaar in de plugincatalogus.</translation>
+            <source>The %1 plugin package is not available from the plugin catalog yet.</source>
+            <translation>Het pakket voor %1 is nog niet beschikbaar in de plug-incatalogus.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2631"></location>
@@ -2615,8 +2610,8 @@ Een geldige code verbergt deze steunherinnering permanent.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2651"></location>
-            <source>Johnny.Decimal Support is installed. Run the analysis again to use the new folder guidance.</source>
-            <translation>Johnny.Decimal-ondersteuning is geïnstalleerd. Voer de analyse opnieuw uit om de nieuwe maprichtlijnen te gebruiken.</translation>
+            <source>%1 is installed. Run the analysis again to use the new folder guidance.</source>
+            <translation>%1 is geïnstalleerd. Voer de analyse opnieuw uit om de nieuwe maprichtlijnen te gebruiken.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2819"></location>
@@ -2625,13 +2620,13 @@ Een geldige code verbergt deze steunherinnering permanent.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2799"></location>
-            <source>Johnny.Decimal support disabled</source>
-            <translation>Johnny.Decimal-ondersteuning uitgeschakeld</translation>
+            <source>%1: disabled</source>
+            <translation>%1: uitgeschakeld</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2812"></location>
-            <source>Johnny.Decimal Support is installed but disabled. Enable it to load its folder guidance.</source>
-            <translation>Johnny.Decimal-ondersteuning is geïnstalleerd maar uitgeschakeld. Schakel deze in om de maprichtlijnen te laden.</translation>
+            <source>%1 is installed but disabled. Enable it to load its folder guidance.</source>
+            <translation>%1 is geïnstalleerd maar uitgeschakeld. Schakel de plug-in in om de maprichtlijnen te laden.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2813"></location>
@@ -2655,8 +2650,8 @@ Een geldige code verbergt deze steunherinnering permanent.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2666"></location>
-            <source>Failed to enable Johnny.Decimal Support.</source>
-            <translation>Inschakelen van Johnny.Decimal-ondersteuning is mislukt.</translation>
+            <source>Failed to enable %1.</source>
+            <translation>Kan %1 niet inschakelen.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2673"></location>
@@ -2665,8 +2660,8 @@ Een geldige code verbergt deze steunherinnering permanent.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2674"></location>
-            <source>Johnny.Decimal Support is enabled. Run the analysis again to use the folder guidance.</source>
-            <translation>Johnny.Decimal-ondersteuning is ingeschakeld. Voer de analyse opnieuw uit om de maprichtlijnen te gebruiken.</translation>
+            <source>%1 is enabled. Run the analysis again to use the folder guidance.</source>
+            <translation>%1 is ingeschakeld. Voer de analyse opnieuw uit om de maprichtlijnen te gebruiken.</translation>
         </message>
         <message>
             <location filename="../../lib/MainApp.cpp" line="2259"></location>
@@ -3904,6 +3899,82 @@ Werk bij om door te gaan. Als u ervoor kiest af te sluiten, wordt de toepassing 
             <source>Failed to uninstall plugin.</source>
             <translation>Verwijderen van plug-in mislukt.</translation>
         </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="63"></location>
+            <source>Activate License...</source>
+            <translation>Licentie activeren...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Active</source>
+            <translation>Actief</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="184"></location>
+            <source>Activation needed</source>
+            <translation>Activering vereist</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="186"></location>
+            <source>Activating license...</source>
+            <translation>Licentie wordt geactiveerd...</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="188"></location>
+            <source>License: %1</source>
+            <translation>Licentie: %1</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="331"></location>
+            <source>Activate Plugin License</source>
+            <translation>Plug-inlicentie activeren</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="332"></location>
+            <source>Paste the license key for %1:</source>
+            <translation>Plak de licentiesleutel voor %1:</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="359"></location>
+            <source>Activation failed</source>
+            <translation>Activering mislukt</translation>
+        </message>
+        <message>
+            <location filename="../../lib/StoragePluginDialog.cpp" line="360"></location>
+            <source>Failed to activate the plugin license.</source>
+            <translation>Activeren van de plug-inlicentie is mislukt.</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginPurchaseButton</name>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Get It</source>
+            <translation>Ophalen</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginPurchaseButton.cpp" line="82"></location>
+            <source>Read more</source>
+            <translation>Meer lezen</translation>
+        </message>
+    </context>
+    <context>
+        <name>PluginsDialog</name>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="21"></location>
+            <source>Manage plugins</source>
+            <translation>Plugins beheren</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="25"></location>
+            <source>Folder structure plugins</source>
+            <translation>Mapstructuur-plugins</translation>
+        </message>
+        <message>
+            <location filename="../../lib/PluginsDialog.cpp" line="27"></location>
+            <source>Storage plugins</source>
+            <translation>Opslagplugins</translation>
+        </message>
     </context>
     <context>
         <name>UiTranslator</name>
@@ -4023,9 +4094,9 @@ Werk bij om door te gaan. Als u ervoor kiest af te sluiten, wordt de toepassing 
             <translation>Selecteer &amp;LLM…</translation>
         </message>
         <message>
-            <location filename="../../lib/UiTranslator.cpp" line="65"></location>
-            <source>Manage storage plugins…</source>
-            <translation>Opslagplugins beheren…</translation>
+            <location filename="../../lib/UiTranslator.cpp" line="62"></location>
+            <source>Manage plugins</source>
+            <translation>Plugins beheren</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="67"></location>
@@ -4192,11 +4263,6 @@ Werk bij om door te gaan. Als u ervoor kiest af te sluiten, wordt de toepassing 
             <location filename="../../lib/UiTranslator.cpp" line="257"></location>
             <source>Create folder structure...</source>
             <translation>Mapstructuur maken...</translation>
-        </message>
-        <message>
-            <location filename="../../lib/UiTranslator.cpp" line="63"></location>
-            <source>Manage folder structure plugins...</source>
-            <translation>Mapstructuur-plugins beheren...</translation>
         </message>
         <message>
             <location filename="../../lib/UiTranslator.cpp" line="230"></location>
@@ -4671,6 +4737,179 @@ Werk bij om door te gaan. Als u ervoor kiest af te sluiten, wordt de toepassing 
             <location filename="../../lib/WhitelistManagerDialog.cpp" line="295"></location>
             <source>The default list cannot be removed.</source>
             <translation>De standaardlijst kan niet worden verwijderd.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendSetupDialog</name>
+        <message>
+            <source>Local model backends</source>
+            <translation>Backends voor lokale modellen</translation>
+        </message>
+        <message>
+            <source>Install a backend to run local text and image models on this computer. Model files are downloaded separately.</source>
+            <translation>Installeer een backend om lokale tekst- en beeldmodellen op deze computer uit te voeren. Modelbestanden worden afzonderlijk gedownload.</translation>
+        </message>
+        <message>
+            <source>CPU only</source>
+            <translation>Alleen CPU</translation>
+        </message>
+        <message>
+            <source>Checking system compatibility...</source>
+            <translation>Systeemcompatibiliteit controleren...</translation>
+        </message>
+        <message>
+            <source>Download and install</source>
+            <translation>Downloaden en installeren</translation>
+        </message>
+        <message>
+            <source>Install from ZIP...</source>
+            <translation>Installeren vanuit ZIP...</translation>
+        </message>
+        <message>
+            <source>Runs on the CPU. Smallest download.</source>
+            <translation>Werkt op de CPU. Kleinste download.</translation>
+        </message>
+        <message>
+            <source>Uses the selected GPU backend and includes a separate CPU backend for fallback.</source>
+            <translation>Gebruikt de geselecteerde GPU-backend en bevat een aparte CPU-backend als terugvaloptie.</translation>
+        </message>
+        <message>
+            <source>Installed size %1</source>
+            <translation>Geïnstalleerde grootte %1</translation>
+        </message>
+        <message>
+            <source>Backend installed. Restart AI File Sorter to use local models.</source>
+            <translation>Backend geïnstalleerd. Start AI File Sorter opnieuw om lokale modellen te gebruiken.</translation>
+        </message>
+        <message>
+            <source>Use an HTTPS download source, or install a matching ZIP pack.</source>
+            <translation>Gebruik een HTTPS-downloadbron of installeer een bijbehorend ZIP-pakket.</translation>
+        </message>
+        <message>
+            <source>Downloaded %1</source>
+            <translation>%1 gedownload</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter before changing installed backends.</source>
+            <translation>Start AI File Sorter opnieuw voordat u geïnstalleerde backends wijzigt.</translation>
+        </message>
+        <message>
+            <source>Verifying and installing...</source>
+            <translation>Controleren en installeren...</translation>
+        </message>
+        <message>
+            <source>Restart AI File Sorter</source>
+            <translation>AI File Sorter opnieuw starten</translation>
+        </message>
+        <message>
+            <source>Restart later</source>
+            <translation>Later opnieuw starten</translation>
+        </message>
+        <message>
+            <source>Backend changes are ready. Restart AI File Sorter to apply them.</source>
+            <translation>Backendwijzigingen zijn gereed. Herstart AI File Sorter om ze toe te passen.</translation>
+        </message>
+    </context>
+    <context>
+        <name>ApplicationRestart</name>
+        <message>
+            <source>The selected model settings could not be saved. The app will stay open.</source>
+            <translation>De instellingen van het geselecteerde model konden niet worden opgeslagen. De app blijft geopend.</translation>
+        </message>
+        <message>
+            <source>AI File Sorter could not restart. Close and reopen it manually.</source>
+            <translation>AI File Sorter kon niet opnieuw worden gestart. Sluit en open de app handmatig.</translation>
+        </message>
+    </context>
+    <context>
+        <name>BackendManagementDialog</name>
+        <message>
+            <source>Manage local backends...</source>
+            <translation>Lokale backends beheren...</translation>
+        </message>
+        <message>
+            <source>Changes take effect after restart. Model files are kept. CPU fallback is required while GPU backends are installed.</source>
+            <translation>Wijzigingen worden na het herstarten toegepast. Modelbestanden blijven behouden. GPU-backends vereisen een CPU-backend als terugvaloptie.</translation>
+        </message>
+        <message>
+            <source>This computer</source>
+            <translation>Deze computer</translation>
+        </message>
+        <message>
+            <source>Install...</source>
+            <translation>Installeren...</translation>
+        </message>
+        <message>
+            <source>Remove all</source>
+            <translation>Alles verwijderen</translation>
+        </message>
+        <message>
+            <source>Recheck hardware</source>
+            <translation>Hardware opnieuw detecteren</translation>
+        </message>
+        <message>
+            <source>Cancel pending changes</source>
+            <translation>Wachtende wijzigingen annuleren</translation>
+        </message>
+        <message>
+            <source>Installed</source>
+            <translation>Geïnstalleerd</translation>
+        </message>
+        <message>
+            <source>Not installed</source>
+            <translation>Niet geïnstalleerd</translation>
+        </message>
+        <message>
+            <source>Installation pending</source>
+            <translation>Installatie in afwachting</translation>
+        </message>
+        <message>
+            <source>Removal pending</source>
+            <translation>Verwijdering in afwachting</translation>
+        </message>
+        <message>
+            <source>Supported</source>
+            <translation>Ondersteund</translation>
+        </message>
+        <message>
+            <source>Not supported on this computer</source>
+            <translation>Niet ondersteund op deze computer</translation>
+        </message>
+        <message>
+            <source>Reinstall...</source>
+            <translation>Opnieuw installeren...</translation>
+        </message>
+        <message>
+            <source>Remove all backends?</source>
+            <translation>Alle backends verwijderen?</translation>
+        </message>
+        <message>
+            <source>Remove %1?</source>
+            <translation>%1 verwijderen?</translation>
+        </message>
+        <message>
+            <source>Hardware support has changed. Review the local backends for this computer.</source>
+            <translation>De hardwareondersteuning is gewijzigd. Controleer de lokale backends voor deze computer.</translation>
+        </message>
+        <message>
+            <source>Not now</source>
+            <translation>Niet nu</translation>
+        </message>
+        <message>
+            <source>Backend</source>
+            <translation>Backend</translation>
+        </message>
+        <message>
+            <source>Status</source>
+            <translation>Status</translation>
+        </message>
+        <message>
+            <source>Remove</source>
+            <translation>Verwijderen</translation>
+        </message>
+        <message>
+            <source>Backend changes could not be applied. Review pending changes in backend management.</source>
+            <translation>Backendwijzigingen konden niet worden toegepast. Controleer wachtende wijzigingen in backendbeheer.</translation>
         </message>
     </context>
 </TS>

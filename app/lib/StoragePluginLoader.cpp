@@ -3,6 +3,7 @@
 #include "CloudCompatibilityProvider.hpp"
 #include "CloudPathDetectorProvider.hpp"
 #include "ExternalProcessStorageProvider.hpp"
+#include "NativeSyncStorageProvider.hpp"
 
 #include <algorithm>
 #include <unordered_map>
@@ -20,12 +21,52 @@ std::shared_ptr<IStorageProvider> make_dropbox_detector()
 
 std::shared_ptr<IStorageProvider> make_onedrive_detector()
 {
+#if defined(__APPLE__) || defined(_WIN32)
+    return std::make_shared<NativeSyncStorageProvider>(one_drive::SyncProvider::OneDrive, true);
+#else
     return std::make_shared<CloudPathDetectorProvider>(
         "onedrive_detector",
         "onedrive",
         "OneDrive",
         std::vector<std::string>{"onedrive"});
+#endif
 }
+
+#if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
+bool includes_native_dropbox(const StoragePluginManifest& manifest)
+{
+    const auto& providers = manifest.provider_ids;
+    return std::find(providers.begin(), providers.end(), NativeSyncStorageProvider::dropbox_provider_id()) !=
+           providers.end();
+}
+
+bool validate_synced_folder_bundle(const StoragePluginManifest& manifest, std::string* error)
+{
+    const auto& providers = manifest.provider_ids;
+    const bool has_onedrive = std::find(providers.begin(), providers.end(), "onedrive") != providers.end();
+    const bool valid_providers = has_onedrive &&
+        (providers.size() == 1 || (providers.size() == 2 && includes_native_dropbox(manifest)));
+    if (manifest.id == "onedrive_storage_support" && manifest.license_required &&
+        manifest.product_id == manifest.id && valid_providers) {
+        return true;
+    }
+    if (error) {
+        *error = "Cloud Folder Tools requires a supported provider list and matching licensed plugin and product IDs.";
+    }
+    return false;
+}
+
+StoragePluginEntryPointFactory::ProviderList make_synced_folder_bundle(const StoragePluginManifest& manifest)
+{
+    using one_drive::SyncProvider;
+    StoragePluginEntryPointFactory::ProviderList providers;
+    providers.push_back(std::make_shared<NativeSyncStorageProvider>(SyncProvider::OneDrive));
+    if (includes_native_dropbox(manifest)) {
+        providers.push_back(std::make_shared<NativeSyncStorageProvider>(SyncProvider::Dropbox));
+    }
+    return providers;
+}
+#endif
 
 std::shared_ptr<IStorageProvider> make_pcloud_detector()
 {
@@ -190,6 +231,15 @@ StoragePluginLoader::StoragePluginLoader(std::filesystem::path manifest_director
             .create_detection_providers = make_external_detection_bundle,
             .create_runtime_providers = make_external_runtime_bundle
         });
+#if defined(__APPLE__) || defined(_WIN32) || defined(__linux__)
+    entry_point_registry_.register_factory(
+        "builtin_bundle",
+        "onedrive_storage_bundle",
+        StoragePluginEntryPointFactory{
+            .validate_manifest = validate_synced_folder_bundle,
+            .create_runtime_providers = make_synced_folder_bundle
+        });
+#endif
 }
 
 std::vector<StoragePluginManifest> StoragePluginLoader::available_plugins() const
@@ -244,22 +294,28 @@ std::vector<std::shared_ptr<IStorageProvider>> StoragePluginLoader::create_detec
 {
     std::vector<std::shared_ptr<IStorageProvider>> providers;
     for (const auto& manifest : available_plugins()) {
+#if defined(__APPLE__) || defined(_WIN32)
+        if (manifest.id == "onedrive_storage_support" && manifest.entry_point_kind == "external_process") {
+            // The in-app detector also handles installations migrated from the executable package.
+            continue;
+        }
+#endif
         append_unique_providers(providers, entry_point_registry_.create_detection_providers(manifest));
     }
     append_unique_providers(providers, {make_onedrive_detector()});
+#ifdef __linux__
+    append_unique_providers(providers, {
+        std::make_shared<NativeSyncStorageProvider>(one_drive::SyncProvider::Dropbox, true)});
+#endif
     return providers;
 }
 
 std::vector<std::shared_ptr<IStorageProvider>> StoragePluginLoader::create_providers_for_installed_plugins(
-    const std::vector<std::string>& installed_plugin_ids) const
+    const std::vector<StoragePluginManifest>& installed_plugins) const
 {
     std::vector<std::shared_ptr<IStorageProvider>> providers;
-    for (const auto& plugin_id : installed_plugin_ids) {
-        const auto manifest = find_plugin(plugin_id);
-        if (!manifest.has_value()) {
-            continue;
-        }
-        append_unique_providers(providers, entry_point_registry_.create_runtime_providers(*manifest));
+    for (const auto& manifest : installed_plugins) {
+        append_unique_providers(providers, entry_point_registry_.create_runtime_providers(manifest));
     }
     return providers;
 }

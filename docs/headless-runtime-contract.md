@@ -276,7 +276,7 @@ not send photo coordinates. These preferences retain their existing JSON types.
 ```
 
 Each property independently controls the maximum content-derived words in suggested filenames.
-The supported range is 3–6, with a persisted app default of 3. Integer values outside the range
+The supported range is 3-6, with a persisted app default of 3. Integer values outside the range
 are clamped. Omitted properties, nulls, strings, booleans, arrays, objects, fractional numbers,
 and non-finite numbers leave the corresponding persisted preference in use. The host also
 clamps overrides supplied through the in-memory API. These overlays apply only to the current
@@ -405,10 +405,18 @@ files. A routing explanation or `targetFolderSuggestedNew: true` cannot bypass t
   Argument errors print diagnostics/usage to stderr and return a nonzero exit code;
   they may exit before emitting any JSON status.
 - Treat stdout/status-file JSON as the contract. Stderr is diagnostic output.
+- Windows status and review-plan writes retry brief atomic-replacement failures
+  within a bounded 300 ms delay budget. Persistent failures preserve the prior file,
+  return failure from the serializer and report diagnostics to stderr and the core log.
 - A nonempty stderr stream alone does not indicate failure; check the exit code
   and terminal JSON status.
-- Stable status values include `running`, `review_required`, `completed`, and
-  `failed`.
+- Stable status values include `running`, `review_required`, `completed`,
+  `blocked`, and `failed`.
+- Model setup failures report `status: blocked` and `actionRequired: select_llm`.
+  This includes a selected local model whose inference backends are not installed
+  in Light. Integrations can open `--show-llm-selection` to let the user configure
+  an API connection or install matching local backends and restart the app, then
+  retry the original task. The error retains the detailed setup guidance.
 - Display messages may be translated using the saved or overridden interface
   language, through a UI-neutral translation manager. JSON field names, status
   identifiers and schemas remain stable; consumers must not parse display text

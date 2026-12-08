@@ -4,10 +4,9 @@ This document freezes the current external-process storage plugin contract for
 `aifs-storage-plugin-v1`. It describes the JSON messages exchanged between AI
 File Sorter and a storage connector process such as a cloud-storage helper.
 
-Storage plugins are executable processes, not Qt/C++ in-process plugins. The app
-starts the connector, writes one compact JSON request to stdin, closes stdin,
-waits for the process to finish, and parses stdout as one JSON object. Stderr is
-used only as diagnostic text when stdout is not valid JSON.
+For an external-process plugin, the app starts the connector, writes one compact
+JSON request to stdin, closes stdin, waits for the process to finish, and parses
+stdout as one JSON object. Stderr provides diagnostics when stdout is invalid.
 
 The machine-readable schemas live in:
 
@@ -16,12 +15,54 @@ The machine-readable schemas live in:
 
 ## Package Trust
 
-External-process storage connectors are distributed as signed `.aifsplugin`
-archives. Before the host trusts a package manifest, it verifies
+Storage packages are distributed as signed `.aifsplugin` archives. Before the
+host trusts a package manifest, it verifies
 `plugin-signature.sig` over the exact bytes of `plugin-signature.json`, resolves
 the signature `key_id` to a configured storage-package public key, and checks
 the signed SHA-256 hash for every non-signature payload file. `manifest.json`
 must be covered by the signed file list.
+
+A declarative storage package uses `entry_point_kind: builtin_bundle` and
+names a provider bundle registered in the app. Its only payload file is
+`manifest.json`. The app retains and revalidates the signed archive on reload
+and checks the local entitlement before enabling a paid provider.
+
+Cloud Folder Tools uses the `onedrive_storage_bundle` built into the app.
+The signed provider list can enable OneDrive and native Dropbox support.
+Dropbox paths are verified against Apple File Provider domain metadata on macOS,
+Cloud Files sync-root registration on Windows, or the configured roots in
+`~/.dropbox/info.json` on Linux. Linux matching resolves symlinks and respects
+case and directory boundaries, including relocated personal and business roots.
+Moves require locally available Dropbox files and protect existing destinations.
+The provider checks undo against a content fingerprint when it can read the
+file without downloading it.
+
+Native Dropbox uses a separate provider ID so earlier Dropbox undo records
+can still use the existing compatibility provider.
+
+Linux Dropbox support operates on locally synced files. Dropbox's Linux client
+does not offer online-only files; selectively excluded folders are absent from
+the local scan. Linux providers report no online-only support. Native Linux
+metadata uses device/inode identity and nanosecond modification times. Regular
+file revisions also include change times; directory revisions ignore ctime-only
+sync attribute updates so those metadata updates do not invalidate folder undo.
+Directory entry modification times remain checked. In addition,
+regular files also receive a bounded SHA-256 content snapshot for undo when
+available. Moves protect existing destinations and stage cross-filesystem copies
+before comparing source contents with the published copy and removing unchanged
+source entries. The content check also covers same-size edits whose Linux
+timestamps repeat. Client metadata, conflicted copies,
+symlinks and special files are protected. This does not query server-side sync
+status or add a Linux OneDrive client integration.
+
+To distribute Linux Dropbox support, the signed manifest must include `linux`
+in its platform list (or have no platform restriction) and enable
+`dropbox_native` alongside `onedrive`. Existing Windows/macOS-only signed archives
+remain restricted to those platforms; changing the host cannot extend their
+signed platform lists.
+
+Dropbox documents the [Linux folder configuration](https://help.dropbox.com/installs/locate-dropbox-folder)
+and [Linux sync behavior](https://help.dropbox.com/sync/sync-icons-linux).
 
 Package paths must be relative, use forward slashes, and stay inside the package
 root. Storage manifests may use top-level `entry_point`/`package_paths` for a
@@ -88,7 +129,7 @@ connector has provider-specific detection available.
 | `detect` | `root_path` string. | `detection` object. |
 | `capabilities` | Base fields only. | `capabilities` object. |
 | `list_directory` | `directory` string and `options` bitmask. | `entries` array. |
-| `inspect_path` | `path` string. | `status` object. |
+| `inspect_path` | `path` string, optional `expected_revision_token` and `expected_stable_identity` strings. | `status` object and optional content revision fields. |
 | `preflight_move` | `source` and `destination` strings. | `preflight` object. |
 | `path_exists` | `path` string. | `exists` boolean. |
 | `ensure_directory` | `directory` string. | Base success response only. |
@@ -105,6 +146,12 @@ connector has provider-specific detection available.
 | 1 | `2` | Include directories. |
 | 2 | `4` | Include hidden files. |
 | 3 | `8` | Recurse into subdirectories. |
+
+When the hidden bit is clear, omit hidden entries and prune hidden directories
+before recursion. If enumeration fails, return `success: false` with a diagnostic.
+Reserve a successful empty `entries` array for a scan with no eligible entries.
+For locally accessible paths, the host applies its built-in project protections
+to connector listings, including descendants of protected project directories.
 
 ## Data Objects
 
@@ -204,4 +251,25 @@ provider id returned inside `detection`.
 
 When `mutation_success` is `false`, the host treats `skipped` and `message` as
 the user-facing mutation result and reads missing metadata fields as default
-zero or empty values.
+zero or empty values. Temporary lock failures can include `sync_locked: true`,
+`should_retry: true`, and a suggested `retry_after_ms` delay.
+
+Undo compares the recorded revision token against the token returned by
+`inspect_path`. A connector that returns a revision token after a move must
+return a comparable token during later inspection. An unavailable or different
+token prevents undo of that entry.
+
+A move may set `metadata.can_capture_content_revision` to `true`. The host then
+inspects the destination with both move metadata values supplied as
+`expected_revision_token` and `expected_stable_identity`. A connector may return
+`content_revision_token` after confirming the native metadata and hashing the
+file contents. The host records this token for undo. The move remains successful
+if the separate capture request fails or times out, and the host retains the
+native metadata in that case.
+
+For undo the host supplies the recorded `expected_revision_token` without
+`expected_stable_identity`. Connectors recognizing a content token return
+`content_revision_matches: true` after checking the contents or `false` if they
+changed or cannot be read safely. A verified match supersedes native timestamp,
+identity and revision comparisons. The original-path and size checks still
+apply. Omit `content_revision_matches` for legacy metadata tokens.

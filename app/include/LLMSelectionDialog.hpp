@@ -10,6 +10,7 @@
 
 #include <atomic>
 #include <filesystem>
+#include <functional>
 #include <memory>
 #include <mutex>
 #include <optional>
@@ -33,6 +34,7 @@ class QScrollArea;
 class QShowEvent;
 
 class Settings;
+class BackendSetupDialog;
 
 #ifdef AI_FILE_SORTER_TEST_BUILD
 class LLMSelectionDialogTestAccess;
@@ -66,6 +68,8 @@ public:
      * @return Stable visual model identifier.
      */
     std::string get_selected_visual_model_id() const;
+    /** @brief Reports whether the caller should persist selection and restart the application. */
+    bool restart_requested() const { return restart_requested_; }
 
 private:
 #ifdef AI_FILE_SORTER_TEST_BUILD
@@ -101,10 +105,19 @@ private:
     };
 
     void setup_ui();
+    /** @brief Accepts selection after backend requirements have been checked. */
+    void finish_acceptance();
+    /** @brief Retains a completed setup's restart choice for the settings owner.
+     * @param setup Completed backend setup dialog.
+     * @param result Modal dialog result.
+     */
+    bool apply_backend_setup_result(const BackendSetupDialog& setup, int result);
     void setup_download_details(DownloadDetails& details, QWidget* parent, const QString& object_name);
     void connect_signals();
     void showEvent(QShowEvent* event) override;
     void accept() override;
+    /** @brief Offers guided backend setup before confirming a local text or visual model. */
+    bool ensure_local_backend();
     void update_ui_for_choice();
     /** @brief Refresh local dropdown choices while preserving supported existing selections. */
     void refresh_local_model_choices();
@@ -218,6 +231,7 @@ private:
     std::string model_storage_dir_;
     std::string original_model_storage_dir_;
     bool accepted_{false};
+    bool restart_requested_{false};
 
     QTabWidget* llm_source_tabs{nullptr};
     QComboBox* local_model_combo{nullptr};
@@ -269,6 +283,7 @@ private:
     std::vector<std::unique_ptr<VisualLlmDownloadEntry>> visual_download_entries_;
 
 #if defined(AI_FILE_SORTER_TEST_BUILD)
+    std::function<bool()> backend_setup_override_;
     bool use_network_available_override_{false};
     bool network_available_override_{true};
 #endif
