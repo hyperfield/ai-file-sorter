@@ -17,6 +17,7 @@
     "openssl",
     "zlib",
     "libwebp",
+    "tiff",
     "fmt",
     "spdlog",
     "gettext",

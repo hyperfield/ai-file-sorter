@@ -1,5 +1,6 @@
 #include "TextEncoding.hpp"
 #include "LlavaImageAnalyzer.hpp"
+#include "TiffImageDecoder.hpp"
 #include "ImageFilenamePolicy.hpp"
 #include "ContentAnalysisUnavailable.hpp"
 
@@ -1203,15 +1204,18 @@ PreparedVisualInput prepare_visual_input(mtmd_context* vision_ctx, mtmd_bitmap* 
 }
 
 
-BitmapPtr load_webp_bitmap_as_supported_image(mtmd_context* vision_ctx,
+constexpr int kTiffVisualPreviewEdge = 2048;
+
+BitmapPtr load_display_bitmap_as_supported_image(mtmd_context* vision_ctx,
                                               const std::string& image_path_utf8) {
     std::string decode_error;
     const QImage image = ImageDecodeUtils::decode_image_with_webp_fallback(
         QString::fromUtf8(image_path_utf8.c_str()),
-        QSize(),
+        TiffImageDecoder::accepts(QString::fromStdString(image_path_utf8))
+            ? QSize(kTiffVisualPreviewEdge, kTiffVisualPreviewEdge) : QSize(),
         &decode_error);
     if (image.isNull()) {
-        std::string message = "Failed to decode WebP image for visual analysis: " +
+        std::string message = "Failed to decode image preview for visual analysis: " +
                               image_path_utf8;
         if (!decode_error.empty()) {
             message += " (" + decode_error + ")";
@@ -1221,7 +1225,7 @@ BitmapPtr load_webp_bitmap_as_supported_image(mtmd_context* vision_ctx,
 
     QByteArray png_bytes;
     if (!ImageDecodeUtils::encode_image_as_png_bytes(image, png_bytes)) {
-        throw std::runtime_error("Failed to transcode WebP image for visual analysis: " +
+        throw std::runtime_error("Failed to transcode image preview for visual analysis: " +
                                  image_path_utf8);
     }
 
@@ -1237,12 +1241,13 @@ BitmapPtr load_webp_bitmap_as_supported_image(mtmd_context* vision_ctx,
 BitmapPtr load_visual_bitmap(mtmd_context* vision_ctx,
                              const std::filesystem::path& image_path,
                              const std::string& image_path_utf8) {
-    if (path_extension_lower(image_path) == kWebpExtension) {
+    if (path_extension_lower(image_path) == kWebpExtension ||
+        TiffImageDecoder::accepts(QString::fromStdString(image_path_utf8))) {
         if (auto logger = Logger::get_logger("core_logger")) {
-            logger->info("Transcoding WebP image '{}' to PNG bytes for visual analysis.",
+            logger->info("Transcoding image preview '{}' to PNG bytes for visual analysis.",
                          image_path_utf8);
         }
-        return load_webp_bitmap_as_supported_image(vision_ctx, image_path_utf8);
+        return load_display_bitmap_as_supported_image(vision_ctx, image_path_utf8);
     }
 
     auto loaded_bitmap =
@@ -1650,7 +1655,7 @@ bool LlavaImageAnalyzer::is_supported_image(const std::filesystem::path& path) {
         return false;
     }
     static const std::unordered_set<std::string> kExtensions = {
-        ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tga", ".psd", ".hdr",
+        ".jpg", ".jpeg", ".png", ".bmp", ".gif", ".webp", ".tif", ".tiff", ".tga", ".psd", ".hdr",
         ".pic", ".pnm", ".ppm", ".pgm", ".pbm"
     };
     return kExtensions.find(ext) != kExtensions.end();

@@ -117,6 +117,9 @@ private:
      * @return Parsed metadata fields used for date/place prefixing.
      */
     ExifMetadata extract_exif_metadata(const std::filesystem::path& image_path) const;
+    /** @brief Read classic TIFF or BigTIFF primary-page metadata without decoding pixels.
+     * @param image_path Read-only image path. @return Metadata, or no value for other formats. */
+    std::optional<ExifMetadata> extract_tiff_metadata(const std::filesystem::path& image_path) const;
     /**
      * @brief Resolves a place prefix from GPS coordinates using cache and reverse geocoding.
      * @param latitude GPS latitude in decimal degrees.

@@ -292,6 +292,7 @@ PACKAGE_DEPENDS=(
     "spdlog"
     "libmediainfo"
     "libwebp"
+    "libtiff"
     "zlib"
 )
 

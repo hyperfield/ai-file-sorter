@@ -99,7 +99,7 @@ class ArchPackageTests(unittest.TestCase):
         metadata = self.member(".PKGINFO").splitlines()
         for line in (
             "packager = AI File Sorter Team <info@filesorter.app>",
-            "depend = ca-certificates", "depend = libwebp", "depend = qt6-base",
+            "depend = ca-certificates", "depend = libwebp", "depend = libtiff", "depend = qt6-base",
             "depend = hicolor-icon-theme",
         ):
             self.assertIn(line, metadata)

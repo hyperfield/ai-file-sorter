@@ -1,4 +1,6 @@
 #include "ImageDecodeUtils.hpp"
+#include "TiffImageDecoder.hpp"
+#include <stdexcept>
 
 #include "Logger.hpp"
 
@@ -201,10 +203,12 @@ QImage decode_webp_with_libwebp(const QString& image_path,
 
 namespace ImageDecodeUtils {
 
-QImage decode_image_with_webp_fallback(const QString& image_path,
+QImage decode_image(const QString& image_path,
                                        const QSize& max_size,
                                        std::string* error)
 {
+    if (error) error->clear();
+    if (TiffImageDecoder::accepts(image_path)) return TiffImageDecoder::decode(image_path, max_size, error);
     QImageReader reader(image_path);
     reader.setAutoTransform(true);
 
@@ -249,6 +253,26 @@ QImage decode_image_with_webp_fallback(const QString& image_path,
         *error = message;
     }
     return {};
+}
+
+QImage decode_image_with_webp_fallback(const QString& image_path, const QSize& max_size, std::string* error)
+{
+    return decode_image(image_path, max_size, error);
+}
+
+bool supports_content_validation(const QString& image_path)
+{
+    return TiffImageDecoder::accepts(image_path) || is_webp_path(image_path) ||
+           QImageReader::supportedImageFormats().contains(QFileInfo(image_path).suffix().toLatin1().toLower());
+}
+
+void require_readable_image(const QString& image_path)
+{
+    std::string error;
+    if (decode_image(image_path, {}, &error).isNull()) {
+        throw std::runtime_error("Cannot decode source image '" + image_path.toUtf8().toStdString() +
+                                 "': " + error);
+    }
 }
 
 bool encode_image_as_png_bytes(const QImage& image, QByteArray& png_bytes)

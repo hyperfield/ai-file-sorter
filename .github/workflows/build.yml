@@ -36,7 +36,7 @@ jobs:
                 build-essential ca-certificates cmake git make ninja-build openssl patchelf pkg-config python3 \
                 qt6-base-dev qt6-base-dev-tools qt6-l10n-tools qt6-tools-dev qt6-tools-dev-tools \
                 libcurl4-gnutls-dev libjsoncpp-dev libsqlite3-dev libssl-dev \
-                libfmt-dev libspdlog-dev libmediainfo-dev libopenblas-dev libwebp7 zlib1g-dev \
+                libfmt-dev libspdlog-dev libmediainfo-dev libopenblas-dev libwebp7 libtiff-dev zlib1g-dev \
                 gettext glslc libvulkan-dev spirv-headers g++-12 nvidia-cuda-toolkit
 
           - name: debian-13
@@ -50,7 +50,7 @@ jobs:
                 build-essential ca-certificates cmake git make ninja-build openssl patchelf pkg-config python3 \
                 qt6-base-dev qt6-base-dev-tools qt6-l10n-tools qt6-tools-dev qt6-tools-dev-tools \
                 libcurl4-gnutls-dev libjsoncpp-dev libsqlite3-dev libssl-dev \
-                libfmt-dev libspdlog-dev libmediainfo-dev libopenblas-dev libwebp7 zlib1g-dev \
+                libfmt-dev libspdlog-dev libmediainfo-dev libopenblas-dev libwebp7 libtiff-dev zlib1g-dev \
                 gettext glslc g++-14 nvidia-cuda-toolkit
 
           - name: fedora-44
@@ -66,7 +66,7 @@ jobs:
                 cmake gcc-c++ gcc15-c++ git make ninja-build patchelf pkgconf-pkg-config python3 rpm-build \
                 qt6-qtbase-devel qt6-qttools-devel \
                 libcurl-devel jsoncpp-devel sqlite-devel openssl openssl-devel \
-                fmt-devel spdlog-devel libmediainfo-devel openblas-devel zlib-devel \
+                fmt-devel spdlog-devel libmediainfo-devel openblas-devel libtiff-devel zlib-devel \
                 gettext-devel glslc cuda-toolkit
 
           - name: arch-latest
@@ -80,7 +80,7 @@ jobs:
               pacman -S --noconfirm --needed \
                 base-devel ca-certificates cmake desktop-file-utils git libarchive ninja patchelf pkgconf python zstd \
                 qt6-base qt6-tools curl jsoncpp sqlite openssl \
-                fmt spdlog libmediainfo openblas libwebp zlib gettext \
+                fmt spdlog libmediainfo openblas libwebp libtiff zlib gettext \
                 shaderc spirv-headers vulkan-headers vulkan-icd-loader cuda gcc15
     defaults:
       run:

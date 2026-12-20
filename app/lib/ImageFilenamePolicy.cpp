@@ -34,7 +34,7 @@ const std::unordered_set<std::string> kStopwords = {
     "a", "an", "and", "are", "as", "at", "based", "be", "by", "category", "describes",
     "description", "depicts", "details", "document", "file", "filename", "for", "from",
     "gif", "has", "image", "in", "is", "it", "jpeg", "jpg", "of", "on", "only",
-    "photo", "picture", "png", "shows", "the", "this", "to", "txt", "unknown", "webp", "with"
+    "photo", "picture", "png", "shows", "the", "this", "tif", "tiff", "to", "txt", "unknown", "webp", "with"
 };
 
 QString clean_model_output(const std::string& value) {

@@ -543,6 +543,7 @@ if(APPLE)
     message(STATUS "Verified macOS native TLS trust: ${_aifs_curl_trust_output}")
 endif()
 aifs_find_required_package(OpenSSL)
+aifs_find_required_package(TIFF 4.3)
 aifs_find_required_package(SQLite3)
 if(TARGET SQLite3::SQLite3)
     set(AIFS_SQLITE_TARGET SQLite3::SQLite3)
@@ -1554,6 +1555,7 @@ aifs_apply_llama_feature_config(aifilesorter)
 target_link_libraries(aifilesorter PRIVATE
     Qt6::Widgets Qt6::Gui Qt6::Core Qt6::Network
     CURL::libcurl
+    TIFF::TIFF
     OpenSSL::SSL OpenSSL::Crypto
     ${AIFS_SQLITE_TARGET}
     JsonCpp::JsonCpp
@@ -2140,6 +2142,7 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/helpers/StoragePluginConformanceHarness.cpp"
         ${APP_LIB_SOURCES}
         ${AIFS_TEST_ONLY_APP_SOURCES}
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_tiff_images.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_cloud_path_support.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_utils.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_unicode_boundaries.cpp"
@@ -2261,6 +2264,7 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         Qt6::Network
         Qt6::Widgets
         CURL::libcurl
+        TIFF::TIFF
         OpenSSL::SSL OpenSSL::Crypto
         ${AIFS_SQLITE_TARGET}
         JsonCpp::JsonCpp

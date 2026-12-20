@@ -266,6 +266,11 @@ CXXFLAGS += -DAI_FILE_SORTER_USE_MEDIAINFOLIB $(MEDIAINFO_CFLAGS)
 LDFLAGS += $(MEDIAINFO_LDFLAGS)
 endif
 
+TIFF_CFLAGS := $(shell $(PKG_CONFIG) --cflags libtiff-4 2>/dev/null)
+TIFF_LINK_FLAGS := $(shell $(PKG_CONFIG) --libs libtiff-4 2>/dev/null)
+CXXFLAGS += $(TIFF_CFLAGS)
+LDFLAGS += $(if $(strip $(TIFF_LINK_FLAGS)),$(TIFF_LINK_FLAGS),-ltiff)
+
 WRAPPED_BINARY := $(notdir $(TARGET))
 
 # Compiler and flags

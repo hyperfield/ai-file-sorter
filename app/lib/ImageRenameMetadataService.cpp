@@ -1,6 +1,7 @@
 #include "TextEncoding.hpp"
 #include "CurlTls.hpp"
 #include "ImageRenameMetadataService.hpp"
+#include "TiffImageDecoder.hpp"
 
 #include "Utils.hpp"
 #include "app_version.hpp"
@@ -945,6 +946,7 @@ ImageRenameMetadataService::ExifMetadata ImageRenameMetadataService::extract_exi
 
     const std::string extension = file_extension_lower(image_path);
     const bool is_heif = has_extension(extension, {".heic", ".heif", ".hif"});
+    if (const auto tiff = extract_tiff_metadata(image_path)) return *tiff;
 
     std::optional<std::vector<uint8_t>> exif_tiff;
     if (has_extension(extension, {".jpg", ".jpeg"})) {
@@ -980,6 +982,23 @@ ImageRenameMetadataService::ExifMetadata ImageRenameMetadataService::extract_exi
         metadata.longitude = parsed.longitude;
     }
 
+    return metadata;
+}
+
+std::optional<ImageRenameMetadataService::ExifMetadata> ImageRenameMetadataService::extract_tiff_metadata(
+    const std::filesystem::path& image_path) const
+{
+    const auto path = QString::fromStdString(Utils::path_to_utf8(image_path));
+    if (!TiffImageDecoder::accepts(path)) return {};
+    const auto native = TiffImageDecoder::read_metadata(path);
+    if (!native) return {};
+    ExifMetadata metadata;
+    for (const auto& date : native->capture_dates) {
+        metadata.capture_date = normalize_exif_date(date);
+        if (metadata.capture_date) break;
+    }
+    metadata.latitude = native->latitude;
+    metadata.longitude = native->longitude;
     return metadata;
 }
 
