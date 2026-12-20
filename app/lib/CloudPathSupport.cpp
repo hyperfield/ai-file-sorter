@@ -42,6 +42,18 @@ bool is_boundary_char(char ch)
            ch == '(' || ch == ')' || ch == '[' || ch == ']';
 }
 
+std::string directory_path_for_detection(const std::string& root_path)
+{
+    const auto path = Utils::utf8_to_path(root_path);
+    std::error_code error;
+    if (std::filesystem::is_directory(path, error)) return root_path;
+    error.clear();
+    if (path.has_extension() || std::filesystem::is_regular_file(path, error)) {
+        return Utils::path_to_utf8(path.parent_path());
+    }
+    return root_path;
+}
+
 bool contains_marker_segment(const std::string& normalized_path, const std::string& marker)
 {
     if (normalized_path.empty() || marker.empty()) {
@@ -95,18 +107,20 @@ CloudPathMatch detect_cloud_path_match(const std::string& root_path,
 
     CloudPathMatch match;
     for (const auto& env_var_name : env_var_names) {
-        const char* env_value = std::getenv(env_var_name.c_str());
-        if (!env_value || *env_value == '\0') {
+        const auto env_value = Utils::getenv_utf8(env_var_name.c_str());
+        if (!env_value || env_value->empty()) {
             continue;
         }
-        if (is_same_or_child_path(normalized_path, normalize_path_for_detection(env_value))) {
+        if (is_same_or_child_path(normalized_path, normalize_path_for_detection(*env_value))) {
             match.matched = true;
             match.confidence = std::max(match.confidence, 100);
         }
     }
 
+    // Markers name cloud directories, never an ordinary image filename.
+    const auto directories = normalize_path_for_detection(directory_path_for_detection(root_path));
     for (const auto& marker : path_markers) {
-        if (contains_marker_segment(normalized_path, marker)) {
+        if (contains_marker_segment(directories, marker)) {
             match.matched = true;
             match.confidence = std::max(match.confidence, 70);
         }

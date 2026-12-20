@@ -1,4 +1,6 @@
 #include "OneDrivePlatform.hpp"
+#include "CloudPathSupport.hpp"
+#include "Utils.hpp"
 
 #include <QByteArray>
 #include <QCryptographicHash>
@@ -58,7 +60,8 @@ bool path_is_same_or_under(const QString &path, const QString &root) {
 bool path_is_under_env_root(const std::filesystem::path &path) {
   const QString path_text = normalized_path_text(path);
   for (const char *name : kOneDriveEnvVars) {
-    const QString root = QString::fromLocal8Bit(qgetenv(name));
+    const auto value = Utils::getenv_utf8(name);
+    const QString root = value ? QString::fromUtf8(value->c_str()) : QString();
     if (!root.isEmpty() && path_is_same_or_under(path_text, root)) {
       return true;
     }
@@ -67,15 +70,9 @@ bool path_is_under_env_root(const std::filesystem::path &path) {
 }
 
 bool path_has_onedrive_component(const std::filesystem::path &path) {
-  const QStringList parts =
-      normalized_path_text(path).split(QLatin1Char('/'), Qt::SkipEmptyParts);
-  for (const QString &part : parts) {
-    if (part.contains(QStringLiteral("OneDrive"), Qt::CaseInsensitive)) {
-      return true;
-    }
-  }
-  return false;
+  return detect_cloud_path_match(Utils::path_to_utf8(path), {"OneDrive"}, {}).matched;
 }
+
 #endif
 
 QString stable_path_identity(const std::filesystem::path &path) {
@@ -178,6 +175,26 @@ query_sync_root_provider(const std::filesystem::path &path) {
   return std::nullopt;
 }
 
+std::filesystem::path existing_detection_path(std::filesystem::path path) {
+  // Cloud Files requires an existing entry. New category folders and proposed
+  // filenames inherit the registration of their nearest existing ancestor.
+  std::error_code error;
+  while (!path.empty()) {
+    const auto status = std::filesystem::symlink_status(path, error);
+    if (!error && status.type() != std::filesystem::file_type::not_found) {
+      return path;
+    }
+    if (error && error != std::errc::no_such_file_or_directory) {
+      return {};
+    }
+    const auto parent = path.parent_path();
+    if (parent == path) break;
+    path = parent;
+  }
+  return {};
+}
+
+
 SyncRootDetection
 detect_windows_cloud_files_root(const std::filesystem::path &path, SyncProvider expected) {
   std::error_code error;
@@ -185,7 +202,9 @@ detect_windows_cloud_files_root(const std::filesystem::path &path, SyncProvider 
   if (error) {
     return {};
   }
-  const auto registered = query_sync_root_provider(absolute);
+  const auto existing = existing_detection_path(absolute);
+  if (existing.empty()) return {};
+  const auto registered = query_sync_root_provider(existing);
   if (!registered) {
     return {};
   }

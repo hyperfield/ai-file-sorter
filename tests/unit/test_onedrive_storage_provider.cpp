@@ -723,6 +723,13 @@ TEST_CASE("Dropbox Windows detection uses Cloud Files registration", "[dropbox]"
   CHECK(detection.matched);
   CHECK(detection.detection_source == "windows_cloud_files");
   CHECK_FALSE(onedrive.detect(path_text(root)).matched);
+  const auto proposed = root / "New category" / "New subcategory" / "image.png";
+  CHECK(dropbox.detect(path_text(proposed)).matched);
+  CHECK_FALSE(onedrive.detect(path_text(proposed)).matched);
+  write_file(root / "source.png", "image");
+  std::filesystem::remove(root / "source.png");
+  CHECK(dropbox.detect(path_text(root / "source.png")).matched);
+  CHECK_FALSE(std::filesystem::exists(root / "New category"));
 }
 
 TestHandle open_placeholder(const std::filesystem::path &path) {
