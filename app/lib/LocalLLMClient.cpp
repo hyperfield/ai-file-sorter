@@ -2212,6 +2212,7 @@ llama_model_params LocalLLMClient::load_model_or_throw(llama_model_params model_
 
 void LocalLLMClient::configure_context(int context_length, const llama_model_params& model_params)
 {
+    cpu_backend_ = model_params.n_gpu_layers == 0;
     ctx_params = llama_context_default_params();
     ctx_params.n_ctx = context_length;
     ctx_params.n_batch = context_length;
@@ -2234,6 +2235,15 @@ void LocalLLMClient::configure_context(int context_length, const llama_model_par
 #else
     (void)model_params;
 #endif
+}
+
+std::chrono::seconds LocalLLMClient::default_request_timeout() const noexcept
+{
+    // CPU prefill alone can exceed a minute on supported hardware. Keep the
+    // request bounded, and preserve the tighter accelerated-backend budget.
+    constexpr auto kCpuRequestBudget = std::chrono::minutes(15);
+    constexpr auto kAcceleratedRequestBudget = std::chrono::minutes(1);
+    return cpu_backend_ ? kCpuRequestBudget : kAcceleratedRequestBudget;
 }
 
 
@@ -2391,6 +2401,7 @@ std::string LocalLLMClient::generate_response_with_options(const std::string& pr
                         llama_model_free(old_model);
                     }
                     model = cpu_model;
+                    cpu_backend_ = true;
                     vocab = llama_model_get_vocab(model);
 #ifdef GGML_USE_METAL
                     base_params = ctx_params;
@@ -2518,6 +2529,7 @@ std::string LocalLLMClient::generate_response_with_options(const std::string& pr
                         llama_model_free(old_model);
                     }
                     model = cpu_model;
+                    cpu_backend_ = true;
                     vocab = llama_model_get_vocab(model);
 #ifdef GGML_USE_METAL
                     ctx_params.offload_kqv = false;

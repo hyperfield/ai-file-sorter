@@ -24,6 +24,12 @@ private:
 };
 } // namespace
 
+std::chrono::seconds LLMRequestRunner::default_timeout(const ILLMClient& client) noexcept
+{
+    const auto* control = dynamic_cast<const ILLMRequestControl*>(&client);
+    return control ? control->default_request_timeout() : std::chrono::minutes(1);
+}
+
 std::string LLMRequestRunner::run(ILLMClient& client, std::function<std::string()> request,
                                  std::chrono::milliseconds timeout,
                                  const std::shared_ptr<spdlog::logger>& logger)

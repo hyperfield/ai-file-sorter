@@ -118,6 +118,8 @@ public:
      * @param deadline Monotonic deadline, or empty to disable cancellation.
      */
     void set_request_deadline(std::optional<Clock::time_point> deadline) noexcept override;
+    /** @brief Allow CPU prompt evaluation and generation to finish within a bounded local request budget. @return Budget for the actually loaded backend, including CPU fallback. */
+    std::chrono::seconds default_request_timeout() const noexcept override;
     /**
      * @brief Registers a status callback for runtime events.
      * @param callback Callback to invoke when status events occur.
@@ -162,6 +164,7 @@ private:
     int document_context_limit_tokens_{0};
     bool prompt_logging_enabled{false};
     Options options_;
+    bool cpu_backend_{true};
     ggml_backend_dev_t required_devices_[2]{nullptr, nullptr};
     LocalInferenceOptions inference_;
     StatusCallback status_callback_;

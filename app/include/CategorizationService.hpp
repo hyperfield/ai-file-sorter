@@ -293,10 +293,11 @@ private:
         const LLMResponseConstraint* constraint = nullptr) const;
     /**
      * @brief Resolves the LLM timeout based on runtime and environment settings.
+     * @param llm Loaded client supplying the local backend default budget.
      * @param is_local_llm True when using a local LLM backend.
      * @return Timeout in seconds.
      */
-    int resolve_llm_timeout(bool is_local_llm) const;
+    int resolve_llm_timeout(const ILLMClient& llm, bool is_local_llm) const;
     /**
      * @brief Resolves the optional remote request throttle.
      * @return Maximum remote requests per minute, or 0 when disabled.

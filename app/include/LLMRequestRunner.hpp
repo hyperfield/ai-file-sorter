@@ -11,6 +11,8 @@ namespace spdlog { class logger; }
 /** @brief Keeps a timed request joined before its borrowed client can be reused or destroyed. */
 class LLMRequestRunner {
 public:
+    /** @brief Read a client's backend-specific default, falling back to one minute. @param client Loaded client. @return Default request budget. */
+    static std::chrono::seconds default_timeout(const ILLMClient& client) noexcept;
     /**
      * @brief Execute a request with a cooperative deadline and an owned worker.
      * @param client Client borrowed for the entire request, including timeout cleanup.

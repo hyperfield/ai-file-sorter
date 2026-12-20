@@ -2168,7 +2168,7 @@ std::string CategorizationService::run_llm_with_timeout(
     const std::string& consistency_context,
     const LLMResponseConstraint* constraint) const
 {
-    const int timeout_seconds = resolve_llm_timeout(is_local_llm);
+    const int timeout_seconds = resolve_llm_timeout(llm, is_local_llm);
 
     const std::string evidence = extract_learning_context_text(item_path);
     // Source folders are storage/cache identity, not evidence about the item's subject.
@@ -2185,12 +2185,15 @@ std::string CategorizationService::run_llm_with_timeout(
     }, std::chrono::seconds(timeout_seconds), core_logger);
 }
 
-int CategorizationService::resolve_llm_timeout(bool is_local_llm) const
+int CategorizationService::resolve_llm_timeout(const ILLMClient& llm, bool is_local_llm) const
 {
-    int timeout_seconds = is_local_llm ? 60 : 10;
+    constexpr int kRemoteRequestSeconds = 10;
+    constexpr int kCustomApiRequestSeconds = 60;
+    int timeout_seconds = is_local_llm
+        ? static_cast<int>(LLMRequestRunner::default_timeout(llm).count()) : kRemoteRequestSeconds;
     const char* timeout_env = std::getenv(is_local_llm ? kLocalTimeoutEnv : kRemoteTimeoutEnv);
     if (!is_local_llm && settings.get_llm_choice() == LLMChoice::Remote_Custom) {
-        timeout_seconds = 60;
+        timeout_seconds = kCustomApiRequestSeconds;
         timeout_env = std::getenv(kCustomTimeoutEnv);
     }
     if (!timeout_env || *timeout_env == '\0') {

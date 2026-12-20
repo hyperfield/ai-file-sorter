@@ -17,8 +17,28 @@ public:
 class ControlledClient : public Client, public ILLMRequestControl {
 public:
     std::optional<Clock::time_point> deadline;
+    std::chrono::seconds budget{15min};
     void set_request_deadline(std::optional<Clock::time_point> value) noexcept override { deadline = value; }
+    std::chrono::seconds default_request_timeout() const noexcept override { return budget; }
 };
+}
+
+TEST_CASE("LLM request budgets use backend defaults without changing explicit limits", "[llm-request]")
+{
+    Client remote;
+    ControlledClient local;
+    CHECK(LLMRequestRunner::default_timeout(remote) == 1min);
+    CHECK(LLMRequestRunner::default_timeout(local) == 15min);
+    local.budget = 1min;
+    CHECK(LLMRequestRunner::default_timeout(local) == 1min);
+    bool finished = false;
+    CHECK_THROWS_WITH(LLMRequestRunner::run(local, [&] {
+        std::this_thread::sleep_for(30ms);
+        finished = true;
+        return "late";
+    }, 1ms), "Timed out waiting for LLM response");
+    CHECK(finished);
+    CHECK_FALSE(local.deadline);
 }
 
 TEST_CASE("LLMRequestRunner clears deadlines after success and exceptions", "[llm-request]")
