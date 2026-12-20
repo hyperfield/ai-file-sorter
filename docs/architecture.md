@@ -17,6 +17,10 @@ UI-neutral headless flow used by integrations.
   suggestions. `DocumentTextAnalyzer` extracts useful text and normalizes document
   names; `DocumentSummaryService` handles budget fitting, chunking, and summary
   merging independently of extraction and filename cleanup.
+- **Image decoding**: `ImageDecodeUtils` shares Qt/WebP and native bounded
+  TIFF/BigTIFF decoding with API and local visual backends. `TiffImageDecoder`
+  supplies first-full-size-page previews, orientation/profile handling and local
+  metadata; source pixels, pages, profiles and metadata are never rewritten.
 - **Visual backends**: `VisualLlmRuntime` resolves either local model/projector
   artifacts or an explicitly enabled custom API connection. `ImageAnalyzerFactory`
   selects `LlavaImageAnalyzer` or `HttpImageAnalyzer`; both use

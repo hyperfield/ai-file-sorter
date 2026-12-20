@@ -1,5 +1,56 @@
 # Test Suite Guide
 
+## Shared Windows and image validation regressions
+
+Rebuild all native targets before assessing the current source. Focused checks:
+
+```text
+ai_file_sorter_tests "[llm-request],[embedded-env],[cloud-path],[windows-path],[validation-port],[tiff],[unicode-boundaries]"
+ctest --test-dir <build-directory> -C Release --output-on-failure -R "windows_(build_options|msvc_runtime|runtime_deployment|runtime_build)"
+```
+
+- Local request budgets follow the loaded backend, including CPU fallback;
+  explicit caller deadlines and environment overrides retain precedence.
+- Embedded environment parsing accepts LF/CRLF blank lines and indented comments.
+- Cloud markers identify directory components, not ordinary filenames. Unicode
+  environment roots and proposed destinations under registered Cloud Files roots
+  retain the provider; detection does not create or hydrate files.
+- Native TIFF/BigTIFF decoding covers strips/tiles, compression, separate planes,
+  all orientations, integer samples, CMYK16, legacy sample formats, ICC profiles,
+  primary-page metadata and bounded rejection of malformed/oversized input.
+- Content-based saved reviews in shared-decoder formats reject unreadable images and unavailable provider
+  content. Filename-only sorting continues to allow opaque files.
+- Move/rename and fresh undo-manager instances preserve exact source bytes,
+  embedded metadata and filesystem modification times, including Unicode paths.
+- Headless initialization failures publish terminal JSON to stdout and validated
+  status destinations. Output aliases of selected files, review plans or settings override files
+  are rejected before writes, including hard links.
+- Runtime-builder tests retain required common/multimodal libraries, disable optional
+  UI/server/tool assets and keep each backend under the selected dist root.
+- Windows deployment tests check current x64 CRT/OpenMP closure, incomplete
+  redistributable rejection, one vcpkg DLL source and replacement of stale z.dll.
+
+The Windows Vulkan startup suite accepts diagnostics for both bundled and system
+loaders. Run it against a rebuilt application with CPU/Vulkan payloads using
+`tests/integration/test_windows_vulkan_startup.py`; it tests startup and fallback,
+not model inference.
+
+Opt-in updater network checks use the production HTTP downloader and checksum
+verification, with a non-launching callback. They never execute an installer:
+
+```text
+AI_FILE_SORTER_TEST_EMPTY_UPDATE_FEED_URL=<HTTPS URL returning an empty update object>
+AI_FILE_SORTER_TEST_INSTALLER_URL=<HTTPS installer URL>
+AI_FILE_SORTER_TEST_INSTALLER_SHA256=<expected SHA-256>
+ai_file_sorter_tests "[.updater-live]"
+```
+
+Set these environment variables using the syntax for your shell. The live cases
+skip unless their inputs are supplied. Empty-feed parsing also has deterministic
+coverage across supported platform streams. Platform trust checks and real GPU
+inference remain separate from these downloader and startup regressions.
+
+
 ## Arch Linux packaging
 
 Run `python3 -m unittest discover -s tests/packaging -v`. The six archive tests

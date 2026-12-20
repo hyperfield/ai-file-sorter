@@ -408,6 +408,12 @@ files. A routing explanation or `targetFolderSuggestedNew: true` cannot bypass t
 - Windows status and review-plan writes retry brief atomic-replacement failures
   within a bounded 300 ms delay budget. Persistent failures preserve the prior file,
   return failure from the serializer and report diagnostics to stderr and the core log.
+- Unexpected initialization/runtime exceptions publish terminal `failed` JSON to
+  stdout and a previously validated status path. Status/review outputs cannot
+  alias selected inputs, review inputs or settings override files, including hard links.
+- Saved image-content reviews in shared-decoder formats require readable source pixels at apply time and
+  respect provider availability without hydrating online-only content. Plans
+  without image-content evidence retain filename-only sorting behavior.
 - A nonempty stderr stream alone does not indicate failure; check the exit code
   and terminal JSON status.
 - Stable status values include `running`, `review_required`, `completed`,
