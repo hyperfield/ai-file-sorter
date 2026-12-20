@@ -15,6 +15,9 @@ class Updater;
 class UpdaterTestAccess {
 public:
     static bool is_update_available(Updater& updater);
+    /** @brief Exercise the production metadata transport without suppressing fetch failures.
+     * @param updater Configured updater. @return HTTP response body. */
+    static std::string fetch_update_metadata(const Updater& updater);
     static std::optional<UpdateInfo> current_update_info(const Updater& updater);
     static std::optional<std::string> selected_update_spec_file_url(const Updater& updater);
     static bool has_update_task(const Updater& updater);

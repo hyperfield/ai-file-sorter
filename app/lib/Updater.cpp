@@ -552,6 +552,11 @@ bool UpdaterTestAccess::is_update_available(Updater& updater)
     return updater.is_update_available();
 }
 
+std::string UpdaterTestAccess::fetch_update_metadata(const Updater& updater)
+{
+    return updater.fetch_update_metadata();
+}
+
 std::optional<UpdateInfo> UpdaterTestAccess::current_update_info(const Updater& updater)
 {
     return updater.update_info;

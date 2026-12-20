@@ -10,8 +10,11 @@
 
 #include <QAbstractButton>
 #include <QMessageBox>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QTimer>
 
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -121,6 +124,32 @@ void schedule_message_box_capture_and_click(const QString& target_text,
 }
 
 } // namespace
+
+TEST_CASE("Updater accepts a live pre-release feed without offering an update", "[.updater-live]")
+{
+    const char* feed_url = std::getenv("AI_FILE_SORTER_TEST_EMPTY_UPDATE_FEED_URL");
+    if (!feed_url || !*feed_url) {
+        SKIP("Set AI_FILE_SORTER_TEST_EMPTY_UPDATE_FEED_URL to an empty pre-release feed");
+    }
+
+    QtAppContext qt_context;
+    TempDir config_dir;
+    EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", config_dir.path().string());
+    EnvVarGuard feed_guard("UPDATE_SPEC_FILE_URL", std::string(feed_url));
+    EnvVarGuard development_feed_guard("UPDATE_SPEC_FILE_URL_DEVELOPMENT", std::nullopt);
+    EnvVarGuard live_mode_guard(UpdaterLaunchOptions::kLiveTestModeEnv, std::nullopt);
+    Settings settings;
+    Updater updater(settings);
+
+    REQUIRE(UpdaterTestAccess::selected_update_spec_file_url(updater) == feed_url);
+    const auto body = UpdaterTestAccess::fetch_update_metadata(updater);
+    const auto document = QJsonDocument::fromJson(QByteArray::fromStdString(body));
+    REQUIRE(document.isObject());
+    REQUIRE(document.object().value("update").isObject());
+    REQUIRE(document.object().value("update").toObject().isEmpty());
+    CHECK_FALSE(UpdaterTestAccess::is_update_available(updater));
+    CHECK_FALSE(UpdaterTestAccess::current_update_info(updater));
+}
 
 #ifdef _WIN32
 TEST_CASE("Updater live test mode synthesizes a newer update without a feed URL")

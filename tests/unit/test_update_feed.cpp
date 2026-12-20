@@ -8,6 +8,7 @@
 
 #include <QCryptographicHash>
 
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <vector>
@@ -53,6 +54,49 @@ void create_zip_archive(const std::filesystem::path& archive_path,
 }
 
 } // namespace
+
+TEST_CASE("UpdateFeed accepts the pre-release feed with no published updates", "[update-feed]") {
+    for (const auto platform : {UpdateFeed::Platform::Windows, UpdateFeed::Platform::MacOS, UpdateFeed::Platform::Linux}) {
+        CHECK_FALSE(UpdateFeed::parse_for_platform(R"({"update":{}})", platform));
+    }
+}
+
+TEST_CASE("UpdateInstaller verifies a live download without launching it", "[.updater-live]")
+{
+    const char* installer_url = std::getenv("AI_FILE_SORTER_TEST_INSTALLER_URL");
+    const char* installer_sha256 = std::getenv("AI_FILE_SORTER_TEST_INSTALLER_SHA256");
+    if (!installer_url || !*installer_url || !installer_sha256 || !*installer_sha256) {
+        SKIP("Set AI_FILE_SORTER_TEST_INSTALLER_URL and AI_FILE_SORTER_TEST_INSTALLER_SHA256");
+    }
+
+    TempDir config_dir;
+    EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", config_dir.path().string());
+    Settings settings;
+    bool launch_called = false;
+    UpdateInstaller installer(settings, {}, [&](const std::filesystem::path&) {
+        launch_called = true;
+        return false;
+    });
+    UpdateInfo info;
+    info.current_version = "0.0.0-validation";
+    info.installer_url = installer_url;
+    info.installer_sha256 = installer_sha256;
+
+    const auto accepted = installer.prepare(info);
+    INFO(accepted.message);
+    REQUIRE(accepted.status == UpdatePreparationResult::Status::Ready);
+    CHECK(std::filesystem::is_regular_file(accepted.installer_path));
+    CHECK(std::filesystem::file_size(accepted.installer_path) > 0);
+
+    // Reuse the same URL with a deliberately wrong digest to exercise rejection
+    // of both the previously cached package and the subsequent real download.
+    info.installer_sha256 = std::string(64, '0');
+    const auto rejected = installer.prepare(info);
+    CHECK(rejected.status == UpdatePreparationResult::Status::Failed);
+    CHECK(rejected.message.find("SHA-256") != std::string::npos);
+    CHECK_FALSE(std::filesystem::exists(accepted.installer_path));
+    CHECK_FALSE(launch_called);
+}
 
 TEST_CASE("UpdateFeed selects the correct platform stream") {
     const std::string json = R"json(
