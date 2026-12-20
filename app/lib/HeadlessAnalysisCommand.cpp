@@ -1,5 +1,6 @@
 #include "TextEncoding.hpp"
 #include "HeadlessAnalysisCommand.hpp"
+#include "HeadlessCommandBoundary.hpp"
 
 #include "AnalysisRunResult.hpp"
 #include "DatabaseManager.hpp"
@@ -850,7 +851,7 @@ HeadlessAnalysisCommand::operation_from_string(const std::string& value)
     return Operation::Unknown;
 }
 
-int HeadlessAnalysisCommand::run(const Options& options,
+int HeadlessAnalysisCommand::run_validated(const Options& options,
                                  const std::filesystem::path& runtime_dir,
                                  std::ostream& out,
                                  std::ostream& err)
@@ -1024,4 +1025,11 @@ int HeadlessAnalysisCommand::run(const Options& options,
                                lease->metadata(),
                                out,
                                err);
+}
+
+int HeadlessAnalysisCommand::run(const Options& options, const std::filesystem::path& runtime_dir,
+                                 std::ostream& out, std::ostream& err)
+{
+    return HeadlessCommandBoundary::run(options,
+        [&] { return run_validated(options, runtime_dir, out, err); }, out, err);
 }

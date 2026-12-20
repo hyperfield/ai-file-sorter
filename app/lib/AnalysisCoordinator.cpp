@@ -1,5 +1,6 @@
 #include "TextEncoding.hpp"
 #include "AnalysisCoordinator.hpp"
+#include "ImageDecodeUtils.hpp"
 #include "ChatCompletionTransport.hpp"
 #include "ContentAnalysisUnavailable.hpp"
 
@@ -1089,6 +1090,7 @@ AnalysisRunResult AnalysisCoordinator::execute()
         std::unordered_map<std::string, ImageAnalysisInfo> image_info;
         std::vector<FileEntry> image_entries_for_llm;
         image_entries_for_llm.reserve(image_entries.size());
+        std::unordered_set<std::string> rejected_image_entries;
         std::vector<FileEntry> analyzed_image_entries;
         analyzed_image_entries.reserve(image_entries.size());
 
@@ -1402,6 +1404,11 @@ AnalysisRunResult AnalysisCoordinator::execute()
                                                           QString::fromStdString(reason))));
                 }
                 if (visual_only && content_refresh_keys.contains(entry_key(entry))) return;
+                if (ImageDecodeUtils::supports_content_validation(QString::fromStdString(entry.full_path)) &&
+                    ImageDecodeUtils::decode_image(QString::fromStdString(entry.full_path)).isNull()) {
+                    rejected_image_entries.insert(entry_key(entry));
+                    return;
+                }
                 if (!rename_images_only && !visual_only) {
                     other_entries.push_back(entry);
                 }
@@ -2125,6 +2132,9 @@ AnalysisRunResult AnalysisCoordinator::execute()
         update_stop();
 
         std::vector<CategorizedFile> image_results;
+        std::erase_if(analyzed_image_entries, [&](const auto& entry) {
+            return rejected_image_entries.contains(entry_key(entry));
+        });
         if (analyze_images && !analyzed_image_entries.empty()) {
             if (rename_images_only) {
                 image_results.reserve(analyzed_image_entries.size());

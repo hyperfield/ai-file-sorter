@@ -123,6 +123,13 @@ public:
                    const std::filesystem::path& runtime_dir,
                    std::ostream& out,
                    std::ostream& err);
+private:
+    /** @brief Execute a command after its output paths have passed alias validation.
+     * @param options Parsed command options. @param runtime_dir Shared runtime lock directory.
+     * @param out JSON status stream. @param err Diagnostic stream. @return Process exit code.
+     */
+    static int run_validated(const Options& options, const std::filesystem::path& runtime_dir,
+                             std::ostream& out, std::ostream& err);
 };
 
 #endif // HEADLESS_ANALYSIS_COMMAND_HPP

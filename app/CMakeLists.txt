@@ -2144,6 +2144,7 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         ${AIFS_TEST_ONLY_APP_SOURCES}
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_tiff_images.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_cloud_path_support.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_validation_ports.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_utils.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_unicode_boundaries.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_curl_tls.cpp"

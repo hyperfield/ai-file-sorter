@@ -1,5 +1,7 @@
 #include "TextEncoding.hpp"
 #include "HeadlessReviewApplyService.hpp"
+#include "ImageDecodeUtils.hpp"
+#include "FileCategoryPolicy.hpp"
 
 #include "DatabaseManager.hpp"
 #include "FolderTreeCatalog.hpp"
@@ -16,6 +18,7 @@
 #include <algorithm>
 #include <cctype>
 #include <filesystem>
+#include <optional>
 #include <stdexcept>
 #include <string_view>
 #include <utility>
@@ -303,6 +306,24 @@ void persist_folder_tree_route(DatabaseManager& db_manager,
                                                     route);
 }
 
+/** @brief Validate readable pixels only for image-content reviews, respecting provider readiness. */
+std::optional<std::string> content_review_source_error(const CategorizedFile& entry,
+                                                       const IStorageProvider& provider,
+                                                       const std::string& source)
+{
+    if (entry.type != FileType::File ||
+        !FileCategoryPolicy::is_supported_image_file_name(entry.file_name) ||
+        !ImageDecodeUtils::supports_content_validation(QString::fromStdString(source)) ||
+        !entry.learning_context.starts_with("Image description: ")) return std::nullopt;
+    const auto status = provider.inspect_path(source);
+    if (!status.exists || status.hydration_required || status.sync_locked)
+        return status.message.empty() ? "Source image is unavailable for content validation." : status.message;
+    std::string error;
+    if (ImageDecodeUtils::decode_image(QString::fromStdString(source), {}, &error).isNull())
+        return "Cannot decode source image: " + error;
+    return std::nullopt;
+}
+
 void append_skipped(HeadlessReviewApplyService::Result& result,
                     HeadlessReviewApplyService::EntryResult entry_result)
 {
@@ -378,6 +399,12 @@ void HeadlessReviewApplyService::apply_entry(const CategorizedFile& entry,
     entry_result.target_folder_suggested_new = entry.target_folder_suggested_new;
     entry_result.target_folder_exists = entry.target_folder_exists;
     entry_result.rename_only = entry.rename_only;
+
+    if (const auto error = content_review_source_error(entry, storage_provider_, entry_result.source)) {
+        entry_result.message = *error;
+        append_skipped(result, std::move(entry_result));
+        return;
+    }
 
     if (entry.rename_only && !options.apply_suggested_names) {
         entry_result.message = "Rename-only entry skipped by categorization operation.";
