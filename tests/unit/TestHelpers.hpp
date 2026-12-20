@@ -99,6 +99,11 @@ public:
         : path_(std::filesystem::temp_directory_path() /
                 make_unique_token("aifs-test-")) {
         std::filesystem::create_directories(path_);
+#ifdef _WIN32
+        // GetTempPath may abbreviate the profile to an 8.3 alias. Ordinary-root
+        // fixtures need canonical spelling; alias rejection is tested separately.
+        path_ = std::filesystem::canonical(path_);
+#endif
     }
 
     /**

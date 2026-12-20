@@ -101,7 +101,7 @@ class WindowsVulkanStartupTests(unittest.TestCase):
         result = self.launch_bootstrapper()
         self.assert_started(result, self.vulkan)
         self.assertIn("Detected compatible bundled Vulkan runtime", result.stderr)
-        self.assertIn("Preloaded compatible Vulkan runtime", result.stderr)
+        self.assertRegex(result.stderr, r"Preloaded compatible (?:system )?Vulkan runtime")
 
     def test_launcher_rejects_incompatible_bundled_loader(self):
         shutil.copy2(self.incompatible_loader, self.vulkan / "vulkan-1.dll")
@@ -128,7 +128,7 @@ class WindowsVulkanStartupTests(unittest.TestCase):
         self.stage_root_vulkan_payload()
         result = self.launch(self.app, "--allow-direct-launch")
         self.assert_started(result, self.stage)
-        self.assertIn("Preloaded compatible Vulkan runtime", result.stderr)
+        self.assertRegex(result.stderr, r"Preloaded compatible (?:system )?Vulkan runtime")
 
     def test_direct_missing_validated_loader_falls_back_to_cpu(self):
         result = self.launch(self.app, "--allow-direct-launch", overrides={

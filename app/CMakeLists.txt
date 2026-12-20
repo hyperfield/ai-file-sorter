@@ -2142,6 +2142,7 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/helpers/StoragePluginConformanceHarness.cpp"
         ${APP_LIB_SOURCES}
         ${AIFS_TEST_ONLY_APP_SOURCES}
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_embedded_env.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_tiff_images.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_cloud_path_support.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_validation_ports.cpp"
@@ -2526,6 +2527,18 @@ if(AI_FILE_SORTER_BUILD_TESTS)
                 -File ${CMAKE_SOURCE_DIR}/../tests/test_windows_build_options.ps1
         )
         set_tests_properties(windows_build_options PROPERTIES LABELS "build;windows" TIMEOUT 30)
+        add_test(NAME windows_runtime_build
+            COMMAND ${AI_FILE_SORTER_POWERSHELL_EXECUTABLE} -NoProfile -ExecutionPolicy Bypass
+                -File ${CMAKE_SOURCE_DIR}/../tests/test_windows_runtime_build.ps1)
+        set_tests_properties(windows_runtime_build PROPERTIES LABELS "build;windows" TIMEOUT 30)
+        add_test(NAME windows_runtime_deployment
+            COMMAND ${AI_FILE_SORTER_POWERSHELL_EXECUTABLE} -NoProfile -ExecutionPolicy Bypass
+                -File ${CMAKE_SOURCE_DIR}/../tests/test_windows_runtime_deployment.ps1)
+        set_tests_properties(windows_runtime_deployment PROPERTIES LABELS "build;windows" TIMEOUT 30)
+        add_test(NAME windows_msvc_runtime
+            COMMAND ${AI_FILE_SORTER_POWERSHELL_EXECUTABLE} -NoProfile -ExecutionPolicy Bypass
+                -File ${CMAKE_SOURCE_DIR}/../tests/test_windows_msvc_runtime.ps1)
+        set_tests_properties(windows_msvc_runtime PROPERTIES LABELS "build;windows" TIMEOUT 30)
         add_test(NAME windows_backend_packs
             COMMAND ${AI_FILE_SORTER_POWERSHELL_EXECUTABLE} -NoProfile -ExecutionPolicy Bypass
                 -File ${CMAKE_SOURCE_DIR}/../tests/test_windows_backend_packs.ps1)

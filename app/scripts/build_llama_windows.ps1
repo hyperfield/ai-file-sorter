@@ -858,110 +858,26 @@ function Get-LlamaBuildVariantId {
 function Get-LlamaBuildDirectory {
     param([string]$LlamaRoot)
 
-    $driveRoot = [System.IO.Path]::GetPathRoot([System.IO.Path]::GetFullPath($LlamaRoot))
-    if (-not $driveRoot) {
-        throw "Could not resolve the build drive root for '$LlamaRoot'."
+    $repositoryRoot = [IO.Path]::GetFullPath((Join-Path $LlamaRoot '../../../..'))
+    $distRoot = if ($env:AI_FILE_SORTER_DIST_DIR) {
+        [IO.Path]::GetFullPath($env:AI_FILE_SORTER_DIST_DIR)
+    } else {
+        Join-Path (Split-Path -Parent $repositoryRoot) 'dist/ai-file-sorter'
     }
-
-    $variantId = Get-LlamaBuildVariantId
-    return Join-Path $driveRoot ("aifs-llama-" + $variantId)
+    return Join-Path $distRoot ('windows/runtimes/' + (Get-LlamaBuildVariantId))
 }
 
-function Invoke-DownloadFile {
-    param(
-        [string]$Uri,
-        [string]$Destination
+function Get-LlamaRuntimeCMakeOptions {
+    return @(
+        '-DLLAMA_BUILD_COMMON=ON',
+        '-DLLAMA_BUILD_MTMD=ON',
+        '-DLLAMA_BUILD_TOOLS=OFF',
+        '-DLLAMA_BUILD_TESTS=OFF',
+        '-DLLAMA_BUILD_EXAMPLES=OFF',
+        '-DLLAMA_BUILD_SERVER=OFF',
+        '-DLLAMA_BUILD_APP=OFF',
+        '-DLLAMA_BUILD_UI=OFF'
     )
-
-    Invoke-WebRequest -Uri $Uri -OutFile $Destination -UseBasicParsing
-}
-
-function Ensure-LlamaUiDist {
-    param(
-        [string]$LlamaRoot,
-        [string]$CMakeExecutable
-    )
-
-    $uiSourceDir = Join-Path $LlamaRoot "tools\ui"
-    $uiStaticDir = Join-Path $uiSourceDir "static"
-    $uiDistDir = Join-Path $uiSourceDir "dist"
-    $loadingSource = Join-Path $uiStaticDir "loading.html"
-    $indexPath = Join-Path $uiDistDir "index.html"
-    $loadingDest = Join-Path $uiDistDir "loading.html"
-    $hadUsableDist = (Test-Path $indexPath)
-
-    if ($hadUsableDist -and (Test-Path $loadingDest)) {
-        return @{
-            DistDir = $uiDistDir
-            CleanupAfterBuild = $false
-        }
-    }
-
-    if ($hadUsableDist) {
-        if (-not (Test-Path $loadingSource)) {
-            throw "UI assets exist in $uiDistDir, but $loadingSource is missing, so the loading page cannot be staged."
-        }
-
-        Copy-Item $loadingSource -Destination $loadingDest -Force
-        Write-Output "Added missing UI loading fallback to $uiDistDir"
-        return @{
-            DistDir = $uiDistDir
-            CleanupAfterBuild = $false
-        }
-    }
-
-    $cacheDir = Join-Path $uiSourceDir ".aifs-prebuilt-ui"
-    $archivePath = Join-Path $cacheDir "dist.tar.gz"
-    $checksumPath = Join-Path $cacheDir "dist.tar.gz.sha256"
-    $archiveUrl = "https://huggingface.co/buckets/ggml-org/llama-ui/resolve/latest/dist.tar.gz?download=true"
-    $checksumUrl = "https://huggingface.co/buckets/ggml-org/llama-ui/resolve/latest/dist.tar.gz.sha256?download=true"
-
-    New-Item -ItemType Directory -Force -Path $cacheDir | Out-Null
-
-    Write-Output "Downloading prebuilt llama UI assets from latest HF bucket release"
-    Invoke-DownloadFile -Uri $archiveUrl -Destination $archivePath
-    Invoke-DownloadFile -Uri $checksumUrl -Destination $checksumPath
-
-    $expectedChecksumContent = Get-Content -LiteralPath $checksumPath -Raw
-    if ($expectedChecksumContent -notmatch '^[0-9a-fA-F]+') {
-        throw "The UI asset checksum file '$checksumPath' did not contain a valid SHA256 digest."
-    }
-
-    $expectedChecksum = $Matches[0].ToLowerInvariant()
-    $actualChecksum = (Get-FileHash -LiteralPath $archivePath -Algorithm SHA256).Hash.ToLowerInvariant()
-    if ($actualChecksum -ne $expectedChecksum) {
-        throw "Checksum verification failed for '$archivePath'. Expected $expectedChecksum, got $actualChecksum."
-    }
-
-    if (Test-Path $uiDistDir) {
-        Remove-Item -Recurse -Force $uiDistDir
-    }
-    New-Item -ItemType Directory -Force -Path $uiDistDir | Out-Null
-
-    Push-Location $uiDistDir
-    try {
-        & $CMakeExecutable -E tar xzf $archivePath
-        if ($LASTEXITCODE -ne 0) {
-            throw "Failed to extract prebuilt UI assets from '$archivePath'."
-        }
-    } finally {
-        Pop-Location
-    }
-
-    if (-not (Test-Path $indexPath)) {
-        throw "The downloaded UI asset archive did not contain index.html after extraction to $uiDistDir."
-    }
-
-    if (-not (Test-Path $loadingSource)) {
-        throw "The vendored UI static asset '$loadingSource' is missing, so loading.html cannot be staged."
-    }
-
-    Copy-Item $loadingSource -Destination $loadingDest -Force
-
-    return @{
-        DistDir = $uiDistDir
-        CleanupAfterBuild = $true
-    }
 }
 
 function Get-FirstExistingPath {
@@ -1151,7 +1067,6 @@ if ($useVulkan -eq "ON") {
 # Write-Host "Using OpenBLAS lib: $openBlasLib"
 
 $llamaBuildDir = Get-LlamaBuildDirectory -LlamaRoot $llamaDir
-$uiDistState = $null
 $gitSafeDirectoryState = $null
 
 # Build Windows ggml runtimes so they remain compatible with older x64 CPUs
@@ -1178,12 +1093,6 @@ $cmakeArgs = @(
     (New-CMakeCacheArg -Name "OPENSSL_SSL_LIBRARY" -Type "FILEPATH" -Value (Convert-ToCMakePath $openSslSslLib)),
     (New-CMakeCacheArg -Name "OPENSSL_CRYPTO_LIBRARY" -Type "FILEPATH" -Value (Convert-ToCMakePath $openSslCryptoLib)),
     "-DBUILD_SHARED_LIBS=ON",
-    "-DLLAMA_BUILD_COMMON=ON",
-    "-DLLAMA_BUILD_MTMD=ON",
-    "-DLLAMA_BUILD_TOOLS=OFF",
-    "-DLLAMA_BUILD_APP=OFF",
-    "-DLLAMA_BUILD_EXAMPLES=OFF",
-    "-DLLAMA_BUILD_TESTS=OFF",
     "-DMTMD_VIDEO=OFF",
     "-DGGML_OPENCL=OFF",
     "-DGGML_VULKAN=$useVulkan",
@@ -1193,6 +1102,7 @@ $cmakeArgs = @(
     "-DGGML_NATIVE=OFF",
     "-DCMAKE_CXX_FLAGS=/EHsc"
 )
+$cmakeArgs += @(Get-LlamaRuntimeCMakeOptions)
 $cmakeArgs += $ggmlWindowsCpuFeatureArgs
 
 if ($enableBlas) {
@@ -1257,8 +1167,13 @@ $cmakeConfigureArgs += $cmakeArgs
 try {
     $gitSafeDirectoryState = Push-TransientGitSafeDirectory -Directory $llamaDir
 
-    if (Test-Path $llamaBuildDir) {
-        Remove-Item -Recurse -Force $llamaBuildDir
+    $resolvedBuildDirectory = [IO.Path]::GetFullPath($llamaBuildDir)
+    $expectedBuildDirectory = [IO.Path]::GetFullPath((Get-LlamaBuildDirectory -LlamaRoot $llamaDir))
+    if (-not $resolvedBuildDirectory.Equals($expectedBuildDirectory,[StringComparison]::OrdinalIgnoreCase)) {
+        throw 'Runtime build cleanup escaped its selected dist directory.'
+    }
+    if (Test-Path -LiteralPath $resolvedBuildDirectory) {
+        Remove-Item -LiteralPath $resolvedBuildDirectory -Recurse -Force
     }
     New-Item -ItemType Directory -Force -Path $llamaBuildDir | Out-Null
 
@@ -1274,9 +1189,7 @@ try {
 } finally {
     Pop-TransientGitSafeDirectory -State $gitSafeDirectoryState
 
-    if ($uiDistState -and $uiDistState.CleanupAfterBuild -and (Test-Path $uiDistState.DistDir)) {
-        Remove-Item -Recurse -Force $uiDistState.DistDir
-    }
+
 }
 
 # --- Clean and repopulate precompiled outputs ---

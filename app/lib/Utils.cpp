@@ -932,6 +932,10 @@ std::string Utils::abbreviate_user_path(const std::string& path) {
 std::string Utils::filesystem_comparison_key(const std::string& path) {
 #if defined(__APPLE__)
     return QString::fromStdString(path).normalized(QString::NormalizationForm_C).toStdString();
+#elif defined(_WIN32)
+    std::string normalized = path;
+    std::replace(normalized.begin(), normalized.end(), '/', '\\');
+    return normalized;
 #else
     return path;
 #endif

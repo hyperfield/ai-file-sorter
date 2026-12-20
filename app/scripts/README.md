@@ -15,6 +15,7 @@ automatically redacting common sensitive data, and creating a zipped bundle to s
 - `package_deb.sh` (Build a Debian package that bundles the staged Linux runtime payloads)
 - `create_rpm.sh` (Build an RPM package that bundles the staged Linux runtime payloads)
 - `package_arch.sh` (Build a native Arch package with staged Linux runtimes and desktop integration)
+- `stage_windows_msvc_runtime.ps1` (Internal helper for app-local x64 CRT/OpenMP deployment)
 - `stage_vcpkg_runtime.cmake` (Internal CMake helper used by Windows test targets to copy config-specific vcpkg runtime DLLs beside the test executables)
 
 ## What they do
@@ -249,3 +250,9 @@ Redaction is best-effort and targets common sensitive patterns:
 
 You can keep raw files with `--keep-raw` / `-KeepRaw` for local inspection,
 but only share the redacted zip by default.
+
+Windows local-runtime builds use `AI_FILE_SORTER_DIST_DIR/windows/runtimes/<backend>`
+when that environment variable is set, otherwise `../dist/ai-file-sorter/windows/runtimes`
+relative to the repository. CPU, CPU/BLAS, Vulkan, Vulkan/BLAS and CUDA have distinct
+build directories. These builds require common/multimodal libraries and disable
+optional server, UI, tools, examples and tests.

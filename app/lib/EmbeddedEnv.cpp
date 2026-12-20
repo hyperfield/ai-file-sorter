@@ -55,6 +55,7 @@ void EmbeddedEnv::parse_env(const std::string& env_content) {
     size_t loaded_entries = 0;
 
     while (std::getline(stream, line)) {
+        line = trim(line);
         if (line.empty() || line[0] == '#') {
             continue;
         }

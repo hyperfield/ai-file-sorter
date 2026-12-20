@@ -91,3 +91,14 @@ TEST_CASE("format_size keeps byte values in bytes below one kilobyte") {
     REQUIRE(Utils::format_size(999) == "999.00 B");
     REQUIRE(Utils::format_size(1024) == "1.00 KB");
 }
+
+TEST_CASE("Filesystem comparison keys normalize Windows path separators", "[utils][windows-path]")
+{
+#ifdef _WIN32
+    CHECK(Utils::filesystem_comparison_key("C:/photos/file.jpg") ==
+          Utils::filesystem_comparison_key("C:\\photos\\file.jpg"));
+#else
+    CHECK(Utils::filesystem_comparison_key("photos/file.jpg") !=
+          Utils::filesystem_comparison_key("photos\\file.jpg"));
+#endif
+}

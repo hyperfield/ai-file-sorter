@@ -26,6 +26,7 @@ $ErrorActionPreference = "Stop"
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Definition
 $appDir = $scriptDir
 . (Join-Path $scriptDir 'scripts/stage_windows_cuda_runtime.ps1')
+. (Join-Path $scriptDir 'scripts/stage_windows_msvc_runtime.ps1')
 $llamaDir = Join-Path $appDir "include/external/llama.cpp"
 $legacySharedVcpkgInstalledDir = Join-Path $appDir "build-windows\\vcpkg_installed"
 $dedicatedSharedVcpkgInstalledDir = Join-Path $appDir "build-windows-vcpkg_installed"
@@ -693,9 +694,23 @@ function Copy-VcpkgRuntimeDlls {
             Copy-Item $dll.FullName -Destination $Destination -Force
             $copied += $dll.Name
         }
+        if ($copied.Count -gt 0) { break }
     }
 
     return $copied | Sort-Object -Unique
+}
+
+function Resolve-DeploymentVisualStudioRoot {
+    param([string]$GeneratorName)
+
+    $root = Resolve-VisualStudioInstallationPathForGenerator -GeneratorName $GeneratorName
+    if (-not $root) {
+        $root = Get-VisualStudioInstances |
+            Sort-Object -Property @{ Expression = { [version]$_.installationVersion }; Descending = $true } |
+            Select-Object -First 1 -ExpandProperty installationPath
+    }
+    if (-not $root) { throw "Could not locate Visual Studio redistributables for deployment." }
+    return $root
 }
 
 function Get-ConfigureArguments {
@@ -792,6 +807,8 @@ function Stage-BuildOutput {
     )
 
     $outputDir = Split-Path -Parent $OutputExe
+    $visualStudioRoot = Resolve-DeploymentVisualStudioRoot -GeneratorName $Generator
+    $env:VCINSTALLDIR = (Join-Path $visualStudioRoot 'VC') + [IO.Path]::DirectorySeparatorChar
 
     $pdfiumDll = Join-Path $appDir "..\\external\\pdfium\\windows-x64\\bin\\pdfium.dll"
     $pdfiumDllPath = Resolve-Path -Path $pdfiumDll -ErrorAction SilentlyContinue
@@ -823,7 +840,7 @@ function Stage-BuildOutput {
 
         $zlibRuntime = Join-Path $Directory "zlib1.dll"
         $zCompatRuntime = Join-Path $Directory "z.dll"
-        if ((Test-Path $zlibRuntime) -and -not (Test-Path $zCompatRuntime)) {
+        if (Test-Path $zlibRuntime) {
             Copy-Item $zlibRuntime -Destination $zCompatRuntime -Force
             Write-Output "Created z.dll compatibility alias from zlib1.dll in $Directory"
         }
@@ -1017,6 +1034,7 @@ function Stage-BuildOutput {
         Remove-RootGgmlRuntimeDlls -Directory $outputDir
     }
 
+    Copy-WindowsMsvcRuntime -RuntimeDirectory $outputDir -VisualStudioRoot $visualStudioRoot
     Ensure-ZlibCompatibilityAlias -Directory $outputDir
     if ($Light) {
         & (Join-Path $appDir 'scripts/stage_windows_light.ps1') -AppDirectory $appDir -OutputDirectory $outputDir
