@@ -70,6 +70,7 @@ TEST_CASE("Plugins menu opens both plugin managers through one public action", "
     EnvVarGuard folder_catalog_guard("AI_FILE_SORTER_FOLDER_STRUCTURE_PLUGIN_CATALOG_URL", " ");
 
     Settings settings;
+    settings.set_language(Language::English);
     REQUIRE(settings.save());
 
     for (const bool development_mode : {false, true}) {

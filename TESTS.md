@@ -1558,7 +1558,7 @@ Run: `./build-tests/ai_file_sorter_tests "Settings maintenance actions stay sepa
 
 #### Test case: Plugins menu opens both plugin managers through one public action
 Purpose: Ensure the shared plugin manager is accessible in normal builds, including Light, without development mode.
-Setup: Build one `MainApp` with development mode disabled and one with development mode enabled.
+Setup: Select English explicitly, then build one `MainApp` with development mode disabled and one with development mode enabled.
 Procedure: Inspect the Plugins menu in each mode, trigger its only action, and switch between the manager tabs.
 Expected outcome: Both modes expose exactly one visible, enabled `Manage plugins` action, opening a dialog with folder-structure and storage tabs.
 Run: `./build-tests/ai_file_sorter_tests "[plugins-menu]"`
