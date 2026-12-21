@@ -4,6 +4,7 @@
 #include "DocumentXmlTextExtractor.hpp"
 #include "DocumentSummaryService.hpp"
 #include "Logger.hpp"
+#include "PdfTextExtractor.hpp"
 
 #include "ILLMClient.hpp"
 #include "Utils.hpp"
@@ -12,11 +13,6 @@
 #include <QStandardPaths>
 #include <QStringList>
 
-#if defined(AI_FILE_SORTER_USE_PDFIUM)
-#include "fpdf_doc.h"
-#include "fpdf_text.h"
-#include "fpdfview.h"
-#endif
 #if defined(AI_FILE_SORTER_USE_LIBZIP)
 #include <zip.h>
 #endif
@@ -37,7 +33,6 @@
 namespace {
 constexpr size_t kMaxProcessOutput = 200000;
 constexpr std::size_t kZipMemberReadBufferBytes = 4096;
-constexpr int kPdfiumTextChunkChars = 4096;
 
 QString path_to_qstring(const std::filesystem::path& path) {
     const std::string utf8 = Utils::path_to_utf8(path);
@@ -300,80 +295,6 @@ std::optional<std::string> extract_pdf_date(const std::filesystem::path& path) {
     return std::nullopt;
 }
 
-#if defined(AI_FILE_SORTER_USE_PDFIUM)
-class PdfiumLibraryGuard {
-public:
-    PdfiumLibraryGuard() { FPDF_InitLibrary(); }
-    ~PdfiumLibraryGuard() { FPDF_DestroyLibrary(); }
-};
-
-PdfiumLibraryGuard& pdfium_library() {
-    static PdfiumLibraryGuard guard;
-    return guard;
-}
-
-std::string extract_pdf_text_pdfium(const std::filesystem::path& path, size_t max_chars) {
-    pdfium_library();
-    const std::string pdf_path = Utils::path_to_utf8(path);
-    FPDF_DOCUMENT doc = FPDF_LoadDocument(pdf_path.c_str(), nullptr);
-    if (!doc) {
-        return {};
-    }
-    const int page_count = FPDF_GetPageCount(doc);
-    std::string result;
-    for (int i = 0; i < page_count && result.size() < max_chars; ++i) {
-        FPDF_PAGE page = FPDF_LoadPage(doc, i);
-        if (!page) {
-            continue;
-        }
-        FPDF_TEXTPAGE text_page = FPDFText_LoadPage(page);
-        if (!text_page) {
-            FPDF_ClosePage(page);
-            continue;
-        }
-        const int total_chars = FPDFText_CountChars(text_page);
-        const int chunk = kPdfiumTextChunkChars;
-        int offset = 0;
-        while (offset < total_chars && result.size() < max_chars) {
-            const int take = std::min(chunk, total_chars - offset);
-            std::vector<unsigned short> buffer(static_cast<size_t>(take + 1));
-            const int extracted = FPDFText_GetText(text_page, offset, take, buffer.data());
-            if (extracted <= 0) {
-                break;
-            }
-            const int count = std::max(0, extracted - 1);
-            QString text = QString::fromUtf16(reinterpret_cast<const char16_t*>(buffer.data()), count);
-            const QByteArray bytes = text.toUtf8();
-            result.append(bytes.constData(), static_cast<size_t>(bytes.size()));
-            if (result.size() >= max_chars) {
-                result.resize(max_chars);
-                break;
-            }
-            offset += take;
-        }
-        FPDFText_ClosePage(text_page);
-        FPDF_ClosePage(page);
-    }
-    FPDF_CloseDocument(doc);
-    return result;
-}
-#endif
-
-std::string extract_pdf_text(const std::filesystem::path& path, std::size_t max_bytes)
-{
-#if defined(AI_FILE_SORTER_USE_PDFIUM)
-    if (auto text = extract_pdf_text_pdfium(path, max_bytes); !text.empty()) return collapse_whitespace(text);
-#endif
-    const auto pdftotext = find_executable(QStringLiteral("pdftotext"));
-    if (!pdftotext) return {};
-    constexpr int kPdfTextTimeoutMs = 15000;
-    auto text = run_process(*pdftotext,
-        {QStringLiteral("-layout"), QStringLiteral("-q"), path_to_qstring(path), QStringLiteral("-")}, kPdfTextTimeoutMs);
-    if (!text) return {};
-    if (text->size() > max_bytes) text->resize(max_bytes);
-    return collapse_whitespace(*text);
-}
-
 const std::unordered_set<std::string> kDocumentExtensions = {
     ".txt", ".md", ".markdown", ".rtf", ".csv", ".tsv", ".log", ".json", ".xml", ".yml", ".yaml",
     ".ini", ".cfg", ".conf", ".html", ".htm", ".tex", ".rst", ".pdf", ".docx", ".xlsx", ".pptx",
@@ -425,6 +346,7 @@ DocumentAnalysisResult DocumentTextAnalyzer::analyze(const std::filesystem::path
     };
     check_stopped();
     const std::string raw_text = extract_text(document_path);
+    check_stopped();
     if (raw_text.empty()) {
         throw ContentAnalysisUnavailable("No extractable text");
     }
@@ -468,6 +390,14 @@ bool DocumentTextAnalyzer::is_supported_document(const std::filesystem::path& pa
     return kDocumentExtensions.find(ext) != kDocumentExtensions.end();
 }
 
+std::string DocumentTextAnalyzer::extraction_cache_suffix(const std::filesystem::path& path)
+{
+    if (to_lower_copy(Utils::path_to_utf8(path.extension())) == ".pdf") {
+        return ":" + PdfTextExtractor::cache_identity();
+    }
+    return {};
+}
+
 std::optional<std::string> DocumentTextAnalyzer::extract_creation_date(const std::filesystem::path& path) {
     if (!path.has_extension()) {
         return std::nullopt;
@@ -494,7 +424,7 @@ std::string DocumentTextAnalyzer::extract_text(const std::filesystem::path& path
     }
 
     if (ext == ".pdf") {
-        return extract_pdf_text(path, settings_.max_characters);
+        return PdfTextExtractor::extract(path, settings_.max_characters, settings_.should_stop);
     }
 
     if (ext == ".docx") {

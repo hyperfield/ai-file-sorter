@@ -100,6 +100,7 @@ class ArchPackageTests(unittest.TestCase):
         for line in (
             "packager = AI File Sorter Team <info@filesorter.app>",
             "depend = ca-certificates", "depend = libwebp", "depend = libtiff", "depend = qt6-base",
+            "depend = tesseract", "depend = tesseract-data-eng", "depend = tesseract-data-osd",
             "depend = hicolor-icon-theme",
         ):
             self.assertIn(line, metadata)

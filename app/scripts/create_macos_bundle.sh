@@ -346,6 +346,22 @@ build_bundle() {
   echo "Copying main executable ..."
   install -m 755 "$EXECUTABLE_SRC" "$MACOS_DIR/$APP_NAME"
 
+  echo "Copying PDF OCR language data ..."
+  local tesseract_prefix tessdata_source model
+  tesseract_prefix="$(brew_prefix tesseract)"
+  tessdata_source="$tesseract_prefix/share/tessdata"
+  mkdir -p "$RESOURCES_DIR/tessdata"
+  for model in eng osd; do
+    if [[ ! -s "$tessdata_source/$model.traineddata" ]]; then
+      echo "Missing Tesseract language data: $tessdata_source/$model.traineddata. Install Homebrew tesseract." >&2
+      return 1
+    fi
+    cp "$tessdata_source/$model.traineddata" "$RESOURCES_DIR/tessdata/"
+  done
+  if [[ -f "$tesseract_prefix/LICENSE" ]]; then
+    cp "$tesseract_prefix/LICENSE" "$RESOURCES_DIR/tessdata/LICENSE"
+  fi
+
   if [[ "$LIGHT" == 1 ]]; then
     local metadata="$(dirname "$EXECUTABLE_SRC")/BackendPacks.json"
     if [[ ! -f "$metadata" ]]; then echo "Missing Light manifest: $metadata" >&2; return 1; fi

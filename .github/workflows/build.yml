@@ -37,6 +37,7 @@ jobs:
                 qt6-base-dev qt6-base-dev-tools qt6-l10n-tools qt6-tools-dev qt6-tools-dev-tools \
                 libcurl4-gnutls-dev libjsoncpp-dev libsqlite3-dev libssl-dev \
                 libfmt-dev libspdlog-dev libmediainfo-dev libopenblas-dev libwebp7 libtiff-dev zlib1g-dev \
+                libtesseract-dev tesseract-ocr-eng tesseract-ocr-osd poppler-utils \
                 gettext glslc libvulkan-dev spirv-headers g++-12 nvidia-cuda-toolkit
 
           - name: debian-13
@@ -51,6 +52,7 @@ jobs:
                 qt6-base-dev qt6-base-dev-tools qt6-l10n-tools qt6-tools-dev qt6-tools-dev-tools \
                 libcurl4-gnutls-dev libjsoncpp-dev libsqlite3-dev libssl-dev \
                 libfmt-dev libspdlog-dev libmediainfo-dev libopenblas-dev libwebp7 libtiff-dev zlib1g-dev \
+                libtesseract-dev tesseract-ocr-eng tesseract-ocr-osd poppler-utils \
                 gettext glslc g++-14 nvidia-cuda-toolkit
 
           - name: fedora-44
@@ -67,6 +69,7 @@ jobs:
                 qt6-qtbase-devel qt6-qttools-devel \
                 libcurl-devel jsoncpp-devel sqlite-devel openssl openssl-devel \
                 fmt-devel spdlog-devel libmediainfo-devel openblas-devel libtiff-devel zlib-devel \
+                tesseract-devel tesseract-langpack-eng tesseract-osd poppler-utils \
                 gettext-devel glslc cuda-toolkit
 
           - name: arch-latest
@@ -81,6 +84,7 @@ jobs:
                 base-devel ca-certificates cmake desktop-file-utils git libarchive ninja patchelf pkgconf python zstd \
                 qt6-base qt6-tools curl jsoncpp sqlite openssl \
                 fmt spdlog libmediainfo openblas libwebp libtiff zlib gettext \
+                tesseract tesseract-data-eng tesseract-data-osd poppler \
                 shaderc spirv-headers vulkan-headers vulkan-icd-loader cuda gcc15
     defaults:
       run:

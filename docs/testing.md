@@ -49,6 +49,11 @@ development files before configuring, including `qt6-tools-dev` and
 WebP decoding also requires a runtime decoder; Debian/Ubuntu build environments
 and packages install `libwebp7` for the fallback when Qt's WebP plugin is absent.
 
+PDF OCR tests require Tesseract 5 with the English and orientation data files.
+Windows builds stage those files with the test executable. Linux builds using
+`AI_FILE_SORTER_PDF_BACKEND=pdftotext` also need the Poppler tools
+`pdftotext` and `pdftoppm`.
+
 ## When to run what
 
 - Localization tooling changes: when the private localization helper is available,
@@ -84,6 +89,11 @@ and packages install `libwebp7` for the fallback when Qt's WebP plugin is absent
 
 - Prompt or taxonomy changes: run the prompt-builder and categorization-focused
   tests first.
+- PDF extraction/OCR changes: run the rebuilt native tests with `[pdf-ocr]`.
+  Synthetic PDFs exercise searchable pages, image-only scans, sparse text
+  layers, mixed pages, cancellation, and cache refresh through the shared
+  categorization and naming workflow. Run the same cases with both PDFium and
+  the Poppler-based build profile.
 - Headless or Explorer-adjacent changes: run focused `Headless*` tests and keep
   `TESTS.md` in sync. On Windows, `[status-sharing]` checks that a temporary reader
   lock is retried and a persistent lock leaves the previous valid status intact.

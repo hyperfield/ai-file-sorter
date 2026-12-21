@@ -5,6 +5,7 @@
 #include "ContentAnalysisUnavailable.hpp"
 #include "CategorizationService.hpp"
 #include "DatabaseManager.hpp"
+#include "DocumentTextAnalyzer.hpp"
 #include "FolderStructurePattern.hpp"
 #include "FolderTreeRoutingPlan.hpp"
 #include "FolderTreeSelectionContract.hpp"
@@ -12,6 +13,7 @@
 #include "ILLMClient.hpp"
 #include "JohnnyDecimalValidator.hpp"
 #include "LocalFsProvider.hpp"
+#include "PdfOcrTestFixtures.hpp"
 #include "ResultsCoordinator.hpp"
 #include "Settings.hpp"
 #include "TestHelpers.hpp"
@@ -44,8 +46,10 @@ class RoutingLLM : public ILLMClient {
 public:
     RoutingLLM(std::shared_ptr<std::vector<Request>> requests,
                std::function<std::string(const Request&)> respond,
-               std::function<std::string()> complete = {})
-        : requests_(std::move(requests)), respond_(std::move(respond)), complete_(std::move(complete)) {}
+               std::function<std::string()> complete = {},
+               std::function<void(const std::string&)> observe_completion = {})
+        : requests_(std::move(requests)), respond_(std::move(respond)), complete_(std::move(complete)),
+          observe_completion_(std::move(observe_completion)) {}
 
     std::string categorize_file(const std::string& name, const std::string& path,
                                 FileType, const std::string& context) override
@@ -59,13 +63,18 @@ public:
         requests_->push_back({name, path, context, constraint.json_schema});
         return respond_(requests_->back());
     }
-    std::string complete_prompt(const std::string&, int) override { return complete_ ? complete_() : std::string(); }
+    std::string complete_prompt(const std::string& prompt, int) override
+    {
+        if (observe_completion_) observe_completion_(prompt);
+        return complete_ ? complete_() : std::string();
+    }
     void set_prompt_logging_enabled(bool) override {}
 
 private:
     std::shared_ptr<std::vector<Request>> requests_;
     std::function<std::string(const Request&)> respond_;
     std::function<std::string()> complete_;
+    std::function<void(const std::string&)> observe_completion_;
 };
 
 struct WorkflowResult {
@@ -77,6 +86,7 @@ struct WorkflowHooks {
     std::shared_ptr<std::atomic<int>> clients;
     std::function<std::string()> complete;
     std::function<void(AnalysisWorkflowContext&)> configure;
+    std::function<void(const std::string&)> observe_completion;
 };
 
 WorkflowResult run_cached_image_workflow(Settings& settings, DatabaseManager& database,
@@ -124,7 +134,7 @@ WorkflowResult run_cached_image_workflow(Settings& settings, DatabaseManager& da
             return request.context.find(FolderTreeCatalog::kPromptMarker) == std::string::npos
                 ? std::string("Legal : Data Protection")
                 : std::string(R"({"targetFolder":"Legal/Data Protection","createFolder":false})");
-        }, hooks.complete);
+        }, hooks.complete, hooks.observe_completion);
     };
     if (hooks.configure) hooks.configure(context);
     const auto result = AnalysisCoordinator(std::move(context)).execute();
@@ -1191,6 +1201,63 @@ TEST_CASE("Unreadable documents keep their categorization across scans and retry
     CHECK(repaired.review.front().category == "Legal");
     CHECK(completions == 1);
     CHECK(requests->size() == initial_requests + 1);
+}
+
+TEST_CASE("Previously unreadable scanned PDFs are recategorized using OCR evidence", "[pdf-ocr][content-routing]")
+{
+    QtAppContext qt;
+    TempDir config, source;
+    EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", config.path().string());
+    EnvVarGuard languages("AI_FILE_SORTER_OCR_LANGUAGES", "eng");
+    EnvVarGuard context_limit("AI_FILE_SORTER_DOCUMENT_MAX_CONTEXT_TOKENS", std::nullopt);
+    Settings settings;
+    settings.set_sorting_mode(SortingMode::GeneratedCategories);
+    settings.set_categorize_files(true);
+    settings.set_analyze_documents_by_content(true);
+    settings.set_analyze_images_by_content(false);
+    settings.set_offer_rename_documents(true);
+    settings.set_document_filename_words(kDefaultDocumentAnalyzerMaxFilenameWords);
+    settings.set_use_consistency_hints(false);
+    const auto path = source.path() / "scan.pdf";
+    copy_pdf_ocr_fixture("scanned_invoice.pdf", path);
+    DatabaseManager database(settings.get_config_dir());
+    REQUIRE(database.insert_or_update_file_with_categorization(
+        "scan.pdf", "F", source.path().string(), database.resolve_category("Finance", "Receipts"), false));
+    // Reproduce the old failure key, which predates automatic PDF OCR.
+    const auto endpoint = settings.find_custom_api_endpoint(settings.get_active_custom_api_id());
+    const auto custom = settings.find_custom_llm(settings.get_active_custom_llm_id());
+    const auto legacy_id = "document-v2:" + std::to_string(static_cast<int>(settings.get_llm_choice())) +
+        ":" + settings.get_openai_model() + ":" + settings.get_gemini_model() +
+        ":" + custom.id + ":" + custom.path + ":" + endpoint.id + ":" + endpoint.base_url +
+        ":" + endpoint.model + ":" + std::to_string(kDefaultDocumentAnalyzerMaxCharacters) + ":context-cap=auto";
+    const auto key = ContentAnalysisCache::make_key(path, legacy_id);
+    REQUIRE(key);
+    REQUIRE(database.content_analysis_cache().store_unavailable(*key, "No extractable text"));
+
+    auto requests = std::make_shared<std::vector<Request>>();
+    std::vector<std::string> completions;
+    WorkflowHooks hooks;
+    hooks.complete = [] {
+        return std::string(R"({"summary":"Orchard invoice for apple harvesting equipment.","filename":"orchard_supply_invoice"})");
+    };
+    hooks.observe_completion = [&](const std::string& prompt) { completions.push_back(prompt); };
+    const auto first = run_cached_image_workflow(settings, database, source.path(), requests, hooks);
+    INFO(first.result.error_message);
+    REQUIRE(first.result.status == AnalysisRunStatus::Completed);
+    REQUIRE(first.review.size() == 1);
+    CHECK(first.review.front().category == "Legal");
+    CHECK(first.review.front().suggested_name == "orchard_supply_invoice.pdf");
+    REQUIRE(completions.size() == 1);
+    CHECK(completions.front().find("ORCHARD SUPPLY INVOICE") != std::string::npos);
+    REQUIRE(requests->size() == 1);
+    CHECK(requests->front().context.find("Orchard invoice for apple harvesting equipment.") != std::string::npos);
+
+    const auto second = run_cached_image_workflow(settings, database, source.path(), requests, hooks);
+    REQUIRE(second.result.status == AnalysisRunStatus::Completed);
+    REQUIRE(second.review.size() == 1);
+    CHECK(second.review.front().suggested_name == "orchard_supply_invoice.pdf");
+    CHECK(completions.size() == 1);
+    CHECK(requests->size() == 1);
 }
 
 TEST_CASE("Recorded image decoding failures reuse existing categories without loading vision", "[content-routing][content-fallback]")

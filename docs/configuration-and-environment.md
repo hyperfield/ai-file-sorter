@@ -30,6 +30,30 @@ normal setup and usage.
 - `AI_FILE_SORTER_GGML_DIR` points to a custom ggml runtime directory when the
   packaged/default discovery path is not the right one.
 
+## PDF OCR
+
+Document content analysis automatically runs local Tesseract OCR when a PDF page
+has no useful searchable text. It also attempts OCR on scanned pages with a
+sparse text layer such as a digital page number. OCR uses English by default
+and also uses a model for the system's supported interface language when one is
+installed in the selected data directory.
+
+- `AI_FILE_SORTER_OCR_LANGUAGES` explicitly selects Tesseract language codes,
+  joined with `+` for multiple languages (for example, `nor+eng` or `deu+eng`).
+- `TESSDATA_PREFIX` points to a directory containing the corresponding
+  `.traineddata` files. AIFS also locates data next to the executable, in the
+  macOS bundle resources, or in the system's Tesseract installation.
+
+Additional models are available from the [Tesseract language data repository](https://github.com/tesseract-ocr/tessdata_fast)
+or through the Linux distribution's language packages and Homebrew's
+`tesseract-lang` package. With a custom data directory, include `eng.traineddata`
+when using English and `osd.traineddata` for page orientation detection.
+
+Windows CMake builds obtain pinned English and orientation models during
+configuration and stage them alongside the executable. Offline builds or builds
+that bundle additional languages can set `-DAIFS_TESSDATA_DIR=/path/to/tessdata`
+to an existing directory with the required data files.
+
 ## Visual-model configuration
 
 - `LLAVA_MODEL_URL` and `LLAVA_MMPROJ_URL` override the built-in LLaVA download
@@ -78,6 +102,8 @@ for upstream binary builds:
 
 - `AI_FILE_SORTER_PDF_BACKEND=pdftotext` by default. Supported values are
   `embedded-pdfium`, `system-pdfium`, `pdftotext`, and `auto`.
+  The Poppler profile uses `pdftotext`, `pdftoppm`, and `pdfimages` at runtime. All
+  profiles link against Tesseract 5 and need the packaged recognition data.
 - `AI_FILE_SORTER_LLAMA_PROVIDER=system` by default on Linux distro builds.
   Supported values are `precompiled`, `bundled-source`, and `system`.
 - `AI_FILE_SORTER_LLAMA_BACKENDS=cpu` declares the backend set expected by a

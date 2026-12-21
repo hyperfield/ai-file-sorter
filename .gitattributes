@@ -1,3 +1,4 @@
 app/scripts/*.sh text eol=lf
 app/scripts/*.sh.in text eol=lf
 app/resources/linux/*.desktop text eol=lf
+tests/fixtures/pdf_ocr/*.pdf binary

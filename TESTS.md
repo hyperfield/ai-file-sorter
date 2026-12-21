@@ -352,6 +352,27 @@ client directly; no experimental prompt or character-budget copies are needed.
 The analyzer delegates chunk fitting and merging to `DocumentSummaryService`;
 the same cases exercise that component through its production caller.
 
+Run `[pdf-ocr]` for real local Tesseract recognition of synthetic PDF fixtures
+with English text. The same tests cover the PDFium and Poppler extraction profiles.
+
+- `Scanned PDFs supply OCR text to document summaries and rename suggestions`
+  checks an image-only invoice at a Unicode source path, the returned summary
+  and filename extension, and byte-for-byte preservation of the PDF.
+- `Mixed PDFs combine embedded text and scanned pages in order` includes a
+  searchable cover, a blank raster page, a scanned invoice with only a digital
+  page number, and a searchable appendix. It checks the extracted evidence order.
+- `Searchable PDFs do not require an initialized OCR engine` verifies ordinary
+  text extraction with deliberately unavailable OCR language data.
+- `Blank scanned PDFs retain the unavailable-content outcome` verifies a blank
+  raster scan produces no completion request.
+- `PDF OCR respects document extraction limits and cancellation` checks the
+  bounded excerpt and cancellation before a summary request.
+- `Missing PDF OCR language data is retryable` distinguishes missing recognition
+  models from permanent source-specific unavailable content.
+- `Previously unreadable scanned PDFs are recategorized using OCR evidence`
+  seeds an older failed PDF evidence record and verifies the real OCR summary,
+  renewed categorization, name suggestion, and evidence reuse on a second run.
+
 Run `[content-fallback]` for unavailable-content cache migration and cleanup,
 unchanged-file reuse, category/route preservation on failed extraction, changed
 source/settings retries, and retryable transient or cancelled requests.

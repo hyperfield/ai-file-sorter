@@ -293,6 +293,9 @@ PACKAGE_DEPENDS=(
     "libmediainfo"
     "libwebp"
     "libtiff"
+    "tesseract"
+    "tesseract-data-eng"
+    "tesseract-data-osd"
     "zlib"
 )
 

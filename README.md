@@ -190,7 +190,7 @@ See [what's new in 2.1.2](CHANGELOG.md#212---2026-12-07) or browse the
 - **Grouped model selection**: The **Select LLM** dialog has a **Local LLMs** tab for built-in models and custom GGUF files, and an **API connections** tab for Gemini, OpenAI, and custom OpenAI-compatible endpoints. Each tab uses a dropdown and shows the selected option's description and settings.
 - **Image content analysis (Visual LLM)**: Suggest categories and filenames from what's in a picture, including screenshots. Use a local visual model or a vision-capable OpenAI-compatible connection. You can also rename pictures in place.
 - **Image date-to-category suffix (optional)**: Append image creation date metadata to image category names when available.
-- **Document content analysis (Text LLM)**: Analyze supported document files to summarize content and suggest filenames; uses the same selected LLM (local or remote).
+- **Document content analysis (Text LLM)**: Summarize supported document files, including scanned PDFs recognized with local OCR, and suggest filenames using the selected LLM (local or remote).
 - **Filename length controls**: Set independent maximum word limits for image and document name suggestions, from 3 to 6 words, defaulting to 3.
 - **Audio/video metadata filename suggestions**: Turn embedded media tags into clean, library-style filenames for supported audio and video files, with full review before anything is renamed.
 - **Sortable review**: Sort the Categorization Review table by file name, category, or subcategory to triage faster.
@@ -352,12 +352,14 @@ The separate top-level checkbox **Add audio/video metadata to file name (if avai
 
 ## Document analysis (Text LLM)
 
-Document analysis uses the same selected LLM (local or remote) to extract text from supported document files, summarize content, and optionally suggest a better filename. No extra model downloads are required.
+Document analysis extracts text from supported document files and uses the selected LLM (local or remote) to summarize the content and optionally suggest a better filename. When **Analyze document files by content** is enabled, scanned PDF pages are automatically recognized with local Tesseract OCR. Searchable PDFs use their embedded text; mixed documents can combine embedded and recognized text. OCR is performed on rendered pages in memory, leaving the original PDF untouched. The recognized text enters the normal document analysis workflow, including when an API text model is selected.
+
+English OCR and page-orientation data are included with Windows and macOS builds and installed as package dependencies on Linux. If a model for the system language is available, it is used together with English. Other recognition languages can be installed and selected as described in [Configuration and Environment](docs/configuration-and-environment.md#pdf-ocr).
 
 ### Supported document formats
 
 - Plain text: `.txt`, `.md`, `.rtf`, `.csv`, `.tsv`, `.json`, `.xml`, `.yml`/`.yaml`, `.ini`/`.cfg`/`.conf`, `.log`, `.html`/`.htm`, `.tex`, `.rst`
-- PDF: `.pdf` (embedded PDFium by default for upstream builds; distro builds default to the `pdftotext` CLI fallback)
+- PDF: `.pdf`, including scanned PDFs (embedded PDFium by default; distro builds use Poppler's `pdftotext` and `pdftoppm` tools for text extraction and rendering)
 - Office/OpenOffice: `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods`, `.odp` (embedded libzip+pugixml in bundled builds; CLI fallback uses `unzip` if you build without vendored libs)
 - Legacy binary formats like `.doc`, `.xls`, `.ppt` are not currently supported.
 
@@ -427,7 +429,7 @@ These requirements apply to source builds. For ready-to-install packages, see th
 - **libtiff 4.3 or later**: native TIFF/BigTIFF previews and metadata (`libtiff-dev`, `libtiff-devel`, `libtiff`, or the vcpkg `tiff` port).
 - **Libraries**: `curl`, `sqlite3`, `fmt`, `spdlog`, `libmediainfo` (required for full source builds), and the prebuilt `llama` libraries shipped under `app/lib/precompiled` on Linux/Windows or `app/lib/precompiled-*` for macOS variant builds. On Windows, these non-Qt libraries are supplied through the `app/vcpkg.json` manifest.
 - **MediaInfo policy**: MediaInfo must be installed through a package manager (`apt`/`dnf`/`pacman`/`brew`/`vcpkg`). The build rejects vendored MediaInfo submodules and checked-in binaries.
-- **Document analysis libraries**: PDFium, libzip, and pugixml. PDFium is embedded by default for upstream builds so PDF extraction stays in-process on Windows, macOS, and Linux. Set `-DAI_FILE_SORTER_PDF_BACKEND=pdftotext` for the CLI fallback or `-DAI_FILE_SORTER_PDF_BACKEND=system-pdfium` when a distro ships a compatible PDFium package.
+- **Document analysis libraries**: PDFium, Tesseract 5 (with the English and orientation language data), libzip, and pugixml. PDFium is embedded by default for upstream builds so PDF extraction stays in-process on Windows, macOS, and Linux. Set `-DAI_FILE_SORTER_PDF_BACKEND=pdftotext` for the Poppler CLI fallback or `-DAI_FILE_SORTER_PDF_BACKEND=system-pdfium` when a distro ships a compatible PDFium package.
 - **Optional GPU backends**: CUDA 12.x for NVIDIA cards or a Vulkan 1.2+ runtime. On Windows installer/standalone builds, `aifilesorter.exe` auto-detects the best available backend and now prefers CUDA over Vulkan when both are available, falling back to CPU/OpenBLAS automatically. On Linux, the same applies through `run_aifilesorter.sh`; when a dedicated CPU runtime bundle is absent, the launcher can also reuse the staged Vulkan payload for CPU/OpenBLAS fallback, so CUDA is never required to run the app.
 - **Git**: Clone the repository and its submodules.
 - **Remote model credentials** (optional): Required only when using ChatGPT, Gemini, or a custom OpenAI-compatible API endpoint.
@@ -475,14 +477,16 @@ graphics driver and runtime. See [Selecting a backend at runtime](#selecting-a-b
     sudo apt update && sudo apt install -y \
       build-essential cmake git qt6-base-dev qt6-base-dev-tools qt6-l10n-tools qt6-tools-dev qt6-tools-dev-tools \
       libcurl4-gnutls-dev libjsoncpp-dev libsqlite3-dev libssl-dev libfmt-dev libspdlog-dev libmediainfo-dev \
-      libwebp7 libtiff-dev zlib1g-dev patchelf dpkg-dev
+      libwebp7 libtiff-dev zlib1g-dev patchelf dpkg-dev \
+      libtesseract-dev tesseract-ocr-eng tesseract-ocr-osd poppler-utils
     ```
    - Fedora / RHEL:
 
     ```bash
     export PATH="/usr/lib64/qt6/libexec:$PATH"
     sudo dnf install -y gcc-c++ cmake git pkgconf-pkg-config qt6-qtbase-devel qt6-qttools-devel \
-      libcurl-devel jsoncpp-devel sqlite-devel openssl-devel fmt-devel spdlog-devel libmediainfo-devel openblas-devel patchelf
+      libcurl-devel jsoncpp-devel sqlite-devel openssl-devel fmt-devel spdlog-devel libmediainfo-devel openblas-devel patchelf \
+      tesseract-devel tesseract-langpack-eng tesseract-osd poppler-utils
     ```
 
     `openblas-devel` provides the OpenBLAS headers/libs used for the CPU baseline and for
@@ -553,7 +557,8 @@ graphics driver and runtime. See [Selecting a backend at runtime](#selecting-a-b
    - Arch / Manjaro:
 
     ```bash
-     sudo pacman -S --needed base-devel git cmake qt6-base qt6-tools curl jsoncpp sqlite openssl fmt spdlog mediainfo patchelf
+     sudo pacman -S --needed base-devel git cmake qt6-base qt6-tools curl jsoncpp sqlite openssl fmt spdlog mediainfo patchelf \
+       tesseract tesseract-data-eng tesseract-data-osd poppler
     ```
 
      Optional GPU acceleration also requires either the distro Vulkan 1.2+ driver/runtime (Mesa, AMD, Intel, NVIDIA) or CUDA packages for NVIDIA cards. Install whichever stack you plan to use; the app will fall back to CPU automatically if none are detected.
@@ -745,7 +750,7 @@ overrides. Linux/macOS builds do not embed or install a separate CA bundle.
 3. **Install dependencies**
 
    ```bash
-   brew install qt curl jsoncpp sqlite openssl fmt spdlog mediainfo libtiff cmake git pkgconfig libffi
+   brew install qt curl jsoncpp sqlite openssl fmt spdlog mediainfo libtiff tesseract cmake git pkgconfig libffi
    ```
 
    Add Qt to your environment if it is not already present:
@@ -1031,7 +1036,7 @@ Option B - CMake + Qt online installer
    - Visual Studio 2022 or newer with Desktop C++ workload
    - Qt 6.x MSVC kit via Qt Online Installer (e.g., Qt 6.6+ with MSVC 2019/2022)
    - CMake 3.21+
-   - vcpkg (for non-Qt libs): curl, jsoncpp, sqlite3, openssl, fmt, spdlog, gettext, libmediainfo
+   - vcpkg (for non-Qt libs): curl, jsoncpp, sqlite3, openssl, fmt, spdlog, gettext, libmediainfo, tesseract
 2. **Build vendored libzip** (generates `zipconf.h` and `libzip.lib`)
 
    Run from the same x64 Native Tools / Visual Studio Developer PowerShell you will use to build the app:
@@ -1558,10 +1563,11 @@ Guidelines for pull requests, bug reports, and language requests are in the
 - OpenAI: <https://platform.openai.com/docs/overview>
 - OpenSSL: <https://github.com/openssl/openssl>
 - PDFium: <https://pdfium.googlesource.com/pdfium/>
-- Poppler (pdftotext): <https://poppler.freedesktop.org/>
+- Poppler (pdftotext and pdftoppm): <https://poppler.freedesktop.org/>
 - pugixml: <https://pugixml.org>
 - Qt: <https://www.qt.io/>
 - spdlog: <https://github.com/gabime/spdlog>
+- Tesseract OCR and language data: <https://github.com/tesseract-ocr/tesseract>, <https://github.com/tesseract-ocr/tessdata_fast>
 - unzip (Info-ZIP): <https://infozip.sourceforge.net/>
 
 ## License

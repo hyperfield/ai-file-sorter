@@ -240,7 +240,7 @@ SYSTEM_DEPENDS="$(python3 "$SCRIPT_DIR/deb_dependencies.py" "$PKG_ROOT" \
     --library-dir /usr/local/cuda/lib64 \
     --library-dir /opt/cuda/lib64)"
 # Qt platform plugins and the WebP fallback decoder are loaded dynamically.
-PACKAGE_DEPENDS_STR="$SYSTEM_DEPENDS, ca-certificates, qt6-wayland, libwebp7"
+PACKAGE_DEPENDS_STR="$SYSTEM_DEPENDS, ca-certificates, qt6-wayland, libwebp7, tesseract-ocr-eng, tesseract-ocr-osd"
 if [[ "$LIGHT" == "1" ]]; then PACKAGE_DEPENDS_STR+=", python3"; fi
 
 DESCRIPTION_TEXT="AI-powered file categorization tool. Requires the listed runtime libraries from the host system."

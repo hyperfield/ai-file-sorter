@@ -85,6 +85,12 @@ public:
      */
     static bool is_supported_document(const std::filesystem::path& path);
     /**
+     * @brief Extraction-specific suffix for content evidence cache identities.
+     * @param path Document whose extraction policy is being fingerprinted.
+     * @return OCR-aware suffix for PDFs, or an empty string for other document formats.
+     */
+    static std::string extraction_cache_suffix(const std::filesystem::path& path);
+    /**
      * @brief Attempts to read a creation date from supported document metadata.
      * @param path Document path to inspect.
      * @return Creation date formatted as YYYY-MM when available.

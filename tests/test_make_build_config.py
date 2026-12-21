@@ -12,6 +12,20 @@ MAKEFILE = Path(__file__).resolve().parents[1] / "app/Makefile"
 MAKE = shutil.which("gmake") or shutil.which("make")
 
 
+def write_probe_pkg_config(root):
+    """Provide the Qt and Tesseract flags required by the simulated build profiles."""
+    pkg = root / "pkg-config"
+    pkg.write_text('''#!/bin/sh
+case "$*" in
+    *--cflags*Qt6Core*) printf '%s\\n' '-I/fixture/qt/include' ;;
+    *--libs*Qt6Core*) printf '%s\\n' '-lQt6Core' ;;
+    *--libs*tesseract*) printf '%s\\n' '-ltesseract' ;;
+esac
+''')
+    pkg.chmod(0o755)
+    return pkg
+
+
 @unittest.skipUnless(MAKE and os.name == "posix", "requires POSIX make")
 class MakeBuildConfigTests(unittest.TestCase):
     def test_macos_custom_artifact_root_selects_matching_runtime_source(self):
@@ -24,7 +38,8 @@ class MakeBuildConfigTests(unittest.TestCase):
                 '\t@printf "%s\\n" "$(MACOS_DIST_DIR)" "$(LIGHT_BACKEND_SOURCE_DIR)"\n')
             result = subprocess.run([MAKE, '--no-print-directory', 'probe', 'LIGHT=1',
                 'UNAME=Darwin', 'MACOS_ARCH=arm64', f'AI_FILE_SORTER_DIST_DIR={destination}',
-                'MEDIAINFO_REQUIRE=0', 'RCC=true', 'LRELEASE=true'], cwd=root, text=True, capture_output=True)
+                f'PKG_CONFIG={write_probe_pkg_config(root)}', 'MEDIAINFO_REQUIRE=0', 'RCC=true', 'LRELEASE=true'],
+                cwd=root, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             dist, source = result.stdout.strip().splitlines()[-2:]
             self.assertEqual(Path(dist), destination)
@@ -38,7 +53,7 @@ class MakeBuildConfigTests(unittest.TestCase):
                 '.PHONY: probe\nprobe:\n'
                 '\t@printf "%s\\n" "$(TARGET)" "$(OBJ_DIR)" "$(filter -l%,$(LDFLAGS))" "$(filter -DAI_FILE_SORTER_LIGHT%,$(CXXFLAGS))"\n')
             arguments = [MAKE, '--no-print-directory', 'probe', 'LIGHT=1', 'MEDIAINFO_REQUIRE=0',
-                         'RCC=true', 'LRELEASE=true']
+                         f'PKG_CONFIG={write_probe_pkg_config(root)}', 'RCC=true', 'LRELEASE=true']
             result = subprocess.run(arguments + ['UNAME=Linux'], cwd=root, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             target, objects, libraries, flags = result.stdout.strip().splitlines()[-4:]
@@ -47,6 +62,7 @@ class MakeBuildConfigTests(unittest.TestCase):
             for library in ('-lllama', '-lggml', '-lmtmd'):
                 self.assertNotIn(library, libraries)
             self.assertIn('-DAI_FILE_SORTER_LIGHT', flags)
+            self.assertIn('-ltesseract', libraries)
             result = subprocess.run(arguments + ['UNAME=Darwin'], cwd=root, text=True, capture_output=True)
             self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
             target, objects, libraries, flags = result.stdout.strip().splitlines()[-4:]
@@ -55,6 +71,7 @@ class MakeBuildConfigTests(unittest.TestCase):
             for library in ('-lllama-common', '-lllama', '-lggml', '-lmtmd'):
                 self.assertNotIn(library, libraries)
             self.assertIn('-DAI_FILE_SORTER_LIGHT_USER_BACKENDS', flags)
+            self.assertIn('-ltesseract', libraries)
 
     def test_dependency_identity_changes_rebuild_but_identical_builds_do_not(self):
         with tempfile.TemporaryDirectory(prefix="aifs-make-config-") as tmp:

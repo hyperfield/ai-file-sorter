@@ -745,6 +745,45 @@ set(PDFIUM_DIR "${EXTERNAL_DIR}/pdfium")
 set(DOC_DEPS_INCLUDE_DIRS "")
 set(DOC_DEPS_LIBS "")
 
+# Tesseract is used by both PDF extraction backends, including Light builds.
+find_package(Tesseract 5 CONFIG QUIET)
+if(TARGET Tesseract::libtesseract)
+    list(APPEND DOC_DEPS_LIBS Tesseract::libtesseract)
+elseif(TARGET libtesseract)
+    list(APPEND DOC_DEPS_LIBS libtesseract)
+elseif(NOT WIN32)
+    find_package(PkgConfig REQUIRED)
+    pkg_check_modules(AIFS_TESSERACT REQUIRED IMPORTED_TARGET tesseract>=5)
+    list(APPEND DOC_DEPS_LIBS PkgConfig::AIFS_TESSERACT)
+else()
+    message(FATAL_ERROR "Tesseract 5 is required for PDF OCR. Install the dependencies in app/vcpkg.json.")
+endif()
+
+if(WIN32)
+    set(AIFS_TESSDATA_DIR "$ENV{AIFS_TESSDATA_DIR}" CACHE PATH "Existing Tesseract data directory for offline or multilingual Windows builds")
+    if(AIFS_TESSDATA_DIR)
+        set(_aifs_ocr_data_dir "${AIFS_TESSDATA_DIR}")
+    else()
+        set(_aifs_ocr_data_dir "${CMAKE_CURRENT_BINARY_DIR}/ocr-tessdata")
+        include("${CMAKE_CURRENT_SOURCE_DIR}/scripts/prepare_ocr_data.cmake")
+        aifs_prepare_ocr_data("${_aifs_ocr_data_dir}")
+    endif()
+    if(NOT EXISTS "${_aifs_ocr_data_dir}/eng.traineddata" OR
+       NOT EXISTS "${_aifs_ocr_data_dir}/osd.traineddata")
+        message(FATAL_ERROR "Tesseract English and orientation models are required in ${_aifs_ocr_data_dir}.")
+    endif()
+endif()
+
+function(aifs_stage_ocr_data target_name)
+    if(WIN32)
+        add_custom_target(${target_name}_ocr_data
+            COMMAND ${CMAKE_COMMAND} -E copy_directory
+                "${_aifs_ocr_data_dir}" "$<TARGET_FILE_DIR:${target_name}>/tessdata"
+            VERBATIM)
+        add_dependencies(${target_name} ${target_name}_ocr_data)
+    endif()
+endfunction()
+
 # Pugixml (compiled via PugixmlBundle.cpp)
 if(EXISTS "${PUGIXML_DIR}/src/pugixml.hpp")
     list(APPEND DOC_DEPS_INCLUDE_DIRS "${PUGIXML_DIR}/src")
@@ -923,9 +962,9 @@ if(_aifs_pdfium_ready)
     list(APPEND DOC_DEPS_INCLUDE_DIRS "${PDFIUM_INCLUDE_DIR}")
     list(APPEND DOC_DEPS_LIBS pdfium)
 elseif(AI_FILE_SORTER_PDF_BACKEND STREQUAL "pdftotext")
-    message(STATUS "PDFium disabled: PDF extraction will use 'pdftotext' when available.")
+    message(STATUS "PDFium disabled: PDF extraction will use Poppler's pdftotext and pdftoppm utilities.")
 else()
-    message(WARNING "PDFium was not found. Falling back to 'pdftotext' when available.")
+    message(WARNING "PDFium was not found. Falling back to Poppler's PDF utilities when available.")
 endif()
 
 function(aifs_stage_pdfium_runtime target_name)
@@ -1624,6 +1663,7 @@ if(WIN32 AND MSVC AND AI_FILE_SORTER_LLAMA_PROVIDER STREQUAL "precompiled")
 endif()
 
 aifs_stage_pdfium_runtime(aifilesorter)
+aifs_stage_ocr_data(aifilesorter)
 
 if(AI_FILE_SORTER_LIGHT AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -2224,6 +2264,7 @@ if(AI_FILE_SORTER_BUILD_TESTS)
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_dropbox_linux.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_content_analysis_cache.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_document_analysis_budget.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_pdf_ocr.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_content_context_routing.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_image_rename_metadata_service.cpp"
         "${CMAKE_CURRENT_SOURCE_DIR}/../tests/unit/test_filename_localization_service.cpp"
@@ -2315,6 +2356,7 @@ if(AI_FILE_SORTER_BUILD_TESTS)
     endif()
 
     aifs_stage_test_runtime(ai_file_sorter_tests)
+    aifs_stage_ocr_data(ai_file_sorter_tests)
     if(WIN32)
         add_custom_command(TARGET ai_file_sorter_tests POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different

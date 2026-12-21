@@ -367,7 +367,8 @@ std::optional<bool> read_env_bool(const char* key)
     return std::nullopt;
 }
 
-std::string content_analyzer_id(const Settings& settings, bool image)
+std::string content_analyzer_id(const Settings& settings, bool image,
+                                const std::filesystem::path& path = {})
 {
     const auto word_suffix = [](int words) {
         return words == kDefaultFilenameWords ? std::string() : ":words=" + std::to_string(words);
@@ -390,7 +391,7 @@ std::string content_analyzer_id(const Settings& settings, bool image)
         ":" + custom.id + ":" + custom.path + ":" + endpoint.id +
         ":" + endpoint.base_url + ":" + endpoint.model + ":" + std::to_string(character_limit) +
         ":context-cap=" + (context_cap ? context_cap : "auto") +
-        word_suffix(settings.get_document_filename_words());
+        word_suffix(settings.get_document_filename_words()) + DocumentTextAnalyzer::extraction_cache_suffix(path);
 }
 
 std::vector<CategorizedFile> refresh_stale_content_entries(
@@ -408,7 +409,7 @@ std::vector<CategorizedFile> refresh_stale_content_entries(
                                    (settings.get_analyze_documents_by_content() && document);
         if (needs_content) {
             const auto path = Utils::utf8_to_path(entry.file_path) / Utils::utf8_to_path(entry.file_name);
-            const auto key = ContentAnalysisCache::make_key(path, content_analyzer_id(settings, image));
+            const auto key = ContentAnalysisCache::make_key(path, content_analyzer_id(settings, image, path));
             const auto cache = database.content_analysis_cache();
             const auto evidence = key ? cache.find(*key) : std::nullopt;
             if (evidence) {
@@ -1769,7 +1770,6 @@ AnalysisRunResult AnalysisCoordinator::execute()
             doc_settings.max_tokens = kDefaultDocumentOutputTokens;
             doc_settings.should_stop = [&] { return app_.stop_analysis.load() || update_stop(); };
             DocumentTextAnalyzer doc_analyzer(doc_settings);
-            const auto document_analyzer_id = content_analyzer_id(app_.settings, false);
 
             std::unique_ptr<ILLMClient> llm;
 
@@ -1782,8 +1782,9 @@ AnalysisRunResult AnalysisCoordinator::execute()
                     continue;
                 }
                 const bool document_only = cached_document_indices.contains(entry_key(entry));
+                const auto path = Utils::utf8_to_path(entry.full_path);
                 const auto evidence_key = ContentAnalysisCache::make_key(
-                    Utils::utf8_to_path(entry.full_path), document_analyzer_id);
+                    path, content_analyzer_id(app_.settings, false, path));
                 const auto cached_analysis = evidence_key
                     ? app_.db_manager.content_analysis_cache().find(*evidence_key)
                     : std::nullopt;

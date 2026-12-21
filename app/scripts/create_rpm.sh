@@ -327,6 +327,8 @@ URL:            https://github.com/hyperfield/ai-file-sorter
 BuildArch:      ${RPM_ARCH}
 Requires:       ca-certificates
 Requires:       libwebp
+Requires:       tesseract-langpack-eng
+Requires:       tesseract-osd
 ${LIGHT_REQUIRES}
 Source0:        ${PAYLOAD_NAME}.tar.gz
 Source1:        ${PAYLOAD_NAME}.files

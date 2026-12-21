@@ -77,6 +77,15 @@ Document analysis extracts up to 8,000 bytes of useful UTF-8 text by default.
 Office XML is streamed past style definitions before applying that text limit;
 raw XML scanning is separately bounded at 64 MiB. Text is kept on UTF-8 boundaries.
 
+PDF text is collected in page order. PDFium renders scanned pages in memory
+at up to 300 DPI. Both PDF renderers use a 4,096-pixel maximum dimension, and
+the rendered pages are recognized locally.
+The OCR work for a document is bounded to 16 pages and a 180-second cooperative
+recognition budget, with a 60-second per-page deadline. Embedded text remains
+available for subsequent pages. The extracted text shares the ordinary
+document excerpt limit and summary flow. PDF evidence uses an OCR-aware cache
+identity so previously unreadable scans are eligible for content analysis.
+
 Local models count the complete chat prompt with their native tokenizer and
 reserve response tokens. Document requests can grow from the configured context
 through 4,096 and 8,192 tokens, bounded by model metadata and successful context

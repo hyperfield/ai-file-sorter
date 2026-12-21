@@ -16,7 +16,11 @@ UI-neutral headless flow used by integrations.
   file-type policy code decide categories, subcategories, and supported rename
   suggestions. `DocumentTextAnalyzer` extracts useful text and normalizes document
   names; `DocumentSummaryService` handles budget fitting, chunking, and summary
-  merging independently of extraction and filename cleanup.
+  merging independently of extraction and filename cleanup. `PdfTextExtractor`
+  reads searchable or scanned PDF pages using PDFium or Poppler. `PdfPageOcr`
+  lazily initializes a local Tesseract session for pages with missing or sparse
+  text layers. The bounded recognized text enters the same document summary
+  and naming path in the desktop and headless workflows.
 - **Image decoding**: `ImageDecodeUtils` shares Qt/WebP and native bounded
   TIFF/BigTIFF decoding with API and local visual backends. `TiffImageDecoder`
   supplies first-full-size-page previews, orientation/profile handling and local

@@ -271,6 +271,17 @@ TIFF_LINK_FLAGS := $(shell $(PKG_CONFIG) --libs libtiff-4 2>/dev/null)
 CXXFLAGS += $(TIFF_CFLAGS)
 LDFLAGS += $(if $(strip $(TIFF_LINK_FLAGS)),$(TIFF_LINK_FLAGS),-ltiff)
 
+ifeq ($(NEEDS_BUILD_DEPS),1)
+OCR_PKG_ENV := PKG_CONFIG_PATH="$(PKG_CONFIG_PATH)" $(if $(strip $(PKG_CONFIG_LIBDIR)),PKG_CONFIG_LIBDIR="$(PKG_CONFIG_LIBDIR)")
+ifeq ($(shell $(OCR_PKG_ENV) $(PKG_CONFIG) --atleast-version=5 tesseract 2>/dev/null && echo yes),)
+$(error Tesseract 5 development files are required for PDF OCR. Install libtesseract-dev, tesseract-devel or Homebrew tesseract.)
+endif
+OCR_CFLAGS := $(shell $(OCR_PKG_ENV) $(PKG_CONFIG) --cflags tesseract)
+OCR_LDFLAGS := $(shell $(OCR_PKG_ENV) $(PKG_CONFIG) --libs tesseract)
+CXXFLAGS += $(OCR_CFLAGS)
+LDFLAGS += $(OCR_LDFLAGS)
+endif
+
 WRAPPED_BINARY := $(notdir $(TARGET))
 
 # Compiler and flags
