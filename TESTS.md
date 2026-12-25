@@ -2616,6 +2616,14 @@ Procedure: Parse the feed for Linux.
 Expected outcome: The changelog is normalized into clean items without the original bullet prefixes.
 Run: `./build-tests/ai_file_sorter_tests "UpdateFeed normalizes changelog items from text feeds"`
 
+#### Test case: UpdateInstaller safely resumes an interrupted HTTP download
+
+Run: `./build-tests/ai_file_sorter_tests "[resume]"`
+
+The loopback fixture disconnects after three bytes. Check the next request's offset,
+a valid suffix, full-body replacement, and a single clean retry after a malformed
+range or HTTP 416. The final installer must match the original bytes.
+
 #### Test case: UpdateInstaller downloads, verifies, and reuses a cached installer
 Purpose: Validate the Windows-style installer preparation flow without network access.
 Setup: Inject a fake installer download callback and a fake launch callback.

@@ -27,6 +27,15 @@ Older clients may still depend on the flat compatibility fields directly under
 `changelog` should be a JSON array of strings when you want bullet-style update
 notes in the dialog.
 
+## Interrupted installer downloads
+
+The native updater keeps interrupted bytes in a package- and SHA-256-specific
+`.part` file. Retry the same update to request the missing suffix. A validated
+206 appends, a 200 replaces the partial, and an invalid range or 416 triggers
+one fresh request. A cache lock serializes preparation. Explicit cancellation
+and checksum failure discard the partial. Only a verified package is promoted
+for extraction or launch. Existing clients need a new build for automatic resume.
+
 ## Windows installer fields
 
 Windows streams may also provide:

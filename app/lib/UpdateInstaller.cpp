@@ -1,5 +1,4 @@
 #include "TextEncoding.hpp"
-#include "CurlTls.hpp"
 #include "UpdateInstaller.hpp"
 
 #include "UpdateArchiveExtractor.hpp"
@@ -14,11 +13,10 @@
 #include <string>
 #include <system_error>
 
-#include <curl/curl.h>
-#include <curl/easy.h>
 #include <QCryptographicHash>
 #include <QFile>
 #include <QFileInfo>
+#include <QLockFile>
 #include <QProcess>
 #include <QUrl>
 #include <spdlog/fmt/fmt.h>
@@ -113,49 +111,6 @@ bool replace_file(const std::filesystem::path& source,
 #endif
 }
 
-FILE* open_binary_file_for_write(const std::filesystem::path& path)
-{
-#ifdef _WIN32
-    return _wfopen(path.c_str(), L"wb");
-#else
-    return std::fopen(path.c_str(), "wb");
-#endif
-}
-
-size_t write_data(void* ptr, size_t size, size_t nmemb, FILE* stream)
-{
-    return std::fwrite(ptr, size, nmemb, stream);
-}
-
-struct DownloadContext {
-    UpdateInstaller::ProgressCallback progress_cb;
-    UpdateInstaller::CancelCheck cancel_check;
-};
-
-int progress_callback(void* clientp,
-                      curl_off_t dltotal,
-                      curl_off_t dlnow,
-                      curl_off_t,
-                      curl_off_t)
-{
-    auto* context = static_cast<DownloadContext*>(clientp);
-    if (context->cancel_check && context->cancel_check()) {
-        return 1;
-    }
-    if (context->progress_cb) {
-        const double progress =
-            dltotal > 0 ? static_cast<double>(dlnow) / static_cast<double>(dltotal) : 0.0;
-        const std::string message =
-            dltotal > 0
-                ? fmt::format("Downloaded {} / {}",
-                              Utils::format_size(dlnow),
-                              Utils::format_size(dltotal))
-                : fmt::format("Downloaded {}", Utils::format_size(dlnow));
-        context->progress_cb(progress, message);
-    }
-    return 0;
-}
-
 } // namespace
 
 UpdateInstaller::UpdateInstaller(Settings& settings,
@@ -194,13 +149,23 @@ UpdatePreparationResult UpdateInstaller::prepare(const UpdateInfo& info,
     }
 
     const auto package_path = package_path_for(info);
-    const auto partial_path = std::filesystem::path(package_path.string() + ".part");
+    const auto digest = normalize_sha256(info.installer_sha256);
+    if (digest.size() != 64 || digest.find_first_not_of("0123456789abcdef") != std::string::npos) {
+        return UpdatePreparationResult::failed("Invalid installer SHA-256.");
+    }
+    const auto partial_path = std::filesystem::path(package_path).concat("." + digest + ".part");
     const auto extracted_root = extracted_installer_root_for(package_path);
 
     std::error_code ec;
     std::filesystem::create_directories(package_path.parent_path(), ec);
     if (ec) {
         return UpdatePreparationResult::failed("Failed to create updater cache directory: " + ec.message());
+    }
+
+    QLockFile lock(QString::fromStdString(Utils::path_to_utf8(package_path)) + ".lock");
+    lock.setStaleLockTime(0);
+    if (!lock.tryLock()) {
+        return UpdatePreparationResult::failed("Cannot lock the installer cache for this update.");
     }
 
     const auto finalize_prepared_package = [&]() -> UpdatePreparationResult {
@@ -229,23 +194,22 @@ UpdatePreparationResult UpdateInstaller::prepare(const UpdateInfo& info,
 
     std::filesystem::remove(package_path, ec);
     ec.clear();
-    std::filesystem::remove(partial_path, ec);
-    ec.clear();
     std::filesystem::remove_all(extracted_root, ec);
 
     try {
-        download_fn_(info.installer_url, partial_path, progress_cb, cancel_check);
+        if (!verify_file(partial_path, digest)) {
+            download_fn_(info.installer_url, partial_path, progress_cb, cancel_check);
+        }
         if (progress_cb) {
             progress_cb(1.0, "Verifying installer");
         }
-        if (!verify_file(partial_path, info.installer_sha256)) {
+        if (!verify_file(partial_path, digest)) {
             std::filesystem::remove(partial_path, ec);
             return UpdatePreparationResult::failed("The downloaded installer failed SHA-256 verification.");
         }
 
         std::string replace_error;
         if (!replace_file(partial_path, package_path, replace_error)) {
-            std::filesystem::remove(partial_path, ec);
             return UpdatePreparationResult::failed("Failed to finalize installer download: " + replace_error);
         }
         return finalize_prepared_package();
@@ -253,7 +217,7 @@ UpdatePreparationResult UpdateInstaller::prepare(const UpdateInfo& info,
         std::filesystem::remove(partial_path, ec);
         return UpdatePreparationResult::canceled("Download cancelled");
     } catch (const std::exception& ex) {
-        std::filesystem::remove(partial_path, ec);
+        // Retain interrupted bytes for a subsequent attempt with this exact checksum.
         return UpdatePreparationResult::failed(ex.what());
     }
 }
@@ -331,61 +295,6 @@ UpdateInstaller::LaunchRequest UpdateInstaller::build_launch_request(const std::
         };
     }
     return LaunchRequest{installer, {}};
-}
-
-void UpdateInstaller::default_download(const std::string& url,
-                                       const std::filesystem::path& destination_path,
-                                       ProgressCallback progress_cb,
-                                       CancelCheck cancel_check)
-{
-    CURL* curl = curl_easy_init();
-    if (!curl) {
-        throw std::runtime_error("Failed to initialize cURL for installer download.");
-    }
-
-    FILE* file = open_binary_file_for_write(destination_path);
-    if (!file) {
-        curl_easy_cleanup(curl);
-        throw std::runtime_error("Failed to open the installer destination for writing.");
-    }
-
-    DownloadContext context{
-        std::move(progress_cb),
-        std::move(cancel_check)
-    };
-
-    try {
-        CurlTls::configure(curl);
-    } catch (const std::exception& ex) {
-        std::fclose(file);
-        curl_easy_cleanup(curl);
-#ifdef _WIN32
-        throw std::runtime_error(std::string("Failed to stage CA bundle: ") + ex.what());
-#else
-        throw;
-#endif
-    }
-
-    curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
-    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
-    curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
-    curl_easy_setopt(curl, CURLOPT_CONNECTTIMEOUT, 10L);
-    curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, &write_data);
-    curl_easy_setopt(curl, CURLOPT_WRITEDATA, file);
-    curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
-    curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, &progress_callback);
-    curl_easy_setopt(curl, CURLOPT_XFERINFODATA, &context);
-
-    const CURLcode res = curl_easy_perform(curl);
-    std::fclose(file);
-    curl_easy_cleanup(curl);
-
-    if (res == CURLE_ABORTED_BY_CALLBACK) {
-        throw DownloadCanceledError();
-    }
-    if (res != CURLE_OK) {
-        throw std::runtime_error(std::string("Installer download failed: ") + curl_easy_strerror(res));
-    }
 }
 
 bool UpdateInstaller::default_launch(const std::filesystem::path& installer_path)

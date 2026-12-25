@@ -7,6 +7,10 @@
 #include "TestHelpers.hpp"
 
 #include <QCryptographicHash>
+#include <QTcpServer>
+#include <QTcpSocket>
+#include <future>
+#include <memory>
 
 #include <cstdlib>
 #include <filesystem>
@@ -223,6 +227,72 @@ TEST_CASE("UpdateFeed normalizes changelog items from text feeds") {
         "Improved model defaults"
     };
     CHECK(info->changelog_items == expected_changelog);
+}
+
+/** @brief Reply to a bounded sequence of loopback HTTP requests and record their range headers. */
+std::vector<QByteArray> serve_update(std::promise<quint16> port,
+                                    const std::vector<QByteArray>& replies)
+{
+    QTcpServer server;
+    const bool listening = server.listen(QHostAddress::LocalHost);
+    port.set_value(server.serverPort());
+    std::vector<QByteArray> requests;
+    for (const auto& reply : replies) {
+        if (!listening || !server.waitForNewConnection(4000)) break;
+        std::unique_ptr<QTcpSocket> socket(server.nextPendingConnection());
+        QByteArray request;
+        while (!request.contains("\r\n\r\n")) {
+            if (!socket->bytesAvailable() && !socket->waitForReadyRead(3000)) return requests;
+            request += socket->readAll();
+        }
+        requests.push_back(request.toLower());
+        socket->write("HTTP/1.1 " + reply.left(reply.indexOf("\n\n")) + "\r\nConnection: close\r\n\r\n"
+                      + reply.mid(reply.indexOf("\n\n") + 2));
+        socket->waitForBytesWritten(3000);
+        socket->disconnectFromHost();
+    }
+    return requests;
+}
+
+TEST_CASE("UpdateInstaller safely resumes an interrupted HTTP download", "[updater][resume]")
+{
+    TempDir tmp;
+    EnvVarGuard config_root("AI_FILE_SORTER_CONFIG_DIR", tmp.path().string());
+    Settings settings;
+    UpdateInstaller installer(settings);
+    const QByteArray full = "200 OK\r\nContent-Length: 8\n\nabcdefgh";
+    std::vector<QByteArray> replies{"200 OK\r\nContent-Length: 8\n\nabc"};
+    SECTION("append only the missing bytes") {
+        replies.emplace_back("206 Partial Content\r\nContent-Range: bytes 3-7/8\r\nContent-Length: 5\n\ndefgh");
+    }
+    SECTION("overwrite when the server ignores Range") {
+        replies.push_back(full);
+    }
+    SECTION("retry without Range after an invalid offset") {
+        replies.emplace_back("206 Partial Content\r\nContent-Range: bytes 2-7/8\r\nContent-Length: 6\n\ncdefgh");
+        replies.push_back(full);
+    }
+    SECTION("retry without Range after an unsatisfiable request") {
+        replies.emplace_back("416 Range Not Satisfiable\r\nContent-Range: bytes */8\r\nContent-Length: 0\n\n");
+        replies.push_back(full);
+    }
+    std::promise<quint16> port;
+    auto listening = port.get_future();
+    auto server = std::async(std::launch::async, serve_update, std::move(port), replies);
+    UpdateInfo info;
+    info.installer_url = "http://127.0.0.1:" + std::to_string(listening.get()) + "/setup.exe";
+    info.installer_sha256 = sha256_hex("abcdefgh");
+    const auto interrupted = installer.prepare(info);
+    CHECK(interrupted.status == UpdatePreparationResult::Status::Failed);
+    const auto result = installer.prepare(info);
+    const auto requests = server.get();
+    REQUIRE(requests.size() == replies.size());
+    CHECK_FALSE(requests[0].contains("\r\nrange:"));
+    CHECK(requests[1].contains("\r\nrange: bytes=3-\r\n"));
+    if (requests.size() == 3) CHECK_FALSE(requests[2].contains("\r\nrange:"));
+    INFO(result.message);
+    REQUIRE(result.status == UpdatePreparationResult::Status::Ready);
+    CHECK(read_file(result.installer_path) == "abcdefgh");
 }
 
 TEST_CASE("UpdateInstaller downloads, verifies, and reuses a cached installer") {

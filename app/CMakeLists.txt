@@ -2394,6 +2394,7 @@ if(AI_FILE_SORTER_BUILD_TESTS)
             "${CMAKE_CURRENT_SOURCE_DIR}/lib/UpdateArchiveExtractor.cpp"
             "${CMAKE_CURRENT_SOURCE_DIR}/lib/UpdateFeed.cpp"
             "${CMAKE_CURRENT_SOURCE_DIR}/lib/UpdateInstaller.cpp"
+            "${CMAKE_CURRENT_SOURCE_DIR}/lib/UpdateInstallerDownload.cpp"
             "${CMAKE_CURRENT_SOURCE_DIR}/lib/Updater.cpp"
             "${CMAKE_CURRENT_SOURCE_DIR}/lib/Utils.cpp"
             "${CMAKE_CURRENT_SOURCE_DIR}/lib/VisualModelCatalog.cpp"
