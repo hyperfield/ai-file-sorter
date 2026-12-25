@@ -22,18 +22,25 @@ function Remove-AifsLegacyTlsFiles {
 }
 
 function Assert-AifsNativeTlsLayout {
-    <# .SYNOPSIS Runs the production TLS self-test and checks the loaded adjacent curl DLL. #>
-    param([Parameter(Mandatory)][string]$Directory)
+    <#
+    .SYNOPSIS Runs the production TLS self-test and checks the loaded adjacent curl DLL.
+    .PARAMETER ExpectedCurlDll
+    The linked runtime selected by CMake. Standalone distribution checks require the release DLL.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$Directory,
+        [ValidateSet('libcurl.dll', 'libcurl-d.dll')][string]$ExpectedCurlDll = 'libcurl.dll'
+    )
     $root = (Resolve-Path -LiteralPath $Directory -ErrorAction Stop).ProviderPath
-    $dll = Join-Path $root 'libcurl.dll'
+    $dll = Join-Path $root $ExpectedCurlDll
     $main = Join-Path $root 'aifilesorter-bin.exe'
     if (-not (Test-Path -LiteralPath $main -PathType Leaf)) { $main = Join-Path $root 'aifilesorter.exe' }
     if (-not (Test-Path -LiteralPath $main -PathType Leaf) -or -not (Test-Path -LiteralPath $dll -PathType Leaf)) {
-        throw "The Windows TLS gate requires the production executable and adjacent libcurl.dll: $root"
+        throw "The Windows TLS gate requires the production executable and adjacent ${ExpectedCurlDll}: $root"
     }
     $bundles = @(Get-ChildItem -LiteralPath $root -Filter 'cacert.pem' -File -Recurse)
-    $duplicates = @(Get-ChildItem -LiteralPath $root -Filter 'libcurl.dll' -File -Recurse |
-        Where-Object { $_.FullName -ine $dll })
+    $duplicates = @(Get-ChildItem -LiteralPath $root -Filter 'libcurl*.dll' -File -Recurse |
+        Where-Object { $_.Name -in 'libcurl.dll', 'libcurl-d.dll' -and $_.FullName -ine $dll })
     if ($bundles.Count -or $duplicates.Count) {
         throw "The Windows layout contains obsolete CA bundles or competing curl DLLs: $root"
     }

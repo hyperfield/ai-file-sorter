@@ -240,6 +240,12 @@ after policy configuration to exercise the trusted-chain cases using Schannel's
 memory stores. Independent native-policy tests prove file/blob overrides and old
 adjacent/staged PEMs remain ineffective. No production anchor override is exposed.
 
+Run the Windows TLS cases in both Debug and Release. CMake supplies the linked
+curl DLL name to the layout check and the isolated revocation probe. The layout
+gate rejects a missing expected DLL, mixed Debug and Release DLLs, and nested
+copies, including copies in a test subdirectory. Standalone checks default to
+`libcurl.dll`.
+
 `windows_tls_layout` checks idempotent legacy-file cleanup, preservation of
 unrelated files, removal of the three known obsolete backend curl copies,
 competing curl DLL rejection, a real installation directory containing spaces and

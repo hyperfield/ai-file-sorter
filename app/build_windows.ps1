@@ -924,7 +924,7 @@ function Stage-BuildOutput {
         if (Test-Path $precompiledCpuBin) {
             Get-ChildItem -Path $precompiledCpuBin -Filter "*.dll" -File -ErrorAction SilentlyContinue |
                 ForEach-Object {
-                    if ($_.Name -ieq "libcurl.dll") { return }
+                    if ($_.Name -in 'libcurl.dll', 'libcurl-d.dll') { return }
                     Copy-Item $_.FullName -Destination $destWocuda -Force
                 }
         }
@@ -956,7 +956,7 @@ function Stage-BuildOutput {
         if (Test-Path $precompiledCudaBin) {
             Get-ChildItem -Path $precompiledCudaBin -Filter "*.dll" -File -ErrorAction SilentlyContinue |
                 ForEach-Object {
-                    if ($_.Name -ieq "libcurl.dll") { return }
+                    if ($_.Name -in 'libcurl.dll', 'libcurl-d.dll') { return }
                     Copy-Item $_.FullName -Destination $destWcuda -Force
                 }
             Copy-WindowsCudaRuntime -RuntimeDirectory $destWcuda -SourceDirectories @($precompiledCudaBin)
@@ -965,7 +965,7 @@ function Stage-BuildOutput {
         if (Test-Path $precompiledVulkanBin) {
             Get-ChildItem -Path $precompiledVulkanBin -Filter "*.dll" -File -ErrorAction SilentlyContinue |
                 ForEach-Object {
-                    if ($_.Name -ieq "libcurl.dll") { return }
+                    if ($_.Name -in 'libcurl.dll', 'libcurl-d.dll') { return }
                     Copy-Item $_.FullName -Destination $destWvulkan -Force
                 }
         }
@@ -1014,10 +1014,11 @@ function Stage-BuildOutput {
         Write-Output "Skipping windeployqt step (per -SkipDeploy)."
     }
 
+    $runtimeBin = if ($Configuration -eq 'Debug') { 'x64-windows/debug/bin' } else { 'x64-windows/bin' }
     $vcpkgRuntimeSources = @(
-        (Join-Path $sharedVcpkgInstalledDir "x64-windows/bin"),
-        (Join-Path $BuildDir "vcpkg_installed/x64-windows/bin"),
-        (Join-Path $VcpkgRoot "installed/x64-windows/bin")
+        (Join-Path $sharedVcpkgInstalledDir $runtimeBin),
+        (Join-Path $BuildDir "vcpkg_installed/$runtimeBin"),
+        (Join-Path $VcpkgRoot "installed/$runtimeBin")
     )
     $copiedVcpkgDlls = Copy-VcpkgRuntimeDlls -SourceDirectories $vcpkgRuntimeSources -Destination $outputDir
     if ($copiedVcpkgDlls.Count -gt 0) {
@@ -1314,8 +1315,10 @@ foreach ($variant in $selectedVariants) {
     $outputExe = Resolve-OutputExecutable -BuildDir $variant.BuildDir -ConfigurationName $Configuration
     Write-Output "Executable located at: $outputExe"
     Stage-BuildOutput -OutputExe $outputExe -BuildDir $variant.BuildDir -PackageKind $variant.PackageKind -Light:$variant.Light
+    $curlSelection = Join-Path $variant.BuildDir "expected-curl-$Configuration.txt"
+    $expectedCurlDll = (Get-Content -LiteralPath $curlSelection -Raw -ErrorAction Stop).Trim()
     & (Join-Path $appDir 'scripts\verify_windows_tls.ps1') `
-        -Directory (Split-Path -Parent $outputExe) -RemoveLegacyBundle
+        -Directory (Split-Path -Parent $outputExe) -ExpectedCurlDll $expectedCurlDll -RemoveLegacyBundle
 
     $builtOutputs.Add([pscustomobject]@{
         Variant = $variant.Name

@@ -1743,6 +1743,13 @@ if(WIN32 AND _aifs_windows_enable_starter)
     aifs_stage_windows_qt_plugins(${STARTER_TARGET})
 endif()
 
+# Single-config generators otherwise put the test DLLs inside the application
+# layout. Keep the same sibling directories used by Visual Studio.
+if(WIN32 AND AI_FILE_SORTER_BUILD_TESTS AND NOT CMAKE_CONFIGURATION_TYPES)
+    set_target_properties(aifilesorter ${STARTER_TARGET} PROPERTIES
+        RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/$<IF:$<BOOL:$<CONFIG>>,$<CONFIG>,bin>")
+endif()
+
 # On Windows, ensure Unicode and lean Windows headers in deps that need it
 if(WIN32)
     target_compile_definitions(aifilesorter PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
@@ -2030,6 +2037,9 @@ endif()
 if(WIN32)
     # Refresh actual dependency DLLs even in an existing release tree, then test
     # the executable that will ship. A cached curl DLL must not select trust.
+    # The Windows build script rechecks this same runtime after deployment.
+    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/expected-curl-$<CONFIG>.txt"
+        CONTENT "$<TARGET_FILE_NAME:CURL::libcurl>")
     if(VCPKG_TARGET_TRIPLET)
         add_custom_command(TARGET aifilesorter POST_BUILD
             COMMAND ${CMAKE_COMMAND}
@@ -2050,7 +2060,8 @@ if(WIN32)
     add_custom_command(TARGET aifilesorter POST_BUILD
         COMMAND "${POWERSHELL_EXECUTABLE}" -NoProfile -ExecutionPolicy Bypass
             -File "${CMAKE_CURRENT_SOURCE_DIR}/scripts/verify_windows_tls.ps1"
-            -Directory "$<TARGET_FILE_DIR:aifilesorter>" -RemoveLegacyBundle
+            -Directory "$<TARGET_FILE_DIR:aifilesorter>"
+            -ExpectedCurlDll "$<TARGET_FILE_NAME:CURL::libcurl>" -RemoveLegacyBundle
         VERBATIM)
 endif()
 
@@ -2627,13 +2638,15 @@ if(AI_FILE_SORTER_BUILD_TESTS)
             add_test(NAME windows_curl_tls_revocation
                 COMMAND ${Python3_EXECUTABLE}
                     ${CMAKE_SOURCE_DIR}/../tests/integration/test_windows_curl_tls.py
-                    --probe $<TARGET_FILE:aifs_curl_tls_probe> -v)
+                    --probe $<TARGET_FILE:aifs_curl_tls_probe>
+                    --curl-dll $<TARGET_FILE_NAME:CURL::libcurl> -v)
             set_tests_properties(windows_curl_tls_revocation PROPERTIES
                 LABELS "windows;tls;integration" TIMEOUT 120)
             add_test(NAME windows_tls_layout
                 COMMAND ${AI_FILE_SORTER_POWERSHELL_EXECUTABLE} -NoProfile -ExecutionPolicy Bypass
                     -File ${CMAKE_SOURCE_DIR}/../tests/test_windows_tls_layout.ps1
-                    -Directory $<TARGET_FILE_DIR:aifilesorter> -Python ${Python3_EXECUTABLE})
+                    -Directory $<TARGET_FILE_DIR:aifilesorter>
+                    -ExpectedCurlDll $<TARGET_FILE_NAME:CURL::libcurl> -Python ${Python3_EXECUTABLE})
             set_tests_properties(windows_tls_layout PROPERTIES LABELS "windows;tls;packaging" TIMEOUT 60)
         endif()
     endif()

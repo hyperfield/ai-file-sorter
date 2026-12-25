@@ -1,12 +1,20 @@
-param([Parameter(Mandatory)][string]$Directory, [string]$Python)
+param(
+    [Parameter(Mandatory)][string]$Directory,
+    [string]$Python,
+    [ValidateSet('libcurl.dll', 'libcurl-d.dll')][string]$ExpectedCurlDll = 'libcurl.dll'
+)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\app\scripts\windows_tls_layout.ps1')
 
 function Assert-RejectedLayout {
-    param([string]$Path)
-    $rejected = $false
-    try { Assert-AifsNativeTlsLayout -Directory $Path } catch { $rejected = $true }
-    if (-not $rejected) { throw "An unsafe layout was accepted: $Path" }
+    param([string]$Path, [string]$Reason, [string]$CurlDll = $ExpectedCurlDll)
+    try {
+        Assert-AifsNativeTlsLayout -Directory $Path -ExpectedCurlDll $CurlDll
+    } catch {
+        if ($_.Exception.Message -notlike "*$Reason*") { throw }
+        return
+    }
+    throw "An unsafe layout was accepted: $Path"
 }
 
 function Assert-UnicodeInstallation {
@@ -31,7 +39,7 @@ function Assert-UnicodeInstallation {
         New-Item -ItemType Directory -Path $destinationCpu -Force | Out-Null
         Copy-Item -Path (Join-Path $cpu '*') -Destination $destinationCpu -Recurse
     }
-    Assert-AifsNativeTlsLayout -Directory $Destination
+    Assert-AifsNativeTlsLayout -Directory $Destination -ExpectedCurlDll $ExpectedCurlDll
     if ($hasLauncher -and $Python) {
         $start = New-Object Diagnostics.ProcessStartInfo
         $start.FileName = $Python
@@ -72,22 +80,32 @@ try {
     [IO.File]::WriteAllText($bundle, 'obsolete')
     [IO.File]::WriteAllText($keep, 'keep')
     [IO.File]::WriteAllText((Join-Path $temporary 'aifilesorter.exe'), '')
-    [IO.File]::WriteAllText((Join-Path $temporary 'libcurl.dll'), '')
-    Assert-RejectedLayout -Path $temporary
+    $otherDll = if ($ExpectedCurlDll -eq 'libcurl.dll') { 'libcurl-d.dll' } else { 'libcurl.dll' }
+    [IO.File]::WriteAllText((Join-Path $temporary $ExpectedCurlDll), '')
+    Assert-RejectedLayout -Path $temporary -Reason 'obsolete CA bundles'
     Remove-AifsLegacyTlsFiles -Directory $temporary
     if ((Test-Path -LiteralPath $bundle) -or -not (Test-Path -LiteralPath $keep)) {
         throw 'Legacy cleanup removed an unrelated file or retained the bundle.'
     }
     # An upgrade/reused layout is idempotent; nested competing runtimes fail.
     Remove-AifsLegacyTlsFiles -Directory $temporary
+    Assert-RejectedLayout -Path $temporary -CurlDll $otherDll -Reason "adjacent $otherDll"
+    $competing = Join-Path $temporary $otherDll
+    [IO.File]::WriteAllText($competing, '')
+    Assert-RejectedLayout -Path $temporary -Reason 'competing curl DLLs'
+    Remove-Item -LiteralPath $competing
     New-Item -ItemType Directory -Path (Join-Path $temporary 'lib\ggml\wocuda') -Force | Out-Null
     [IO.File]::WriteAllText((Join-Path $temporary 'lib\ggml\wocuda\libcurl.dll'), '')
-    Assert-RejectedLayout -Path $temporary
+    Assert-RejectedLayout -Path $temporary -Reason 'competing curl DLLs'
     Remove-AifsLegacyTlsFiles -Directory $temporary
     if (Test-Path -LiteralPath (Join-Path $temporary 'lib\ggml\wocuda\libcurl.dll')) {
         throw 'An obsolete backend curl copy survived upgrade cleanup.'
     }
-    Assert-AifsNativeTlsLayout -Directory $Directory
+    $nested = Join-Path $temporary "tests\$ExpectedCurlDll"
+    New-Item -ItemType Directory -Path (Split-Path $nested) -Force | Out-Null
+    [IO.File]::WriteAllText($nested, '')
+    Assert-RejectedLayout -Path $temporary -Reason 'competing curl DLLs'
+    Assert-AifsNativeTlsLayout -Directory $Directory -ExpectedCurlDll $ExpectedCurlDll
     $unicode = Join-Path $temporary ('installed ' + [char]0x00D8 + ' path')
     Assert-UnicodeInstallation -Source $Directory -Destination $unicode
     Write-Output 'Windows native TLS packaging and upgrade checks passed.'

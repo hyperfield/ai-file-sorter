@@ -12,6 +12,7 @@ import unittest
 from windows_tls_fixtures import SignedCrlLab
 
 PROBE = None
+CURL_DLL = "libcurl.dll"
 OPENSSL = shutil.which("openssl")
 PROBE_TIMEOUT_SECONDS = 25
 
@@ -115,7 +116,9 @@ class WindowsCurlTlsTests(unittest.TestCase):
     def test_native_policy_ignores_legacy_adjacent_and_staged_ca_files(self):
         with tempfile.TemporaryDirectory(prefix="aifs-legacy-ca-") as temporary:
             root = Path(temporary)
-            for name in (PROBE.name, "libcurl.dll", "zlib1.dll", "z.dll"):
+            shutil.copyfile(PROBE, root / PROBE.name)
+            shutil.copyfile(PROBE.parent / CURL_DLL, root / CURL_DLL)
+            for name in ("zlib1.dll", "zlibd1.dll", "z.dll"):
                 source = PROBE.parent / name
                 if source.exists():
                     shutil.copyfile(source, root / name)
@@ -137,6 +140,8 @@ class WindowsCurlTlsTests(unittest.TestCase):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--probe", required=True, type=Path)
+    parser.add_argument("--curl-dll", choices=("libcurl.dll", "libcurl-d.dll"), default=CURL_DLL)
     arguments, remaining = parser.parse_known_args()
     PROBE = arguments.probe.resolve()
+    CURL_DLL = arguments.curl_dll
     unittest.main(argv=[sys.argv[0], *remaining])
