@@ -270,7 +270,16 @@ TEST_CASE("AnalysisCoordinator suppresses cached renames when content analysis i
         cached_name, "F", source.path().string(), database.resolve_category("Legal", "Data Protection"),
         false, suggestion, remembered_rename_only));
     const auto requests = std::make_shared<std::vector<Request>>();
-    const auto run = run_cached_image_workflow(settings, database, source.path(), requests);
+    std::vector<AnalysisProgressStagePlan> planned;
+    WorkflowHooks hooks;
+    hooks.configure = [&](AnalysisWorkflowContext& context) {
+        context.configure_progress_stages = [&](const auto& stages) { planned = stages; };
+    };
+    const auto run = run_cached_image_workflow(settings, database, source.path(), requests, hooks);
+    REQUIRE(planned.size() == 1);
+    CHECK(planned.front().id == AnalysisProgressStageId::Categorization);
+    REQUIRE(planned.front().items.size() == 1);
+    CHECK(planned.front().items.front().file_name == fresh_name);
     INFO(run.result.error_message);
     REQUIRE(run.result.status == AnalysisRunStatus::Completed);
     REQUIRE(run.review.size() == 2);
