@@ -1,5 +1,6 @@
 #include "TextEncoding.hpp"
 #include "ReviewFileNaming.hpp"
+#include "ReviewNameValidator.hpp"
 
 #include "DocumentTextAnalyzer.hpp"
 #include "FolderTreeCatalog.hpp"
@@ -131,6 +132,19 @@ bool should_deduplicate_suggested_name(const CategorizedFile& file)
 }
 
 } // namespace
+
+std::string resolve_destination_name(const std::string& original_name, const std::string& suggestion)
+{
+    const auto name = ReviewNameValidator::trim_copy(suggestion);
+    if (name.empty() || name == original_name) {
+        return original_name;
+    }
+    const auto candidate = Utils::utf8_to_path(name);
+    if (candidate.has_extension()) {
+        return name;
+    }
+    return name + Utils::path_to_utf8(Utils::utf8_to_path(original_name).extension());
+}
 
 std::string to_lower_copy_str(std::string value)
 {

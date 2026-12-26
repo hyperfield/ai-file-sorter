@@ -1,8 +1,10 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/generators/catch_generators.hpp>
 #include "BulkEditDialog.hpp"
 #include "CategorizationDialog.hpp"
 #include "CloudCompatibilityProvider.hpp"
 #include "DatabaseManager.hpp"
+#include "HeadlessReviewApplyService.hpp"
 #include "IFilePreviewService.hpp"
 #include "Language.hpp"
 #include "Logger.hpp"
@@ -29,6 +31,7 @@
 #include <algorithm>
 #include <chrono>
 #include <filesystem>
+#include <memory>
 #include <fstream>
 
 namespace {
@@ -967,6 +970,191 @@ TEST_CASE("UndoManager relaxes timestamp validation for cloud providers") {
     CHECK(undo_result.skipped == 0);
     REQUIRE(std::filesystem::exists(source));
     REQUIRE_FALSE(std::filesystem::exists(destination));
+}
+
+namespace {
+
+/** @brief Observe rename requests before the local provider's own collision checks. */
+class RenameReviewProvider final : public LocalFsProvider {
+public:
+    mutable int move_attempts{0};
+    bool fail_move{false};
+
+    /**
+     * @brief Count all attempts, optionally simulating a provider refusal after a valid preflight.
+     * @param source Original path.
+     * @param destination Requested final path.
+     * @return Local result or the injected provider error.
+     */
+    StorageMutationResult move_entry(const std::string& source, const std::string& destination) const override
+    {
+        ++move_attempts;
+        if (fail_move) {
+            return {.message = "Provider refused rename.", .metadata = {}};
+        }
+        return LocalFsProvider::move_entry(source, destination);
+    }
+};
+
+} // namespace
+
+TEST_CASE("Review rename-only guards and undo agree in the dialog and headless apply", "[review-rename]")
+{
+    const bool use_dialog = GENERATE(false, true);
+    CAPTURE(use_dialog);
+    EnvVarGuard platform_guard("QT_QPA_PLATFORM", preferred_qt_test_platform());
+    QtAppContext qt_context;
+
+    TempDir config_dir;
+    EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", config_dir.path().string());
+    DatabaseManager db(config_dir.path().string());
+    TempDir temp_dir;
+    const std::filesystem::path base = temp_dir.path();
+    TempDir undo_dir;
+    TempDir history_dir;
+    ReviewHistoryStore history(history_dir.path().string());
+    REQUIRE(history.is_open());
+    RenameReviewProvider provider;
+    const auto source = base / "photo.jpg";
+    const auto destination = base / "sunset.jpg";
+    std::ofstream(source).put('x');
+
+    CategorizedFile file;
+    file.file_path = base.string();
+    file.file_name = "photo.jpg";
+    file.type = FileType::File;
+    file.rename_only = true;
+    // Existing suggestions are deduplicated first. The final extension is resolved at apply.
+    file.suggested_name = "sunset";
+
+    std::unique_ptr<CategorizationDialog> dialog;
+    if (use_dialog) {
+        dialog = std::make_unique<CategorizationDialog>(
+            &db, provider, true, undo_dir.path().string(), CategoryLanguage::English, nullptr, nullptr, &history);
+        dialog->test_set_entries({file});
+    }
+
+    HeadlessReviewApplyService::Options options;
+    options.base_dir = base.string();
+    options.undo_dir = undo_dir.path().string();
+    options.apply_suggested_names = true;
+    HeadlessReviewApplyService::Result result;
+    UndoManager undo(undo_dir.path().string());
+    const auto confirm = [&](bool preview) {
+        if (!dialog) {
+            HeadlessReviewApplyService service(&db, provider, nullptr, &history);
+            options.apply_changes = !preview;
+            result = service.apply({file}, options);
+            REQUIRE(result.entries.size() == 1);
+            CHECK(result.entries.front().destination_name == "sunset.jpg");
+            CHECK(result.entries.front().destination == Utils::path_to_utf8(destination));
+            return;
+        }
+        if (preview) {
+            auto* checkbox = [&]() -> QCheckBox* {
+                for (auto* item : dialog->findChildren<QCheckBox*>()) {
+                    if (item->text().contains(QStringLiteral("Dry run"))) return item;
+                }
+                return nullptr;
+            }();
+            REQUIRE(checkbox);
+            checkbox->setChecked(true);
+            schedule_active_modal_accept();
+            dialog->test_trigger_confirm();
+            checkbox->setChecked(false);
+            return;
+        }
+        dialog->test_trigger_confirm();
+    };
+
+    const auto check_unapplied = [&] {
+        CHECK(history.entries().empty());
+        CHECK_FALSE(undo.latest_plan_path().has_value());
+        CHECK(db.get_categorized_files(base.string()).empty());
+        if (dialog) {
+            CHECK_FALSE(dialog->test_undo_enabled());
+        } else {
+            CHECK(result.renamed_count == 0);
+            CHECK_FALSE(result.undo_plan_saved);
+            CHECK_FALSE(result.entries.front().renamed);
+        }
+    };
+
+    SECTION("preview leaves storage, history, undo and cache untouched") {
+        confirm(true);
+        CHECK(provider.move_attempts == 0);
+        CHECK(std::filesystem::exists(source));
+        CHECK_FALSE(std::filesystem::exists(destination));
+        check_unapplied();
+        if (!dialog) CHECK(result.skipped_count == 0);
+    }
+    SECTION("source disappears after preview") {
+        confirm(true);
+        REQUIRE(std::filesystem::remove(source));
+        confirm(false);
+        CHECK(provider.move_attempts == 0);
+        CHECK_FALSE(std::filesystem::exists(destination));
+        check_unapplied();
+        if (!dialog) CHECK(result.skipped_count == 1);
+    }
+    SECTION("a destination appears after preview") {
+        confirm(true);
+        std::ofstream(destination).put('y');
+        confirm(false);
+        CHECK(provider.move_attempts == 0);
+        CHECK(std::ifstream(source).get() == 'x');
+        CHECK(std::ifstream(destination).get() == 'y');
+        check_unapplied();
+        if (!dialog) CHECK(result.skipped_count == 1);
+    }
+    SECTION("a provider failure after preflight leaves no success records") {
+        provider.fail_move = true;
+        confirm(false);
+        CHECK(provider.move_attempts == 1);
+        CHECK(std::filesystem::exists(source));
+        CHECK_FALSE(std::filesystem::exists(destination));
+        check_unapplied();
+        if (!dialog) {
+            CHECK(result.skipped_count == 1);
+            CHECK(result.entries.front().message == "Provider refused rename.");
+        }
+    }
+    SECTION("a successful rename records exactly one reversible operation") {
+        confirm(false);
+        CHECK(provider.move_attempts == 1);
+        REQUIRE_FALSE(std::filesystem::exists(source));
+        REQUIRE(std::filesystem::exists(destination));
+        const auto rows = history.entries();
+        REQUIRE(rows.size() == 1);
+        CHECK(rows.front().operation == ReviewHistoryStore::Operation::Rename);
+        CHECK(rows.front().source_path == Utils::path_to_utf8(source));
+        CHECK(rows.front().destination_path == Utils::path_to_utf8(destination));
+        CHECK(rows.front().provider_id == provider.id());
+        CHECK_FALSE(rows.front().stable_identity.empty());
+        const auto cached = db.get_categorized_file(base.string(), "sunset.jpg", FileType::File);
+        REQUIRE(cached.has_value());
+        CHECK(cached->rename_applied);
+        CHECK(cached->rename_only);
+        CHECK_FALSE(db.get_categorized_file(base.string(), "photo.jpg", FileType::File).has_value());
+
+        if (dialog) {
+            REQUIRE(dialog->test_undo_enabled());
+            dialog->test_trigger_undo();
+            CHECK_FALSE(dialog->test_undo_enabled());
+            CHECK(history.entries().at(0).undone);
+        } else {
+            CHECK(result.renamed_count == 1);
+            CHECK(result.skipped_count == 0);
+            CHECK(result.undo_plan_saved);
+            const auto plan = undo.latest_plan_path();
+            REQUIRE(plan.has_value());
+            const auto undo_result = undo.undo_plan(*plan);
+            CHECK(undo_result.restored == 1);
+            CHECK(undo_result.skipped == 0);
+        }
+        CHECK(std::ifstream(source).get() == 'x');
+        CHECK_FALSE(std::filesystem::exists(destination));
+    }
 }
 
 TEST_CASE("CategorizationDialog rename-only updates cached filename") {

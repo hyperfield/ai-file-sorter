@@ -11,6 +11,15 @@
 namespace ReviewFileNaming {
 
 /**
+ * @brief Resolve a reviewed suggestion, retaining the original extension when omitted.
+ * @param original_name Source filename, including its extension.
+ * @param suggestion User-edited or generated filename, possibly blank.
+ * @return The trimmed filename to use for preview and apply.
+ */
+std::string resolve_destination_name(const std::string& original_name, const std::string& suggestion);
+
+
+/**
  * @brief Builds a case-insensitive key for comparing review filenames.
  * @param value Filename or path segment to normalize.
  * @return Lowercase comparison key.

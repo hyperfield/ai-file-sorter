@@ -2815,6 +2815,7 @@ Run: `./build-tests/ai_file_sorter_tests "English-only built-in local models exp
 #### Storage cache path identity regressions
 Run: `./build-tests/ai_file_sorter_tests "[storage-cache]"`
 
+- `DatabaseManager keeps the original cache row when a rename insert fails`: a SQLite trigger rejects the replacement row and the original pending suggestion survives rollback.
 - `DatabaseManager reuses cached Unicode paths for native filesystems`: flat and recursive reads, direct lookups, style checks, and deletion recognize equivalent macOS paths while retaining stored spellings. Recursive matching respects directory boundaries and literal `%`/`_` characters.
 - `DatabaseManager upserts equivalent native filenames without duplicate cache rows`: updating an equivalent macOS path keeps one row, writes the supplied spelling, and preserves the recorded rename state. Other platforms keep literal identities distinct.
 - `DatabaseManager follows provider comparison rules without rewriting legacy names`: external providers retain distinct Unicode names; switching comparison rules merges legacy duplicates only in returned results, preferring the newest labels while preserving rename state.
@@ -3630,6 +3631,13 @@ Expected outcome: Labels are normalized consistently with the review dialog.
 Run: `./build-tests/ai_file_sorter_tests "ReviewNameValidator normalizes review labels"`
 
 ### `tests/unit/test_categorization_dialog.cpp`
+
+#### Test case: Review rename-only guards and undo agree in the dialog and headless apply
+Purpose: Exercise the same in-place rename through the Qt confirmation handler and headless review service.
+Setup: Use an isolated source folder, cache, review history and undo directory with a counting local storage provider.
+Procedure: Preview an extensionless suggestion, remove the source or occupy the resolved destination before approval, simulate a provider refusal, and apply and undo a successful rename.
+Expected outcome: Preview and blocked requests send zero moves. Failed renames leave cache, history and undo storage unchanged. A successful rename retains the extension, updates the cache, records one history entry and restores the original file through each host's undo path.
+Run: `./build-tests/ai_file_sorter_tests "[review-rename]"`
 
 #### Test case: CategorizationDialog delegates preview requests to the preview service
 Purpose: Verify that preview actions flow through the injected preview service abstraction.

@@ -16,6 +16,7 @@
 #include "DryRunPreviewDialog.hpp"
 #include "IFilePreviewService.hpp"
 #include "ReviewFileNaming.hpp"
+#include "ReviewRename.hpp"
 #include "ReviewHistoryStore.hpp"
 #include "StorageUndoCleanup.hpp"
 
@@ -95,6 +96,7 @@ using ReviewNameValidator::is_missing_category_label;
 using ReviewNameValidator::strip_history_description_label;
 using ReviewNameValidator::trim_copy;
 using ReviewNameValidator::validate_labels;
+using ReviewFileNaming::resolve_destination_name;
 using ReviewFileNaming::build_suggested_target_dir;
 using ReviewFileNaming::build_unique_move_name;
 using ReviewFileNaming::ensure_unique_suggested_names;
@@ -890,7 +892,7 @@ void CategorizationDialog::update_type_icon(QStandardItem* item)
 }
 
 
-void CategorizationDialog::record_categorization_to_db(bool learn_approved_mappings)
+void CategorizationDialog::record_categorization_to_db(bool learn_approved_mappings, bool defer_renames)
 {
     if (!db_manager) {
         return;
@@ -1109,6 +1111,10 @@ void CategorizationDialog::record_categorization_to_db(bool learn_approved_mappi
                                       kCanonicalSubcategoryRole);
             }
         }
+        if (rename_only && defer_renames && selected_for_processing &&
+            resolve_destination_name(file_name, suggested_name) != file_name) {
+            continue;
+        }
         if (rename_only) {
             DatabaseManager::ResolvedCategory resolved{0, "", ""};
             if (cached_entry && !cached_entry->category.empty()) {
@@ -1199,7 +1205,7 @@ void CategorizationDialog::record_categorization_to_db(bool learn_approved_mappi
 void CategorizationDialog::on_confirm_and_sort_button_clicked()
 {
     const bool dry_run = dry_run_checkbox && dry_run_checkbox->isChecked();
-    record_categorization_to_db(!dry_run);
+    record_categorization_to_db(!dry_run, true);
 
     if (categorized_files.empty()) {
         if (ui_logger) {
@@ -1544,16 +1550,12 @@ void CategorizationDialog::handle_selected_row(int row_index,
             return;
         }
 
-        const auto source_path = Utils::utf8_to_path(source_dir) / Utils::utf8_to_path(file_name);
-        const auto dest_path = Utils::utf8_to_path(source_dir) / Utils::utf8_to_path(destination_name);
-
+        const ReviewRename rename(source_dir, file_name, destination_name);
         if (dry_run) {
-            const std::string source_display = Utils::path_to_utf8(source_path);
-            const std::string dest_display = Utils::path_to_utf8(dest_path);
-            set_preview_status(row_index, dest_display);
+            set_preview_status(row_index, rename.destination);
             dry_run_plan_.push_back(PreviewRecord{
-                source_display,
-                dest_display,
+                rename.source,
+                rename.destination,
                 file_name,
                 destination_name,
                 std::string(),
@@ -1564,88 +1566,71 @@ void CategorizationDialog::handle_selected_row(int row_index,
                 true});
             if (core_logger) {
                 core_logger->info("Dry run: would rename '{}' to '{}'",
-                                  source_display,
-                                  dest_display);
+                                  rename.source,
+                                  rename.destination);
             }
             return;
         }
 
-        if (!storage_provider_ || !storage_provider_->path_exists(Utils::path_to_utf8(source_path))) {
+        if (!storage_provider_) {
             update_status_column(row_index, false);
             files_not_moved.push_back(file_name);
             if (core_logger) {
-                core_logger->warn("Source file missing when renaming '{}'", file_name);
+                core_logger->warn("Cannot rename '{}': no storage provider available", file_name);
             }
             return;
         }
-        if (!storage_provider_ || storage_provider_->path_exists(Utils::path_to_utf8(dest_path))) {
+        const auto move_result = rename.apply(*storage_provider_);
+        if (!move_result.success) {
             update_status_column(row_index, false);
             files_not_moved.push_back(file_name);
             if (core_logger) {
-                core_logger->warn("Destination already exists for rename '{}'", destination_name);
-            }
-            return;
-        }
-
-        const auto move_result = storage_provider_->move_entry(Utils::path_to_utf8(source_path),
-                                                               Utils::path_to_utf8(dest_path));
-        if (move_result.success) {
-            update_status_column(row_index, true, true, rename_active, false);
-            const std::string source_text = Utils::path_to_utf8(source_path);
-            const std::string destination_text = Utils::path_to_utf8(dest_path);
-            const long long history_id = record_review_history(row_index,
-                                                               "rename",
-                                                               source_text,
-                                                               destination_text,
-                                                               file_name,
-                                                               destination_name,
-                                                               std::string(),
-                                                               std::string(),
-                                                               move_result.metadata.size_bytes,
-                                                               move_result.metadata.mtime,
-                                                               move_result.metadata.stable_identity,
-                                                               move_result.metadata.revision_token);
-            record_move_for_undo(row_index,
-                                 source_text,
-                                 destination_text,
-                                 move_result.metadata.size_bytes,
-                                 move_result.metadata.mtime,
-                                 move_result.metadata.stable_identity,
-                                 move_result.metadata.revision_token,
-                                 history_id);
-            if (db_manager) {
-                DatabaseManager::ResolvedCategory resolved{0, "", ""};
-                if (auto cached = db_manager->get_categorized_file(source_dir, file_name, file_type)) {
-                    if (!is_missing_category_label(cached->category)) {
-                        resolved.category = cached->category;
-                        if (!is_missing_category_label(cached->subcategory)) {
-                            resolved.subcategory = cached->subcategory;
-                        }
-                        resolved.taxonomy_id = cached->taxonomy_id;
-                    }
-                }
-                const std::string file_type_label = (file_type == FileType::Directory) ? "D" : "F";
-                db_manager->remove_file_categorization(source_dir, file_name, file_type);
-                db_manager->insert_or_update_file_with_categorization(
-                    destination_name,
-                    file_type_label,
-                    source_dir,
-                    resolved,
-                    used_consistency_hints,
-                    destination_name,
-                    true,
-                    true);
-            }
-            apply_successful_rename();
-        } else {
-            update_status_column(row_index, false);
-            files_not_moved.push_back(file_name);
-            if (core_logger) {
-                core_logger->error("Failed to rename '{}': {}",
+                core_logger->warn("Failed to rename '{}': {}",
                                    file_name,
                                    move_result.message.empty() ? "unknown error" : move_result.message);
             }
+            return;
         }
+
+        update_status_column(row_index, true, true, rename_active, false);
+        const long long history_id = record_review_history(row_index,
+                                                           "rename",
+                                                           rename.source,
+                                                           rename.destination,
+                                                           file_name,
+                                                           destination_name,
+                                                           std::string(),
+                                                           std::string(),
+                                                           move_result.metadata.size_bytes,
+                                                           move_result.metadata.mtime,
+                                                           move_result.metadata.stable_identity,
+                                                           move_result.metadata.revision_token);
+        record_move_for_undo(row_index,
+                             rename.source,
+                             rename.destination,
+                             move_result.metadata.size_bytes,
+                             move_result.metadata.mtime,
+                             move_result.metadata.stable_identity,
+                             move_result.metadata.revision_token,
+                             history_id);
+        if (db_manager) {
+            DatabaseManager::ResolvedCategory resolved{0, "", ""};
+            if (auto cached = db_manager->get_categorized_file(source_dir, file_name, file_type)) {
+                if (!is_missing_category_label(cached->category)) {
+                    resolved.category = cached->category;
+                    if (!is_missing_category_label(cached->subcategory)) {
+                        resolved.subcategory = cached->subcategory;
+                    }
+                    resolved.taxonomy_id = cached->taxonomy_id;
+                }
+            }
+            const bool saved = db_manager->record_file_rename(
+                source_dir, file_name, file_type, destination_name, resolved, used_consistency_hints, true);
+            if (!saved && core_logger) {
+                core_logger->warn("Renamed '{}' but could not update its cached filename", file_name);
+            }
+        }
+        apply_successful_rename();
         return;
     }
 
@@ -3021,11 +3006,10 @@ CategorizationDialog::build_preview_record_for_row(int row, std::string* debug_r
     }
 
     if (rename_only) {
-        const auto source_path = Utils::utf8_to_path(source_dir) / Utils::utf8_to_path(file_name);
-        const auto destination_path = Utils::utf8_to_path(source_dir) / Utils::utf8_to_path(destination_name);
+        const ReviewRename rename(source_dir, file_name, destination_name);
         return PreviewRecord{
-            Utils::path_to_utf8(source_path),
-            Utils::path_to_utf8(destination_path),
+            rename.source,
+            rename.destination,
             file_name,
             destination_name,
             std::string(),
@@ -3104,26 +3088,6 @@ CategorizationDialog::build_preview_record_for_row(int row, std::string* debug_r
     } catch (...) {
         return fail("Exception building preview record");
     }
-}
-
-std::string CategorizationDialog::resolve_destination_name(const std::string& original_name,
-                                                           const std::string& rename_candidate) const
-{
-    std::string trimmed = trim_copy(rename_candidate);
-    if (trimmed.empty()) {
-        return original_name;
-    }
-    if (trimmed == original_name) {
-        return original_name;
-    }
-
-    const std::filesystem::path original_path = Utils::utf8_to_path(original_name);
-    const std::filesystem::path candidate_path = Utils::utf8_to_path(trimmed);
-    if (!candidate_path.has_extension() && original_path.has_extension()) {
-        return Utils::path_to_utf8(candidate_path) + original_path.extension().string();
-    }
-
-    return trimmed;
 }
 
 bool CategorizationDialog::validate_filename(const std::string& name, std::string& error) const

@@ -206,8 +206,9 @@ private:
     /**
      * @brief Persist reviewed categorization results and optionally record approved learning examples.
      * @param learn_approved_mappings True to store user-approved mappings in the learning store.
+     * @param defer_renames Keep pending in-place renames out of the cache until the provider succeeds.
      */
-    void record_categorization_to_db(bool learn_approved_mappings = false);
+    void record_categorization_to_db(bool learn_approved_mappings = false, bool defer_renames = false);
     void on_confirm_and_sort_button_clicked();
     void on_continue_later_button_clicked();
     void on_undo_button_clicked();
@@ -332,8 +333,6 @@ private:
     void update_preview_column(int row);
     std::optional<std::string> compute_preview_path(int row) const;
     std::optional<PreviewRecord> build_preview_record_for_row(int row, std::string* debug_reason = nullptr) const;
-    std::string resolve_destination_name(const std::string& original_name,
-                                         const std::string& rename_candidate) const;
     bool validate_filename(const std::string& name, std::string& error) const;
     bool resolve_row_flags(int row, bool& rename_only, bool& used_consistency_hints, FileType& file_type) const;
     void set_show_rename_column(bool enabled);

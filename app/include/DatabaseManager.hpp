@@ -125,6 +125,25 @@ public:
         const std::string& semantic_subcategory);
 
     std::vector<std::string> get_dir_contents_from_db(const std::string &dir_path);
+    /**
+     * @brief Replace the source cache row after a successful same-directory review rename.
+     * @param directory Original directory, also the destination directory.
+     * @param original_name Previously cached leaf name.
+     * @param type Storage entry type.
+     * @param final_name Applied filename to store as the accepted suggestion.
+     * @param category Category and routing metadata resolved by the review host.
+     * @param used_hints Whether consistency hints contributed to the original result.
+     * @param rename_only Whether the destination row is for rename-only review.
+     * @return True if both cache changes committed, otherwise the original row is retained.
+     */
+    bool record_file_rename(const std::string& directory,
+                            const std::string& original_name,
+                            FileType type,
+                            const std::string& final_name,
+                            const ResolvedCategory& category,
+                            bool used_hints,
+                            bool rename_only);
+
     bool remove_file_categorization(const std::string& dir_path,
                                     const std::string& file_name,
                                     const FileType file_type);

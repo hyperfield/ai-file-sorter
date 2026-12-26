@@ -1907,6 +1907,24 @@ DatabaseManager::get_folder_tree_routing(
     return record;
 }
 
+bool DatabaseManager::record_file_rename(const std::string& directory,
+                                         const std::string& original_name,
+                                         FileType type,
+                                         const std::string& final_name,
+                                         const ResolvedCategory& category,
+                                         bool used_hints,
+                                         bool rename_only)
+{
+    SqliteSavepoint write(db);
+    if (!write || !remove_file_categorization(directory, original_name, type)) {
+        return false;
+    }
+    const auto label = type == FileType::Directory ? "D" : "F";
+    return insert_or_update_file_with_categorization(final_name, label, directory, category,
+                                                     used_hints, final_name, rename_only, true) &&
+           write.commit();
+}
+
 bool DatabaseManager::remove_file_categorization(const std::string& dir_path,
                                                  const std::string& file_name,
                                                  const FileType file_type) {

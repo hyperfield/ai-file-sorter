@@ -7,6 +7,8 @@
 #include "FolderTreeCatalog.hpp"
 #include "MovableCategorizedFile.hpp"
 #include "ReviewFileNaming.hpp"
+#include "ReviewNameValidator.hpp"
+#include "ReviewRename.hpp"
 #include "ReviewHistoryStore.hpp"
 #include "StorageProvider.hpp"
 #include "StorageUndoCleanup.hpp"
@@ -24,6 +26,8 @@
 #include <utility>
 
 namespace {
+using ReviewNameValidator::is_missing_category_label;
+using ReviewNameValidator::strip_history_description_label;
 
 std::string to_lower_copy(std::string value)
 {
@@ -41,12 +45,6 @@ std::string trim_copy(std::string value)
     return value;
 }
 
-bool is_missing_category_label(const std::string& value)
-{
-    const std::string trimmed = trim_copy(value);
-    return trimmed.empty() || to_lower_copy(trimmed) == "uncategorized";
-}
-
 std::string normalized_directory_key(const std::string& path)
 {
     std::string key = Utils::path_to_utf8(Utils::utf8_to_path(path).lexically_normal());
@@ -59,20 +57,6 @@ std::string normalized_directory_key(const std::string& path)
 bool same_directory_path(const std::string& left, const std::string& right)
 {
     return normalized_directory_key(left) == normalized_directory_key(right);
-}
-
-std::string strip_history_description_label(std::string value)
-{
-    value = trim_copy(value);
-    constexpr std::string_view image_prefix = "Image description: ";
-    constexpr std::string_view document_prefix = "Document summary: ";
-    if (value.starts_with(image_prefix)) {
-        return trim_copy(value.substr(image_prefix.size()));
-    }
-    if (value.starts_with(document_prefix)) {
-        return trim_copy(value.substr(document_prefix.size()));
-    }
-    return value;
 }
 
 bool contains_only_allowed_chars(const std::string& value)
@@ -210,25 +194,6 @@ bool validate_filename(const std::string& name, std::string* error)
         return false;
     }
     return true;
-}
-
-std::string resolve_destination_name(const CategorizedFile& entry, bool apply_suggested_name)
-{
-    if (!apply_suggested_name) {
-        return entry.file_name;
-    }
-
-    const std::string trimmed = trim_copy(entry.suggested_name);
-    if (trimmed.empty() || trimmed == entry.file_name) {
-        return entry.file_name;
-    }
-
-    const std::filesystem::path original_path = Utils::utf8_to_path(entry.file_name);
-    const std::filesystem::path candidate_path = Utils::utf8_to_path(trimmed);
-    if (!candidate_path.has_extension() && original_path.has_extension()) {
-        return Utils::path_to_utf8(candidate_path) + Utils::path_to_utf8(original_path.extension());
-    }
-    return trimmed;
 }
 
 std::string display_category(const CategorizedFile& entry)
@@ -379,8 +344,9 @@ void HeadlessReviewApplyService::apply_entry(const CategorizedFile& entry,
                                              std::vector<MoveRecord>& move_history,
                                              std::vector<std::string>& run_created_directories) const
 {
-    const std::string destination_name =
-        resolve_destination_name(entry, options.apply_suggested_names && !entry.rename_applied);
+    const std::string destination_name = options.apply_suggested_names && !entry.rename_applied
+        ? ReviewFileNaming::resolve_destination_name(entry.file_name, entry.suggested_name)
+        : entry.file_name;
     const bool rename_active = destination_name != entry.file_name;
     const auto source_path =
         Utils::utf8_to_path(entry.file_path) / Utils::utf8_to_path(entry.file_name);
@@ -422,9 +388,8 @@ void HeadlessReviewApplyService::apply_entry(const CategorizedFile& entry,
     }
 
     if (entry.rename_only || !options.move_categorized_entries) {
-        const auto destination_path =
-            Utils::utf8_to_path(entry.file_path) / Utils::utf8_to_path(destination_name);
-        entry_result.destination = Utils::path_to_utf8(destination_path);
+        const ReviewRename rename(entry.file_path, entry.file_name, destination_name);
+        entry_result.destination = rename.destination;
         if (!rename_active) {
             entry_result.message = entry.suggested_name.empty()
                                        ? "No rename suggested."
@@ -437,8 +402,7 @@ void HeadlessReviewApplyService::apply_entry(const CategorizedFile& entry,
             result.entries.push_back(std::move(entry_result));
             return;
         }
-        const auto move_result = storage_provider_.move_entry(entry_result.source,
-                                                              entry_result.destination);
+        const auto move_result = rename.apply(storage_provider_);
         if (!move_result.success) {
             entry_result.message = move_result.message.empty() ? "Rename failed." : move_result.message;
             append_skipped(result, std::move(entry_result));
@@ -479,17 +443,13 @@ void HeadlessReviewApplyService::apply_entry(const CategorizedFile& entry,
             resolved.target_folder_suggested_new = entry.target_folder_suggested_new;
             resolved.target_folder_exists = entry.target_folder_exists;
             resolved.folder_tree_allow_new_folders = entry.folder_tree_allow_new_folders;
-            const std::string type_label = entry.type == FileType::Directory ? "D" : "F";
-            db_manager_->remove_file_categorization(entry.file_path, entry.file_name, entry.type);
-            db_manager_->insert_or_update_file_with_categorization(destination_name,
-                                                                   type_label,
-                                                                   entry.file_path,
-                                                                   resolved,
-                                                                   entry.used_consistency_hints,
-                                                                   destination_name,
-                                                                   entry.rename_only || resolved.category.empty(),
-                                                                   true);
-            if (entry.folder_tree_mode) {
+            const bool saved = db_manager_->record_file_rename(
+                entry.file_path, entry.file_name, entry.type, destination_name, resolved,
+                entry.used_consistency_hints, entry.rename_only || resolved.category.empty());
+            if (!saved && logger_) {
+                logger_->warn("Renamed '{}' but could not update its cached filename", entry.file_name);
+            }
+            if (saved && entry.folder_tree_mode) {
                 persist_folder_tree_route(*db_manager_,
                                           entry,
                                           destination_name,

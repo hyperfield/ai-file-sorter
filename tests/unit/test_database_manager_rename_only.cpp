@@ -130,6 +130,28 @@ TEST_CASE("DatabaseManager matches canonical Unicode forms without merging disti
     CHECK(meetings.taxonomy_id != accounting.taxonomy_id);
 }
 
+TEST_CASE("DatabaseManager keeps the original cache row when a rename insert fails", "[review-rename][storage-cache]") {
+    TempDir root;
+    DatabaseManager db(root.path().string());
+    const DatabaseManager::ResolvedCategory labels{0, "", ""};
+    REQUIRE(db.insert_or_update_file_with_categorization(
+        "photo.jpg", "F", "/sample", labels, false, "sunset.jpg", true, false));
+
+    sqlite3* connection = nullptr;
+    REQUIRE(sqlite3_open((root.path() / "categorization_results.db").string().c_str(), &connection) == SQLITE_OK);
+    RawDatabase raw(connection, sqlite3_close);
+    execute_sql(raw.get(), "CREATE TRIGGER reject_rename BEFORE INSERT ON file_categorization "
+                           "WHEN NEW.file_name = 'sunset.jpg' "
+                           "BEGIN SELECT RAISE(ABORT, 'rename insert failed'); END;");
+
+    CHECK_FALSE(db.record_file_rename("/sample", "photo.jpg", FileType::File, "sunset.jpg", labels, false, true));
+    const auto original = db.get_categorized_file("/sample", "photo.jpg", FileType::File);
+    REQUIRE(original.has_value());
+    CHECK(original->suggested_name == "sunset.jpg");
+    CHECK_FALSE(original->rename_applied);
+    CHECK_FALSE(db.get_categorized_file("/sample", "sunset.jpg", FileType::File).has_value());
+}
+
 TEST_CASE("DatabaseManager reuses cached Unicode paths for native filesystems", "[storage-cache]") {
     TempDir root;
     DatabaseManager db(root.path().string());
