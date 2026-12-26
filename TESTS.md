@@ -1264,6 +1264,15 @@ Procedure: Acquire the primary-instance lock for both coordinators.
 Expected outcome: Both coordinators become primary because they represent different logical applications.
 Run: `./build-tests/ai_file_sorter_tests "SingleInstanceCoordinator allows different instance ids to coexist"`
 
+### `tests/unit/test_analysis_control_rules.cpp`
+
+Run `./build-tests/ai_file_sorter_tests "[analysis-controls]"` to exercise the settings rules without constructing a window.
+
+- `Inactive analysis ignores saved filters and rename choices` checks that disabled analysis leaves other file types available.
+- `File type filters and rename choices determine categorization` covers single, combined and unrestricted filters with mixed rename-only settings.
+- `Collapsing analysis options preserves enabled choices` checks panel visibility and the image filename metadata option.
+- `Sorting mode and scan settings govern shared controls` checks whitelist selection, recursive scanning, folder suggestions and folder creation during analysis.
+
 ### `tests/unit/test_main_app_image_options.cpp`
 
 #### Test case: Image analysis checkboxes enable and enforce rename-only behavior

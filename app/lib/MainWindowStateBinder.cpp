@@ -1,5 +1,6 @@
 #include "MainWindowStateBinder.hpp"
 
+#include "AnalysisControlRules.hpp"
 #include "CategorizationDialog.hpp"
 #include "ErrorMessages.hpp"
 #include "MainApp.hpp"
@@ -25,13 +26,44 @@
 
 namespace {
 
-void sync_disclosure_button(QToolButton* button, bool expanded)
+bool is_checked(const QAbstractButton* button)
 {
-    if (!button) {
-        return;
+    return button && button->isChecked();
+}
+
+void set_enabled(QWidget* widget, bool enabled)
+{
+    if (widget) {
+        widget->setEnabled(enabled);
     }
-    Q_UNUSED(expanded);
-    button->update();
+}
+
+AnalysisControlRules::TypeSettings read_type_settings(const QCheckBox* analyze,
+                                                       const QCheckBox* process_only,
+                                                       const QCheckBox* rename_only,
+                                                       const QToolButton* toggle)
+{
+    return {is_checked(analyze), is_checked(process_only), is_checked(rename_only), !toggle || toggle->isChecked()};
+}
+
+void apply_options_panel(QToolButton* toggle, QWidget* container, const AnalysisControlRules::TypeControls& state)
+{
+    if (toggle) {
+        toggle->setEnabled(state.options_enabled);
+        toggle->update();
+    }
+    if (container) {
+        container->setEnabled(state.allowed);
+        container->setVisible(state.options_visible);
+    }
+}
+
+void enforce_rename_offer(QCheckBox* analyze, QCheckBox* rename_only, QCheckBox* offer)
+{
+    if (is_checked(analyze) && is_checked(rename_only) && offer && !offer->isChecked()) {
+        QSignalBlocker blocker(offer);
+        offer->setChecked(true);
+    }
 }
 
 } // namespace
@@ -664,41 +696,17 @@ bool MainWindowStateBinder::visual_llm_files_available() const
 
 void MainWindowStateBinder::update_image_analysis_controls()
 {
-    if (!app_.analyze_images_checkbox ||
-        !app_.process_images_only_checkbox ||
-        !app_.add_image_date_to_category_checkbox ||
-        !app_.add_image_date_place_to_filename_checkbox ||
-        !app_.offer_rename_images_checkbox ||
-        !app_.rename_images_only_checkbox) {
-        return;
-    }
+    enforce_rename_offer(app_.analyze_images_checkbox,
+                         app_.rename_images_only_checkbox,
+                         app_.offer_rename_images_checkbox);
+    update_image_only_controls();
+}
 
-    const bool analysis_enabled = app_.analyze_images_checkbox->isChecked();
-    const bool rename_only = analysis_enabled && app_.rename_images_only_checkbox->isChecked();
-    app_.process_images_only_checkbox->setEnabled(analysis_enabled);
-    app_.offer_rename_images_checkbox->setEnabled(analysis_enabled);
-    app_.rename_images_only_checkbox->setEnabled(analysis_enabled);
-    app_.add_image_date_to_category_checkbox->setEnabled(analysis_enabled && !rename_only);
-    app_.add_image_date_place_to_filename_checkbox->setEnabled(
-        analysis_enabled && app_.offer_rename_images_checkbox->isChecked());
-    if (app_.image_options_toggle_button) {
-        app_.image_options_toggle_button->setEnabled(analysis_enabled);
-        const bool expanded = app_.image_options_toggle_button->isChecked();
-        sync_disclosure_button(app_.image_options_toggle_button, expanded);
-        if (app_.image_options_container) {
-            app_.image_options_container->setVisible(analysis_enabled && expanded);
-        }
-    } else if (app_.image_options_container) {
-        app_.image_options_container->setVisible(analysis_enabled);
-    }
-
-    if (analysis_enabled &&
-        app_.rename_images_only_checkbox->isChecked() &&
-        !app_.offer_rename_images_checkbox->isChecked()) {
-        QSignalBlocker blocker(app_.offer_rename_images_checkbox);
-        app_.offer_rename_images_checkbox->setChecked(true);
-    }
-
+void MainWindowStateBinder::update_document_analysis_controls()
+{
+    enforce_rename_offer(app_.analyze_documents_checkbox,
+                         app_.rename_documents_only_checkbox,
+                         app_.offer_rename_documents_checkbox);
     update_image_only_controls();
 }
 
@@ -708,182 +716,53 @@ void MainWindowStateBinder::update_image_only_controls()
         return;
     }
 
-    const bool analyze_images = app_.analyze_images_checkbox && app_.analyze_images_checkbox->isChecked();
-    const bool analyze_documents = app_.analyze_documents_checkbox && app_.analyze_documents_checkbox->isChecked();
-    const bool images_only_active = app_.process_images_only_checkbox &&
-                                    analyze_images &&
-                                    app_.process_images_only_checkbox->isChecked();
-    const bool documents_only_active = app_.process_documents_only_checkbox &&
-                                       analyze_documents &&
-                                       app_.process_documents_only_checkbox->isChecked();
-    const bool rename_images_active = app_.rename_images_only_checkbox &&
-                                      analyze_images &&
-                                      app_.rename_images_only_checkbox->isChecked();
-    const bool rename_documents_active = app_.rename_documents_only_checkbox &&
-                                         analyze_documents &&
-                                         app_.rename_documents_only_checkbox->isChecked();
+    const auto controls = AnalysisControlRules::evaluate({
+        .images = read_type_settings(app_.analyze_images_checkbox,
+                                     app_.process_images_only_checkbox,
+                                     app_.rename_images_only_checkbox,
+                                     app_.image_options_toggle_button),
+        .documents = read_type_settings(app_.analyze_documents_checkbox,
+                                        app_.process_documents_only_checkbox,
+                                        app_.rename_documents_only_checkbox,
+                                        app_.document_options_toggle_button),
+        .offer_image_rename = is_checked(app_.offer_rename_images_checkbox),
+        .existing_folder_mode = app_.settings.get_sorting_mode() == SortingMode::ExistingFolderTree,
+        .categorize_directories = app_.settings.get_categorize_directories(),
+        .use_whitelist = is_checked(app_.use_whitelist_checkbox),
+        .analysis_in_progress = app_.analysis_in_progress_,
+    });
 
-    const bool restrict_types = images_only_active || documents_only_active;
-    const bool allow_images = !restrict_types || images_only_active;
-    const bool allow_documents = !restrict_types || documents_only_active;
-    const bool allow_other_files = !restrict_types;
-    const bool images_rename_only = allow_images ? rename_images_active : true;
-    const bool documents_rename_only = allow_documents ? rename_documents_active : true;
-    const bool image_group_locked = !allow_images;
-    const bool image_analysis_enabled = analyze_images && !image_group_locked;
-    const bool document_group_locked = !allow_documents;
-    const bool document_analysis_enabled = analyze_documents && !document_group_locked;
-    const bool disable_files_categorization =
-        !allow_other_files && images_rename_only && documents_rename_only;
-    const bool disable_directories_categorization = restrict_types;
-    const bool existing_folder_mode =
-        app_.settings.get_sorting_mode() == SortingMode::ExistingFolderTree;
-
-    if (app_.use_subcategories_checkbox) {
-        app_.use_subcategories_checkbox->setEnabled(!disable_files_categorization && !existing_folder_mode);
-    }
-    if (app_.categorize_files_checkbox) {
-        app_.categorize_files_checkbox->setEnabled(!disable_files_categorization);
-    }
-    if (app_.categorize_directories_checkbox) {
-        app_.categorize_directories_checkbox->setEnabled(!disable_directories_categorization);
-    }
-    if (app_.include_subdirectories_checkbox) {
-        app_.include_subdirectories_checkbox->setEnabled(!app_.settings.get_categorize_directories());
-    }
-    if (app_.categorization_style_heading) {
-        app_.categorization_style_heading->setEnabled(!disable_files_categorization && !existing_folder_mode);
-    }
-    if (app_.categorization_style_refined_radio) {
-        app_.categorization_style_refined_radio->setEnabled(!disable_files_categorization && !existing_folder_mode);
-    }
-    if (app_.categorization_style_consistent_radio) {
-        app_.categorization_style_consistent_radio->setEnabled(!disable_files_categorization && !existing_folder_mode);
-    }
-    if (app_.sorting_mode_selector) {
-        app_.sorting_mode_selector->setEnabled(!disable_files_categorization);
-    }
-    if (app_.suggest_new_folders_checkbox) {
-        app_.suggest_new_folders_checkbox->setEnabled(!disable_files_categorization && existing_folder_mode);
-    }
+    set_enabled(app_.use_subcategories_checkbox, controls.category_options);
+    set_enabled(app_.categorize_files_checkbox, controls.categorize_files);
+    set_enabled(app_.categorize_directories_checkbox, controls.categorize_directories);
+    set_enabled(app_.include_subdirectories_checkbox, controls.include_subdirectories);
+    set_enabled(app_.categorization_style_heading, controls.category_options);
+    set_enabled(app_.categorization_style_refined_radio, controls.category_options);
+    set_enabled(app_.categorization_style_consistent_radio, controls.category_options);
+    set_enabled(app_.sorting_mode_selector, controls.categorize_files);
+    set_enabled(app_.suggest_new_folders_checkbox, controls.suggest_new_folders);
     if (app_.create_folder_structure_button) {
-        app_.create_folder_structure_button->setVisible(existing_folder_mode);
-        app_.create_folder_structure_button->setEnabled(existing_folder_mode && !app_.analysis_in_progress_);
+        app_.create_folder_structure_button->setVisible(controls.folder_structure_visible);
+        app_.create_folder_structure_button->setEnabled(controls.folder_structure_enabled);
     }
-    if (app_.use_whitelist_checkbox) {
-        app_.use_whitelist_checkbox->setEnabled(!disable_files_categorization && !existing_folder_mode);
-    }
-    if (app_.whitelist_selector) {
-        const bool whitelist_enabled = !disable_files_categorization &&
-                                       !existing_folder_mode &&
-                                       app_.use_whitelist_checkbox &&
-                                       app_.use_whitelist_checkbox->isChecked();
-        app_.whitelist_selector->setEnabled(whitelist_enabled);
-    }
-    if (app_.add_audio_video_metadata_to_filename_checkbox) {
-        app_.add_audio_video_metadata_to_filename_checkbox->setEnabled(allow_other_files);
-    }
-    if (app_.analyze_images_checkbox) {
-        app_.analyze_images_checkbox->setEnabled(!image_group_locked);
-    }
-    if (app_.process_images_only_checkbox) {
-        app_.process_images_only_checkbox->setEnabled(image_analysis_enabled);
-    }
-    if (app_.offer_rename_images_checkbox) {
-        app_.offer_rename_images_checkbox->setEnabled(image_analysis_enabled);
-    }
-    if (app_.rename_images_only_checkbox) {
-        app_.rename_images_only_checkbox->setEnabled(image_analysis_enabled);
-    }
-    if (app_.add_image_date_to_category_checkbox) {
-        app_.add_image_date_to_category_checkbox->setEnabled(
-            image_analysis_enabled && !images_rename_only);
-    }
-    if (app_.add_image_date_place_to_filename_checkbox) {
-        const bool offer_image_rename = app_.offer_rename_images_checkbox &&
-                                        app_.offer_rename_images_checkbox->isChecked();
-        app_.add_image_date_place_to_filename_checkbox->setEnabled(
-            image_analysis_enabled && offer_image_rename);
-    }
-    if (app_.image_options_toggle_button) {
-        app_.image_options_toggle_button->setEnabled(image_analysis_enabled);
-        sync_disclosure_button(app_.image_options_toggle_button,
-                               app_.image_options_toggle_button->isChecked());
-    }
-    if (app_.image_options_container) {
-        const bool expanded = app_.image_options_toggle_button
-            ? app_.image_options_toggle_button->isChecked()
-            : true;
-        app_.image_options_container->setEnabled(!image_group_locked);
-        app_.image_options_container->setVisible(image_analysis_enabled && expanded);
-    }
-    if (app_.analyze_documents_checkbox) {
-        app_.analyze_documents_checkbox->setEnabled(!document_group_locked);
-    }
-    if (app_.process_documents_only_checkbox) {
-        app_.process_documents_only_checkbox->setEnabled(document_analysis_enabled);
-    }
-    if (app_.offer_rename_documents_checkbox) {
-        app_.offer_rename_documents_checkbox->setEnabled(document_analysis_enabled);
-    }
-    if (app_.rename_documents_only_checkbox) {
-        app_.rename_documents_only_checkbox->setEnabled(document_analysis_enabled);
-    }
-    if (app_.add_document_date_to_category_checkbox) {
-        app_.add_document_date_to_category_checkbox->setEnabled(
-            document_analysis_enabled && !documents_rename_only);
-    }
-    if (app_.document_options_toggle_button) {
-        app_.document_options_toggle_button->setEnabled(document_analysis_enabled);
-        sync_disclosure_button(app_.document_options_toggle_button,
-                               app_.document_options_toggle_button->isChecked());
-    }
-    if (app_.document_options_container) {
-        const bool expanded = app_.document_options_toggle_button
-            ? app_.document_options_toggle_button->isChecked()
-            : true;
-        app_.document_options_container->setEnabled(!document_group_locked);
-        app_.document_options_container->setVisible(document_analysis_enabled && expanded);
-    }
-}
+    set_enabled(app_.use_whitelist_checkbox, controls.category_options);
+    set_enabled(app_.whitelist_selector, controls.whitelist_selector);
+    set_enabled(app_.add_audio_video_metadata_to_filename_checkbox, controls.audio_video_metadata);
 
-void MainWindowStateBinder::update_document_analysis_controls()
-{
-    if (!app_.analyze_documents_checkbox ||
-        !app_.process_documents_only_checkbox ||
-        !app_.offer_rename_documents_checkbox ||
-        !app_.rename_documents_only_checkbox ||
-        !app_.add_document_date_to_category_checkbox) {
-        return;
-    }
+    set_enabled(app_.analyze_images_checkbox, controls.images.allowed);
+    set_enabled(app_.process_images_only_checkbox, controls.images.options_enabled);
+    set_enabled(app_.offer_rename_images_checkbox, controls.images.options_enabled);
+    set_enabled(app_.rename_images_only_checkbox, controls.images.options_enabled);
+    set_enabled(app_.add_image_date_to_category_checkbox, controls.images.categorization_enabled);
+    set_enabled(app_.add_image_date_place_to_filename_checkbox, controls.image_filename_metadata);
+    apply_options_panel(app_.image_options_toggle_button, app_.image_options_container, controls.images);
 
-    const bool analysis_enabled = app_.analyze_documents_checkbox->isChecked();
-    app_.process_documents_only_checkbox->setEnabled(analysis_enabled);
-    app_.offer_rename_documents_checkbox->setEnabled(analysis_enabled);
-    app_.rename_documents_only_checkbox->setEnabled(analysis_enabled);
-
-    const bool rename_only = analysis_enabled && app_.rename_documents_only_checkbox->isChecked();
-    app_.add_document_date_to_category_checkbox->setEnabled(analysis_enabled && !rename_only);
-
-    if (analysis_enabled &&
-        app_.rename_documents_only_checkbox->isChecked() &&
-        !app_.offer_rename_documents_checkbox->isChecked()) {
-        QSignalBlocker blocker(app_.offer_rename_documents_checkbox);
-        app_.offer_rename_documents_checkbox->setChecked(true);
-    }
-
-    if (app_.document_options_toggle_button) {
-        app_.document_options_toggle_button->setEnabled(analysis_enabled);
-        const bool expanded = app_.document_options_toggle_button->isChecked();
-        sync_disclosure_button(app_.document_options_toggle_button, expanded);
-        if (app_.document_options_container) {
-            app_.document_options_container->setVisible(analysis_enabled && expanded);
-        }
-    } else if (app_.document_options_container) {
-        app_.document_options_container->setVisible(analysis_enabled);
-    }
-
-    update_image_only_controls();
+    set_enabled(app_.analyze_documents_checkbox, controls.documents.allowed);
+    set_enabled(app_.process_documents_only_checkbox, controls.documents.options_enabled);
+    set_enabled(app_.offer_rename_documents_checkbox, controls.documents.options_enabled);
+    set_enabled(app_.rename_documents_only_checkbox, controls.documents.options_enabled);
+    set_enabled(app_.add_document_date_to_category_checkbox, controls.documents.categorization_enabled);
+    apply_options_panel(app_.document_options_toggle_button, app_.document_options_container, controls.documents);
 }
 
 void MainWindowStateBinder::run_llm_selection_dialog_for_visual()
