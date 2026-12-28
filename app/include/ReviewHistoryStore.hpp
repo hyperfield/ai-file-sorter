@@ -45,6 +45,9 @@ public:
         std::vector<std::string> created_directories;
         bool undone{false};
         std::string undone_at_utc;
+        std::string session_id;
+        std::string file_proof;
+        bool restoring{false};
     };
 
     /**
@@ -98,6 +101,14 @@ public:
      * @return True when the row was updated.
      */
     bool mark_undone(long long id, std::string* error = nullptr);
+
+    /**
+     * @brief Reserve a pending operation before a restore or release a failed attempt.
+     * @param id Persistent operation id.
+     * @param restoring True to claim the operation, false to release it.
+     * @return Whether the expected state changed.
+     */
+    bool set_restoring(long long id, bool restoring);
 
     /**
      * @brief Converts an operation to its stable storage key.

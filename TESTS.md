@@ -1727,6 +1727,12 @@ Expected outcome: The target still exists on disk, but the reported reclaimable 
 Run: `./build-tests/ai_file_sorter_tests "CacheMaintenanceService reports zero size for an empty categorization database"`
 
 ### `tests/unit/test_review_history_store.cpp`
+Run `./build-tests/ai_file_sorter_tests "[undo-runs]"` with an isolated SQLite history and temporary local files.
+
+- `Historical undo verifies independent operations after restart` tests independent sessions, replacement files, same-size edits, later path reuse, weak records, unavailable providers and interrupted reservations.
+- `Partial undo retries only blocked operations across entry points` verifies that the saved plan and history agree after a collision and retry.
+- `Historical undo leaves whole folders untouched` verifies that newly added children stay in place.
+
 
 #### Test case: ReviewHistoryStore persists, searches, and marks history entries undone
 Purpose: Verify the user-visible review history database persists applied rename/categorization records.

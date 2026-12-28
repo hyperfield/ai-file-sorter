@@ -12,6 +12,7 @@
 #include <spdlog/logger.h>
 
 class StorageProviderRegistry;
+class ReviewHistoryStore;
 
 class UndoManager {
 public:
@@ -23,10 +24,18 @@ public:
         std::string stable_identity;
         std::string revision_token;
         std::vector<std::string> created_directories;
+        long long history_id{0};
     };
 
+    /**
+     * @brief Open the plan directory with optional provider resolution and history tracking.
+     * @param undo_dir Plan location.
+     * @param storage_provider_registry Available providers.
+     * @param history Authoritative progress for linked plans.
+     */
     explicit UndoManager(std::string undo_dir,
-                         const StorageProviderRegistry* storage_provider_registry = nullptr);
+                         const StorageProviderRegistry* storage_provider_registry = nullptr,
+                         ReviewHistoryStore* history = nullptr);
 
     bool save_plan(const std::string& run_base_dir,
                    const std::string& provider_id,
@@ -44,6 +53,7 @@ public:
     UndoResult undo_plan(const QString& plan_path) const;
 
 private:
+    ReviewHistoryStore* history_;
     std::string undo_dir_;
     const StorageProviderRegistry* storage_provider_registry_{nullptr};
 };

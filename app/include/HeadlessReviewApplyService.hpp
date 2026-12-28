@@ -110,6 +110,7 @@ private:
         std::string stable_identity;
         std::string revision_token;
         std::vector<std::string> created_directories;
+        long long history_id{0};
     };
 
     /**
@@ -118,13 +119,15 @@ private:
      * @param options Apply options.
      * @param result Aggregate result to update.
      * @param move_history Successful move records for undo.
+     * @param session_id Unique identifier shared by successful moves in this apply.
      * @param run_created_directories Directories created earlier in this apply run.
      */
     void apply_entry(const CategorizedFile& entry,
                      const Options& options,
                      Result& result,
                      std::vector<MoveRecord>& move_history,
-                     std::vector<std::string>& run_created_directories) const;
+                     std::vector<std::string>& run_created_directories,
+                     const std::string& session_id) const;
 
     /**
      * @brief Persist an undo plan for successful moves.
@@ -137,6 +140,8 @@ private:
 
     /**
      * @brief Records a successful headless apply mutation in review history.
+     * @param session_id Identifier for this apply.
+     * @return Persistent operation id or zero if recording failed.
      * @param entry Original categorized entry.
      * @param operation Operation type stored in history.
      * @param source Original path before the move.
@@ -147,7 +152,8 @@ private:
      * @param metadata Provider metadata captured after the move.
      * @param created_directories Directories created by this apply action.
      */
-    void record_history_entry(const CategorizedFile& entry,
+    long long record_history_entry(const std::string& session_id,
+                                   const CategorizedFile& entry,
                               ReviewHistoryStore::Operation operation,
                               const std::string& source,
                               const std::string& destination,

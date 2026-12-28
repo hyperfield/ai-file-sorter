@@ -1039,7 +1039,7 @@ TEST_CASE("Review rename-only guards and undo agree in the dialog and headless a
     options.undo_dir = undo_dir.path().string();
     options.apply_suggested_names = true;
     HeadlessReviewApplyService::Result result;
-    UndoManager undo(undo_dir.path().string());
+    UndoManager undo(undo_dir.path().string(), nullptr, &history);
     const auto confirm = [&](bool preview) {
         if (!dialog) {
             HeadlessReviewApplyService service(&db, provider, nullptr, &history);

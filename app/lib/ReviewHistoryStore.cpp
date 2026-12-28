@@ -196,6 +196,9 @@ ReviewHistoryStore::Entry read_entry(sqlite3_stmt* stmt)
     entry.created_directories = decode_string_array(sqlite_text(stmt, 15));
     entry.undone = sqlite3_column_int(stmt, 16) != 0;
     entry.undone_at_utc = sqlite_text(stmt, 17);
+    entry.session_id = sqlite_text(stmt, 18);
+    entry.file_proof = sqlite_text(stmt, 19);
+    entry.restoring = sqlite3_column_int(stmt, 20) != 0;
     return entry;
 }
 
@@ -308,8 +311,8 @@ std::optional<long long> ReviewHistoryStore::record_entry(const Entry& entry, st
             revision_token,
             created_directories,
             undone,
-            undone_at_utc
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, '')
+            undone_at_utc, session_id, file_proof
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, '', ?, ?)
     )sql";
 
     auto stmt = prepare_statement(db_, kSql, error);
@@ -333,6 +336,8 @@ std::optional<long long> ReviewHistoryStore::record_entry(const Entry& entry, st
     bind_text(stmt.get(), index++, entry.stable_identity);
     bind_text(stmt.get(), index++, entry.revision_token);
     bind_text(stmt.get(), index++, encode_string_array(entry.created_directories));
+    bind_text(stmt.get(), index++, entry.session_id);
+    bind_text(stmt.get(), index++, entry.file_proof);
 
     if (sqlite3_step(stmt.get()) != SQLITE_DONE) {
         if (error) {
@@ -355,7 +360,7 @@ std::vector<ReviewHistoryStore::Entry> ReviewHistoryStore::entries(std::size_t l
         SELECT id, created_at_utc, provider_id, operation, source_path, destination_path,
                original_file_name, final_file_name, category, subcategory, file_description,
                size_bytes, mtime, stable_identity, revision_token, created_directories,
-               undone, undone_at_utc
+               undone, undone_at_utc, session_id, file_proof, restoring
         FROM review_history
         ORDER BY id DESC
     )sql";
@@ -363,7 +368,7 @@ std::vector<ReviewHistoryStore::Entry> ReviewHistoryStore::entries(std::size_t l
         SELECT id, created_at_utc, provider_id, operation, source_path, destination_path,
                original_file_name, final_file_name, category, subcategory, file_description,
                size_bytes, mtime, stable_identity, revision_token, created_directories,
-               undone, undone_at_utc
+               undone, undone_at_utc, session_id, file_proof, restoring
         FROM review_history
         ORDER BY id DESC
         LIMIT ?
@@ -386,7 +391,7 @@ ReviewHistoryStore::search_entries(const std::string& query, std::size_t limit) 
         SELECT id, created_at_utc, provider_id, operation, source_path, destination_path,
                original_file_name, final_file_name, category, subcategory, file_description,
                size_bytes, mtime, stable_identity, revision_token, created_directories,
-               undone, undone_at_utc
+               undone, undone_at_utc, session_id, file_proof, restoring
         FROM review_history
         WHERE lower(original_file_name) LIKE lower(?)
            OR lower(final_file_name) LIKE lower(?)
@@ -401,7 +406,7 @@ ReviewHistoryStore::search_entries(const std::string& query, std::size_t limit) 
         SELECT id, created_at_utc, provider_id, operation, source_path, destination_path,
                original_file_name, final_file_name, category, subcategory, file_description,
                size_bytes, mtime, stable_identity, revision_token, created_directories,
-               undone, undone_at_utc
+               undone, undone_at_utc, session_id, file_proof, restoring
         FROM review_history
         WHERE lower(original_file_name) LIKE lower(?)
            OR lower(final_file_name) LIKE lower(?)
@@ -425,7 +430,7 @@ std::optional<ReviewHistoryStore::Entry> ReviewHistoryStore::entry_by_id(long lo
         SELECT id, created_at_utc, provider_id, operation, source_path, destination_path,
                original_file_name, final_file_name, category, subcategory, file_description,
                size_bytes, mtime, stable_identity, revision_token, created_directories,
-               undone, undone_at_utc
+               undone, undone_at_utc, session_id, file_proof, restoring
         FROM review_history
         WHERE id = ?
     )sql";
@@ -451,7 +456,7 @@ bool ReviewHistoryStore::mark_undone(long long id, std::string* error)
     static constexpr char kSql[] = R"sql(
         UPDATE review_history
         SET undone = 1,
-            undone_at_utc = ?
+            restoring = 0, undone_at_utc = ?
         WHERE id = ?
     )sql";
     auto stmt = prepare_statement(db_, kSql, error);
@@ -467,6 +472,22 @@ bool ReviewHistoryStore::mark_undone(long long id, std::string* error)
         return false;
     }
     return sqlite3_changes(db_) > 0;
+}
+
+bool ReviewHistoryStore::set_restoring(long long id, bool restoring)
+{
+    if (!db_) {
+        return false;
+    }
+    auto stmt = prepare_statement(db_,
+        "UPDATE review_history SET restoring = ? WHERE id = ? AND undone = 0 AND restoring = ?", nullptr);
+    if (!stmt) {
+        return false;
+    }
+    sqlite3_bind_int(stmt.get(), 1, restoring);
+    sqlite3_bind_int64(stmt.get(), 2, id);
+    sqlite3_bind_int(stmt.get(), 3, !restoring);
+    return sqlite3_step(stmt.get()) == SQLITE_DONE && sqlite3_changes(db_) == 1;
 }
 
 std::string ReviewHistoryStore::operation_to_string(Operation operation)
@@ -527,9 +548,9 @@ bool ReviewHistoryStore::initialize_schema(std::string* error)
     if (!exec_sql(db_, kSchema, error)) {
         return false;
     }
-    return ensure_column(db_,
-                         "review_history",
-                         "created_directories",
-                         "created_directories TEXT NOT NULL DEFAULT '[]'",
-                         error);
+    return ensure_column(db_, "review_history", "session_id", "session_id TEXT NOT NULL DEFAULT ''", error) &&
+           ensure_column(db_, "review_history", "file_proof", "file_proof TEXT NOT NULL DEFAULT ''", error) &&
+           ensure_column(db_, "review_history", "restoring", "restoring INTEGER NOT NULL DEFAULT 0", error) &&
+           ensure_column(db_, "review_history", "created_directories",
+                         "created_directories TEXT NOT NULL DEFAULT '[]'", error);
 }

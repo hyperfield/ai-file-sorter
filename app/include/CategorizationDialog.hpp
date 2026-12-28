@@ -289,10 +289,8 @@ private:
                              std::vector<std::string>& run_created_directories);
     void persist_move_plan();
     bool undo_move_history();
-    void update_status_after_undo();
-    bool move_file_back(const std::string& source,
-                        const std::string& destination,
-                        const std::vector<std::string>& created_directories);
+    /** @brief Reset only a restored review row. @param record Successful reversal. */
+    void update_status_after_undo(const MoveRecord& record);
     /**
      * @brief Records a successful row mutation in the persistent review history store.
      * @param row Row index in the model.
@@ -432,6 +430,7 @@ private:
     QCheckBox* rename_documents_only_checkbox{nullptr};
     QPushButton* undo_button{nullptr};
 
+    std::string undo_session_id_;
     std::vector<MoveRecord> move_history_;
     std::vector<PreviewRecord> dry_run_plan_;
 

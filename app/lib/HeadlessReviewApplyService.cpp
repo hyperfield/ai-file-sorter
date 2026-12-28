@@ -1,3 +1,5 @@
+#include "ReviewUndo.hpp"
+#include <QUuid>
 #include "TextEncoding.hpp"
 #include "HeadlessReviewApplyService.hpp"
 #include "ImageDecodeUtils.hpp"
@@ -329,9 +331,10 @@ HeadlessReviewApplyService::apply(const std::vector<CategorizedFile>& entries,
 
     std::vector<MoveRecord> move_history;
     move_history.reserve(entries.size());
+    const auto session_id = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
     std::vector<std::string> run_created_directories;
     for (const auto& entry : entries_to_apply) {
-        apply_entry(entry, options, result, move_history, run_created_directories);
+        apply_entry(entry, options, result, move_history, run_created_directories, session_id);
     }
 
     result.undo_plan_saved = persist_undo_plan(options, move_history);
@@ -342,7 +345,8 @@ void HeadlessReviewApplyService::apply_entry(const CategorizedFile& entry,
                                              const Options& options,
                                              Result& result,
                                              std::vector<MoveRecord>& move_history,
-                                             std::vector<std::string>& run_created_directories) const
+                                             std::vector<std::string>& run_created_directories,
+                                             const std::string& session_id) const
 {
     const std::string destination_name = options.apply_suggested_names && !entry.rename_applied
         ? ReviewFileNaming::resolve_destination_name(entry.file_name, entry.suggested_name)
@@ -417,7 +421,7 @@ void HeadlessReviewApplyService::apply_entry(const CategorizedFile& entry,
                                           move_result.metadata.mtime,
                                           move_result.metadata.stable_identity,
                                           move_result.metadata.revision_token});
-        record_history_entry(entry,
+        move_history.back().history_id = record_history_entry(session_id, entry,
                              ReviewHistoryStore::Operation::Rename,
                              entry_result.source,
                              entry_result.destination,
@@ -539,7 +543,7 @@ void HeadlessReviewApplyService::apply_entry(const CategorizedFile& entry,
                                           move_result.metadata.stable_identity,
                                           move_result.metadata.revision_token,
                                           created_directories});
-        record_history_entry(entry,
+        move_history.back().history_id = record_history_entry(session_id, entry,
                              rename_active ? ReviewHistoryStore::Operation::RenameAndCategorize
                                            : ReviewHistoryStore::Operation::Categorize,
                              entry_result.source,
@@ -660,7 +664,7 @@ void HeadlessReviewApplyService::apply_entry(const CategorizedFile& entry,
                                           move_result.metadata.stable_identity,
                                           move_result.metadata.revision_token,
                                           created_directories});
-        record_history_entry(entry,
+        move_history.back().history_id = record_history_entry(session_id, entry,
                              rename_active ? ReviewHistoryStore::Operation::RenameAndCategorize
                                            : ReviewHistoryStore::Operation::Categorize,
                              preview.source,
@@ -723,7 +727,8 @@ bool HeadlessReviewApplyService::persist_undo_plan(const Options& options,
             record.mtime,
             record.stable_identity,
             record.revision_token,
-            record.created_directories});
+            record.created_directories,
+            record.history_id});
     }
 
     UndoManager manager(options.undo_dir);
@@ -733,7 +738,8 @@ bool HeadlessReviewApplyService::persist_undo_plan(const Options& options,
                              logger_);
 }
 
-void HeadlessReviewApplyService::record_history_entry(const CategorizedFile& entry,
+long long HeadlessReviewApplyService::record_history_entry(const std::string& session_id,
+                                                           const CategorizedFile& entry,
                                                       ReviewHistoryStore::Operation operation,
                                                       const std::string& source,
                                                       const std::string& destination,
@@ -744,7 +750,7 @@ void HeadlessReviewApplyService::record_history_entry(const CategorizedFile& ent
                                                       const std::vector<std::string>& created_directories) const
 {
     if (!history_store_ || !history_store_->is_open()) {
-        return;
+        return 0;
     }
 
     ReviewHistoryStore::Entry history_entry;
@@ -762,11 +768,15 @@ void HeadlessReviewApplyService::record_history_entry(const CategorizedFile& ent
     history_entry.stable_identity = metadata.stable_identity;
     history_entry.revision_token = metadata.revision_token;
     history_entry.created_directories = created_directories;
+    history_entry.session_id = session_id;
+    history_entry.file_proof = ReviewUndo::fingerprint(history_entry);
 
     std::string error;
-    if (!history_store_->record_entry(history_entry, &error) && logger_) {
+    const auto id = history_store_->record_entry(history_entry, &error);
+    if (!id && logger_) {
         logger_->warn("Failed to record review history for '{}': {}",
                       entry.file_name,
                       error);
     }
+    return id.value_or(0);
 }

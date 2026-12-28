@@ -1,3 +1,5 @@
+#include "ReviewUndo.hpp"
+#include <QUuid>
 #include "TextEncoding.hpp"
 #include "CategorizationDialog.hpp"
 
@@ -1219,6 +1221,7 @@ void CategorizationDialog::on_confirm_and_sort_button_clicked()
         : base_dir_;
     dry_run_plan_.clear();
     clear_move_history();
+    undo_session_id_ = QUuid::createUuid().toString(QUuid::WithoutBraces).toStdString();
     if (undo_button) {
         undo_button->setEnabled(false);
         undo_button->setVisible(false);
@@ -2016,9 +2019,10 @@ void CategorizationDialog::on_undo_button_clicked()
         return;
     }
 
-    update_status_after_undo();
+    if (!move_history_.empty()) {
+        return;
+    }
     restore_action_buttons();
-    clear_move_history();
     if (undo_button) {
         undo_button->setEnabled(false);
         undo_button->setVisible(false);
@@ -2317,29 +2321,6 @@ void CategorizationDialog::record_move_for_undo(int row,
         history_id});
 }
 
-bool CategorizationDialog::move_file_back(const std::string& source,
-                                          const std::string& destination,
-                                          const std::vector<std::string>& created_directories)
-{
-    if (!storage_provider_) {
-        if (core_logger) {
-            core_logger->error("Undo move failed '{}' -> '{}': no storage provider available",
-                               destination,
-                               source);
-        }
-        return false;
-    }
-
-    const auto undo_result = storage_provider_->undo_move(source, destination, created_directories);
-    if (!undo_result.success && core_logger) {
-        core_logger->error("Undo move failed '{}' -> '{}': {}",
-                           destination,
-                           source,
-                           undo_result.message.empty() ? "unknown error" : undo_result.message);
-    }
-    return undo_result.success;
-}
-
 long long CategorizationDialog::record_review_history(int row,
                                                       const std::string& operation,
                                                       const std::string& source,
@@ -2375,6 +2356,8 @@ long long CategorizationDialog::record_review_history(int row,
     entry.created_directories = created_directories;
 
     std::string error;
+    entry.session_id = undo_session_id_;
+    entry.file_proof = ReviewUndo::fingerprint(entry);
     const auto id = history_store_->record_entry(entry, &error);
     if (!id) {
         if (core_logger) {
@@ -2402,53 +2385,68 @@ std::string CategorizationDialog::history_description_for_row(int row) const
 
 bool CategorizationDialog::undo_move_history()
 {
-    if (move_history_.empty()) {
-        return false;
-    }
-
-    bool any_success = false;
-    for (auto it = move_history_.rbegin(); it != move_history_.rend(); ++it) {
-        if (move_file_back(it->source_path, it->destination_path, it->created_directories)) {
-            if (history_store_ && it->history_id > 0) {
-                std::string history_error;
-                if (!history_store_->mark_undone(it->history_id, &history_error) && core_logger) {
-                    core_logger->warn("Failed to mark review history row {} undone: {}",
-                                      it->history_id,
-                                      history_error);
-                }
+    QStringList details;
+    int restored = 0;
+    for (auto index = move_history_.size(); index > 0; --index) {
+        const auto& move = move_history_[index - 1];
+        ReviewHistoryStore::Entry entry;
+        entry.provider_id = storage_provider_ ? storage_provider_->id() : std::string();
+        entry.source_path = move.source_path;
+        entry.destination_path = move.destination_path;
+        entry.size_bytes = move.size_bytes;
+        entry.mtime = move.mtime;
+        entry.stable_identity = move.stable_identity;
+        entry.revision_token = move.revision_token;
+        entry.created_directories = move.created_directories;
+        if (move.history_id && history_store_) {
+            const auto saved = history_store_->entry_by_id(move.history_id);
+            if (!saved || saved->session_id != undo_session_id_) {
+                details << QString::fromStdString(move.destination_path);
+                continue;
             }
-            any_success = true;
+            entry = *saved;
+        }
+        QString message;
+        if (entry.undone || ReviewUndo::restore(entry, storage_provider_, history_store_,
+                                               ReviewUndo::Scope::Recent, message)) {
+            update_status_after_undo(move);
+            move_history_.erase(move_history_.begin() + index - 1);
+            ++restored;
+        }
+        if (!message.isEmpty()) {
+            details << message;
         }
     }
-
-    if (any_success && core_logger) {
-        core_logger->info("Undo completed for {} moved file(s)", move_history_.size());
+    if (!details.isEmpty()) {
+        auto* label = undo_button;
+        if (label) {
+            label->setToolTip(details.join("\n"));
+        }
+        if (core_logger) {
+            core_logger->warn("Undo: {}", details.join("\n").toStdString());
+        }
     }
-
-    return any_success;
+    return restored > 0;
 }
 
-void CategorizationDialog::update_status_after_undo()
+void CategorizationDialog::update_status_after_undo(const MoveRecord& record)
 {
     ScopedFlag guard(suppress_item_changed_);
-    for (const auto& record : move_history_) {
-        update_status_column(record.row_index, false, false);
-        if (!model) {
-            continue;
-        }
-        auto* file_item = model->item(record.row_index, ColumnFile);
-        if (!file_item) {
-            continue;
-        }
-        const auto source_path = Utils::utf8_to_path(record.source_path);
-        const std::string source_name = Utils::path_to_utf8(source_path.filename());
-        if (!source_name.empty() && file_item->text().toStdString() != source_name) {
-            file_item->setText(QString::fromStdString(source_name));
-        }
-        update_preview_column(record.row_index);
+    update_status_column(record.row_index, false, false);
+    if (!model) {
+        return;
     }
+    auto* file_item = model->item(record.row_index, ColumnFile);
+    if (!file_item) {
+        return;
+    }
+    const auto source_path = Utils::utf8_to_path(record.source_path);
+    const std::string source_name = Utils::path_to_utf8(source_path.filename());
+    if (!source_name.empty() && file_item->text().toStdString() != source_name) {
+        file_item->setText(QString::fromStdString(source_name));
+    }
+    update_preview_column(record.row_index);
 }
-
 
 void CategorizationDialog::apply_select_all(bool checked)
 {
@@ -3193,7 +3191,8 @@ void CategorizationDialog::persist_move_plan()
             rec.mtime,
             rec.stable_identity,
             rec.revision_token,
-            rec.created_directories});
+            rec.created_directories,
+            rec.history_id});
     }
 
     UndoManager manager(undo_dir_);

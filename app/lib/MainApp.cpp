@@ -650,7 +650,7 @@ MainApp::MainApp(Settings& settings,
       active_storage_provider_(std::make_shared<LocalFsProvider>()),
       results_coordinator(*active_storage_provider_),
       review_history_store_(runtime_data_dir_),
-      undo_manager_(runtime_data_dir_ + "/undo", &storage_provider_registry_),
+      undo_manager_(runtime_data_dir_ + "/undo", &storage_provider_registry_, &review_history_store_),
       progress_controller_(
           [this](std::function<void()> func) { run_on_ui(std::move(func)); },
           [this](std::function<void()> func) { run_on_ui_blocking(std::move(func)); }),
@@ -2987,9 +2987,6 @@ void MainApp::undo_last_run()
     QMessageBox::information(this, tr("Undo complete"), summary);
     if (ui_logger) {
         ui_logger->info(summary.toStdString());
-    }
-    if (res.restored > 0) {
-        QFile::remove(*latest);
     }
 }
 
