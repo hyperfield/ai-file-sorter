@@ -3724,6 +3724,22 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Revision mismatch: %1</source>
             <translation>Несоответствие ревизии: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>Все сеансы</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>Готово: %1. Заблокировано: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>Не удалось проверить этот элемент: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>Более позднее перемещение зависит от этого элемента: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

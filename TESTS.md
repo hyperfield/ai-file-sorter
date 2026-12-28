@@ -3646,6 +3646,8 @@ Expected outcome: Labels are normalized consistently with the review dialog.
 Run: `./build-tests/ai_file_sorter_tests "ReviewNameValidator normalizes review labels"`
 
 ### `tests/unit/test_categorization_dialog.cpp`
+- `CategorizationDialog keeps blocked rows available after partial undo` runs with `[undo-runs]`. Sort two files, occupy one original name, undo and select the pending session. Verify that only the blocked row is offered and that a retry clears it in the dialog, history and last-run action.
+
 
 #### Test case: Review rename-only guards and undo agree in the dialog and headless apply
 Purpose: Exercise the same in-place rename through the Qt confirmation handler and headless review service.

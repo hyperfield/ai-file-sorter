@@ -3726,6 +3726,22 @@ Actualiza para continuar. Si eliges salir, la aplicación se cerrará.</translat
             <source>Revision mismatch: %1</source>
             <translation>Desajuste de revisión: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>Todas las ejecuciones</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>Listos: %1. Bloqueados: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>No se puede verificar este elemento: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>Un traslado posterior depende de este elemento: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

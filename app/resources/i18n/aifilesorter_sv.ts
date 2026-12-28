@@ -3724,6 +3724,22 @@ Uppdatera för att fortsätta. Om du väljer att avsluta stängs applikationen.<
             <source>Revision mismatch: %1</source>
             <translation>Revisionsavvikelse: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>Alla körningar</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>Klara: %1. Blockerade: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>Det går inte att verifiera objektet: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>En senare flytt är beroende av detta objekt: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

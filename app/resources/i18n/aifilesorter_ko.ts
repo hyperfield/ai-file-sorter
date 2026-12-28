@@ -3726,6 +3726,22 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Revision mismatch: %1</source>
             <translation>리비전 불일치: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>모든 실행</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>준비됨: %1개. 차단됨: %2개.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>이 항목을 확인할 수 없습니다: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>이후 이동 작업이 이 항목에 의존합니다: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

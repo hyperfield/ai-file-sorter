@@ -3724,6 +3724,22 @@ Oppdater for å fortsette. Hvis du velger å avslutte, lukkes applikasjonen.</tr
             <source>Revision mismatch: %1</source>
             <translation>Revisjonsavvik: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>Alle kjøringer</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>Klare: %1. Blokkert: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>Kan ikke bekrefte dette elementet: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>En senere flytting avhenger av dette elementet: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

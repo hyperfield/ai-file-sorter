@@ -3726,6 +3726,22 @@ Devam etmek için lütfen güncelleyin. Çıkmayı seçerseniz uygulama kapanaca
             <source>Revision mismatch: %1</source>
             <translation>Revizyon uyuşmazlığı: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>Tüm çalıştırmalar</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>Hazır: %1. Engellenen: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>Bu öğe doğrulanamıyor: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>Daha sonraki bir taşıma bu öğeye bağlı: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

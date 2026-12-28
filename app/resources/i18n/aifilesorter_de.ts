@@ -3725,6 +3725,22 @@ Bitte aktualisieren Sie, um fortzufahren. Wenn Sie Beenden wählen, wird die Anw
             <source>Revision mismatch: %1</source>
             <translation>Revision stimmt nicht überein: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>Alle Durchläufe</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>Bereit: %1. Blockiert: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>Dieses Element kann nicht überprüft werden: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>Eine spätere Verschiebung hängt von diesem Element ab: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

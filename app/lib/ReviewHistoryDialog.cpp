@@ -1,3 +1,8 @@
+#include "ReviewUndo.hpp"
+#include "StorageProviderRegistry.hpp"
+#include <QComboBox>
+#include <QSet>
+#include <QSignalBlocker>
 #include "ReviewHistoryDialog.hpp"
 
 #include "StorageProvider.hpp"
@@ -48,8 +53,10 @@ QStandardItem* make_read_only_item(const QString& text, const QString& tooltip =
 
 ReviewHistoryDialog::ReviewHistoryDialog(ReviewHistoryStore& store,
                                          IStorageProvider& storage_provider,
-                                         QWidget* parent)
+                                         QWidget* parent,
+                                         const StorageProviderRegistry* registry)
     : QDialog(parent),
+      registry_(registry),
       store_(store),
       storage_provider_(storage_provider)
 {
@@ -74,6 +81,14 @@ void ReviewHistoryDialog::setup_ui()
     auto* layout = new QVBoxLayout(this);
     layout->setContentsMargins(12, 12, 12, 12);
     layout->setSpacing(8);
+
+    sessions_ = new QComboBox(this);
+    sessions_->setObjectName(QStringLiteral("undoSessionSelector"));
+    layout->addWidget(sessions_);
+    connect(sessions_, &QComboBox::currentIndexChanged, this, [this] {
+        search_edit_->clear();
+        load_entries();
+    });
 
     auto* search_row = new QHBoxLayout();
     search_row->setContentsMargins(0, 0, 0, 0);
@@ -141,6 +156,7 @@ void ReviewHistoryDialog::setup_ui()
 void ReviewHistoryDialog::retranslate_ui()
 {
     setWindowTitle(tr("Rename and Categorization History"));
+    load_sessions();
     if (auto* label = findChild<QLabel*>(QStringLiteral("reviewHistorySearchLabel"))) {
         label->setText(tr("Search:"));
     }
@@ -170,15 +186,41 @@ void ReviewHistoryDialog::retranslate_ui()
     }
 }
 
+void ReviewHistoryDialog::load_sessions()
+{
+    QSignalBlocker blocker(sessions_);
+    const auto current = sessions_->currentData();
+    sessions_->clear();
+    sessions_->addItem(tr("All runs"), QString());
+    QSet<QString> seen;
+    for (const auto& row : store_.entries()) {
+        const auto session = QString::fromStdString(row.session_id);
+        if (row.undone || session.isEmpty() || seen.contains(session)) {
+            continue;
+        }
+        seen.insert(session);
+        const auto folder = QFileInfo(QString::fromStdString(row.source_path)).absolutePath();
+        const auto label = display_date(row.created_at_utc) + "  |  " + folder + "  |  " + session.left(8);
+        sessions_->addItem(label, session);
+    }
+    sessions_->setCurrentIndex(qMax(0, sessions_->findData(current)));
+}
+
 void ReviewHistoryDialog::load_entries()
 {
     if (!model_) {
         return;
     }
     model_->removeRows(0, model_->rowCount());
+    const auto session = sessions_->currentData().toString().toStdString();
     const std::string query = search_edit_ ? search_edit_->text().trimmed().toStdString() : std::string();
     for (const auto& entry : store_.search_entries(query)) {
-        append_entry_row(entry);
+        if (session.empty() || (session == entry.session_id && !entry.undone)) {
+            append_entry_row(entry);
+        }
+    }
+    if (sessions_->currentIndex() > 0 && query.empty()) {
+        table_view_->selectAll();
     }
     update_undo_button_state();
 }
@@ -220,58 +262,59 @@ void ReviewHistoryDialog::undo_selected_entries()
         return;
     }
 
-    const QString prompt = ids.size() == 1
-        ? tr("Undo the selected history item?")
-        : tr("Undo %1 selected history items?").arg(ids.size());
-    if (QMessageBox::question(this,
-                              tr("Undo selected history"),
-                              prompt,
-                              QMessageBox::Ok | QMessageBox::Cancel,
-                              QMessageBox::Cancel) != QMessageBox::Ok) {
+    QStringList preview;
+    QStringList details;
+    std::vector<long long> ready;
+    for (const auto id : ids) {
+        const auto entry = store_.entry_by_id(id);
+        if (!entry) {
+            details << tr("Missing history row: %1").arg(id);
+            continue;
+        }
+        const auto reason = ReviewUndo::check(*entry, provider_for(*entry), &store_, ReviewUndo::Scope::Historical);
+        if (reason.isEmpty()) {
+            ready.push_back(id);
+            preview << QString::fromStdString(entry->destination_path) + QStringLiteral(" -> ") +
+                       QString::fromStdString(entry->source_path);
+        } else {
+            details << reason;
+        }
+    }
+    QMessageBox box(this);
+    box.setWindowTitle(tr("Undo selected history"));
+    box.setIcon(QMessageBox::Question);
+    box.setTextFormat(Qt::PlainText);
+    box.setText(tr("Ready: %1. Blocked: %2.").arg(ready.size()).arg(details.size()));
+    if (!details.isEmpty()) {
+        box.setInformativeText(details.first());
+    }
+    box.setDetailedText((preview + details).join("\n"));
+    if (ready.empty()) {
+        box.setIcon(QMessageBox::Information);
+        box.exec();
+        return;
+    }
+    box.setStandardButtons(QMessageBox::Ok | QMessageBox::Cancel);
+    box.setDefaultButton(QMessageBox::Cancel);
+    if (box.exec() != QMessageBox::Ok) {
         return;
     }
 
     int restored = 0;
-    int skipped = 0;
-    QStringList details;
-
-    for (const long long id : ids) {
+    int skipped = details.size();
+    for (const auto id : ready) {
         const auto entry = store_.entry_by_id(id);
-        if (!entry) {
+        QString message;
+        if (entry && ReviewUndo::restore(*entry, provider_for(*entry), &store_,
+                                         ReviewUndo::Scope::Historical, message)) {
+            mark_row_undone(id);
+            ++restored;
+        } else {
             ++skipped;
-            details << tr("Missing history row: %1").arg(id);
-            continue;
         }
-        if (entry->undone) {
-            ++skipped;
-            details << tr("Already undone: %1").arg(QString::fromStdString(entry->final_file_name));
-            continue;
+        if (!message.isEmpty()) {
+            details << message;
         }
-        QStringList validation_details;
-        if (!can_undo_entry(*entry, validation_details)) {
-            ++skipped;
-            details << validation_details;
-            continue;
-        }
-
-        const auto result = storage_provider_.undo_move(entry->source_path,
-                                                        entry->destination_path,
-                                                        entry->created_directories);
-        if (!result.success) {
-            ++skipped;
-            details << QString::fromStdString(
-                result.message.empty() ? "Undo failed." : result.message);
-            continue;
-        }
-
-        std::string error;
-        if (!store_.mark_undone(id, &error)) {
-            details << tr("Restored but could not update history row %1: %2")
-                           .arg(id)
-                           .arg(QString::fromStdString(error));
-        }
-        mark_row_undone(id);
-        ++restored;
     }
 
     QString summary = tr("Restored %1 item(s). Skipped %2.").arg(restored).arg(skipped);
@@ -280,7 +323,8 @@ void ReviewHistoryDialog::undo_selected_entries()
         summary.append(details.join(QStringLiteral("\n")));
     }
     QMessageBox::information(this, tr("Undo complete"), summary);
-    update_undo_button_state();
+    load_sessions();
+    load_entries();
 }
 
 void ReviewHistoryDialog::update_undo_button_state()
@@ -381,59 +425,11 @@ QString ReviewHistoryDialog::display_date(const std::string& created_at_utc) con
     return QLocale().toString(date.toLocalTime(), QLocale::ShortFormat);
 }
 
-bool ReviewHistoryDialog::can_undo_entry(const ReviewHistoryStore::Entry& entry,
-                                         QStringList& details) const
+const IStorageProvider* ReviewHistoryDialog::provider_for(const ReviewHistoryStore::Entry& entry) const
 {
-    QFileInfo destination_info(QString::fromStdString(entry.destination_path));
-    if (!destination_info.exists()) {
-        details << tr("Missing destination: %1").arg(QString::fromStdString(entry.destination_path));
-        return false;
+    if (registry_) {
+        // Registered providers are owned by the registry for the lifetime of the modal dialog.
+        return registry_->find_by_id(entry.provider_id).get();
     }
-
-    QFileInfo source_info(QString::fromStdString(entry.source_path));
-    if (source_info.exists()) {
-        details << tr("Original path already exists: %1").arg(QString::fromStdString(entry.source_path));
-        return false;
-    }
-
-    if (entry.size_bytes > 0 &&
-        destination_info.size() != static_cast<qint64>(entry.size_bytes)) {
-        details << tr("Size mismatch: %1").arg(QString::fromStdString(entry.destination_path));
-        return false;
-    }
-
-    const auto check = storage_provider_.inspect_for_undo(entry.destination_path, entry.revision_token);
-    const auto& status = check.status;
-    if (check.content_matches.has_value()) {
-        if (*check.content_matches && status.exists) {
-            return true;
-        }
-        details << (status.message.empty()
-            ? tr("Revision mismatch: %1").arg(QString::fromStdString(entry.destination_path))
-            : QStringLiteral("%1 (%2)").arg(QString::fromStdString(status.message),
-                                           QString::fromStdString(entry.destination_path)));
-        return false;
-    }
-
-    const auto capabilities = storage_provider_.capabilities();
-    if (entry.mtime > 0 && !capabilities.should_relax_undo_mtime_validation) {
-        const auto mtime = destination_info.lastModified().toSecsSinceEpoch();
-        if (mtime != entry.mtime) {
-            details << tr("Timestamp mismatch: %1").arg(QString::fromStdString(entry.destination_path));
-            return false;
-        }
-    }
-
-    if (!entry.stable_identity.empty() &&
-        !status.stable_identity.empty() &&
-        status.stable_identity != entry.stable_identity) {
-        details << tr("Identity mismatch: %1").arg(QString::fromStdString(entry.destination_path));
-        return false;
-    }
-    if (!entry.revision_token.empty() &&
-        status.revision_token != entry.revision_token) {
-        details << tr("Revision mismatch: %1").arg(QString::fromStdString(entry.destination_path));
-        return false;
-    }
-    return true;
+    return entry.provider_id == storage_provider_.id() ? &storage_provider_ : nullptr;
 }

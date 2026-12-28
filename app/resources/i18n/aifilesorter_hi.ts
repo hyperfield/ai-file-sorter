@@ -3726,6 +3726,22 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Revision mismatch: %1</source>
             <translation>संशोधन असंगत: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>सभी सत्र</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>तैयार: %1. अवरुद्ध: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>इस आइटम की पुष्टि नहीं हो सकी: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>बाद का स्थानांतरण इस आइटम पर निर्भर है: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

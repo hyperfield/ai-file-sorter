@@ -3724,6 +3724,22 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Revision mismatch: %1</source>
             <translation>修订不匹配：%1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>所有批次</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>就绪：%1。已阻止：%2。</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>无法验证此项目：%1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>后续移动依赖此项目：%1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

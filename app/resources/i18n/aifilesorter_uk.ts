@@ -3726,6 +3726,22 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Revision mismatch: %1</source>
             <translation>Невідповідність ревізії: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>Усі сеанси</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>Готово: %1. Заблоковано: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>Не вдалося перевірити цей елемент: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>Пізніше переміщення залежить від цього елемента: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

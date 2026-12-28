@@ -1,3 +1,5 @@
+#include <QComboBox>
+#include "ReviewHistoryDialog.hpp"
 #include <catch2/catch_test_macros.hpp>
 #include <catch2/generators/catch_generators.hpp>
 #include "BulkEditDialog.hpp"
@@ -331,6 +333,69 @@ TEST_CASE("CategorizationDialog auto-approves rows by enabled operation") {
     CHECK(model->item(1, 0)->checkState() == Qt::Checked);
     CHECK(model->item(2, 0)->checkState() == Qt::Unchecked);
     CHECK(model->item(3, 0)->checkState() == Qt::Unchecked);
+}
+
+TEST_CASE("CategorizationDialog keeps blocked rows available after partial undo", "[undo-runs]") {
+    EnvVarGuard platform_guard("QT_QPA_PLATFORM", preferred_qt_test_platform());
+    QtAppContext qt_context;
+
+    TempDir temp_dir;
+    const std::filesystem::path base = temp_dir.path();
+    const std::string file_name = "alpha.txt";
+    const std::filesystem::path source = base / file_name;
+    std::ofstream(source).put('x');
+
+    CategorizedFile file;
+    file.file_path = base.string();
+    file.file_name = file_name;
+    file.type = FileType::File;
+    file.category = "Docs";
+    file.subcategory = "Reports";
+
+    TempDir undo_dir_for_dialog;
+    TempDir history_dir;
+    ReviewHistoryStore store(history_dir.path().string());
+    CategorizationDialog dialog(nullptr, true, undo_dir_for_dialog.path().string(),
+                                CategoryLanguage::English, nullptr, nullptr, &store);
+    auto other = file;
+    other.file_name = "beta.txt";
+    std::ofstream(base / other.file_name).put('b');
+    dialog.test_set_entries({file, other});
+    dialog.test_trigger_confirm();
+    const auto sorted = base / file.category / file.subcategory;
+    REQUIRE(std::filesystem::exists(sorted / file_name));
+    REQUIRE(std::filesystem::exists(sorted / other.file_name));
+    std::ofstream(source).put('z');
+    dialog.test_trigger_undo();
+    CHECK(std::ifstream(source).get() == 'z');
+    CHECK(std::filesystem::exists(sorted / file_name));
+    CHECK(std::filesystem::exists(base / other.file_name));
+    REQUIRE(dialog.test_undo_enabled());
+    const auto rows = store.entries();
+    REQUIRE(rows.size() == 2);
+    CHECK_FALSE(rows.front().session_id.empty());
+    CHECK(rows.front().session_id == rows.back().session_id);
+    CHECK(rows.front().undone != rows.back().undone);
+
+    LocalFsProvider provider;
+    ReviewHistoryDialog history(store, provider);
+    auto* sessions = history.findChild<QComboBox*>(QStringLiteral("undoSessionSelector"));
+    auto* table = history.findChild<QTableView*>(QStringLiteral("reviewHistoryTable"));
+    REQUIRE(sessions);
+    REQUIRE(table);
+    REQUIRE(sessions->count() == 2);
+    sessions->setCurrentIndex(1);
+    CHECK(table->model()->rowCount() == 1);
+    CHECK(table->selectionModel()->selectedRows().size() == 1);
+
+    REQUIRE(std::filesystem::remove(source));
+    dialog.test_trigger_undo();
+    CHECK_FALSE(dialog.test_undo_enabled());
+    CHECK(std::ifstream(source).get() == 'x');
+    CHECK(store.entries().front().undone);
+    CHECK(store.entries().back().undone);
+    UndoManager manager(undo_dir_for_dialog.path().string(), nullptr, &store);
+    CHECK_FALSE(manager.latest_plan_path());
 }
 
 TEST_CASE("CategorizationDialog undo restores moved files") {

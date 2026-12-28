@@ -3724,6 +3724,22 @@ Zaktualizuj, aby kontynuować. Jeśli wybierzesz zakończenie, aplikacja zostani
             <source>Revision mismatch: %1</source>
             <translation>Niezgodność rewizji: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>Wszystkie sesje</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>Gotowe: %1. Zablokowane: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>Nie można zweryfikować tego elementu: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>Późniejsze przeniesienie zależy od tego elementu: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

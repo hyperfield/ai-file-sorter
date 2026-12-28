@@ -3724,6 +3724,22 @@ Opdater venligst for at fortsætte. Hvis du vælger at afslutte, lukkes applikat
             <source>Revision mismatch: %1</source>
             <translation>Revisionsafvigelse: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>Alle kørsler</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>Klar: %1. Blokeret: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>Kan ikke bekræfte dette element: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>En senere flytning afhænger af dette element: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

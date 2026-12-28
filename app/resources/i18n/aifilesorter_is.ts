@@ -3724,6 +3724,22 @@ Vinsamlegast uppfærðu til að halda áfram. Ef þú velur að hætta mun forri
             <source>Revision mismatch: %1</source>
             <translation>Misræmi í útgáfu: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>Allar keyrslur</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>Tilbúið: %1. Lokað: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>Ekki er hægt að staðfesta þetta atriði: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>Síðari færsla er háð þessu atriði: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

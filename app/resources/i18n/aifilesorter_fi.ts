@@ -3724,6 +3724,22 @@ Päivitä jatkaaksesi. Jos päätät lopettaa, sovellus sulkeutuu.</translation>
             <source>Revision mismatch: %1</source>
             <translation>Revisio ei täsmää: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>Kaikki ajot</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>Valmiina: %1. Estetty: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>Kohdetta ei voida vahvistaa: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>Myöhempi siirto riippuu tästä kohteesta: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>

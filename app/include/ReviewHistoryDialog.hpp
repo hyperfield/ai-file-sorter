@@ -10,6 +10,8 @@
 #include <vector>
 
 class IStorageProvider;
+class StorageProviderRegistry;
+class QComboBox;
 class QEvent;
 class QLineEdit;
 class QPushButton;
@@ -27,11 +29,13 @@ public:
      * @brief Creates a review history dialog.
      * @param store Persistent history store to read and update.
      * @param storage_provider Storage provider used for undo operations.
+     * @param registry Providers available for historical operations.
      * @param parent Parent widget.
      */
     ReviewHistoryDialog(ReviewHistoryStore& store,
                         IStorageProvider& storage_provider,
-                        QWidget* parent = nullptr);
+                        QWidget* parent = nullptr,
+                        const StorageProviderRegistry* registry = nullptr);
 
 protected:
     /**
@@ -110,14 +114,17 @@ private:
      * @return Local display text.
      */
     QString display_date(const std::string& created_at_utc) const;
+    /** @brief List pending runs and retain individual access to older rows. */
+    void load_sessions();
     /**
-     * @brief Validates whether one history entry can currently be undone.
-     * @param entry History row to validate.
-     * @param details Receives human-readable blocking reasons.
-     * @return True when undo can proceed.
+     * @brief Find the provider recorded for this operation.
+     * @param entry Historical move.
+     * @return Matching provider or null when unavailable.
      */
-    bool can_undo_entry(const ReviewHistoryStore::Entry& entry, QStringList& details) const;
+    const IStorageProvider* provider_for(const ReviewHistoryStore::Entry& entry) const;
 
+    const StorageProviderRegistry* registry_;
+    QComboBox* sessions_{nullptr};
     ReviewHistoryStore& store_;
     IStorageProvider& storage_provider_;
     QLineEdit* search_edit_{nullptr};

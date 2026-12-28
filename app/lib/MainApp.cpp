@@ -3001,7 +3001,7 @@ void MainApp::show_review_history_dialog()
         return;
     }
 
-    ReviewHistoryDialog dialog(review_history_store_, *active_storage_provider_, this);
+    ReviewHistoryDialog dialog(review_history_store_, *active_storage_provider_, this, &storage_provider_registry_);
     dialog.exec();
 }
 

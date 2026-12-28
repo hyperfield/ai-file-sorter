@@ -3726,6 +3726,22 @@ Werk bij om door te gaan. Als u ervoor kiest af te sluiten, wordt de toepassing 
             <source>Revision mismatch: %1</source>
             <translation>Revisie komt niet overeen: %1</translation>
         </message>
+        <message>
+            <source>All runs</source>
+            <translation>Alle sessies</translation>
+        </message>
+        <message>
+            <source>Ready: %1. Blocked: %2.</source>
+            <translation>Gereed: %1. Geblokkeerd: %2.</translation>
+        </message>
+        <message>
+            <source>Cannot verify this item: %1</source>
+            <translation>Dit item kan niet worden geverifieerd: %1</translation>
+        </message>
+        <message>
+            <source>A later move depends on this item: %1</source>
+            <translation>Een latere verplaatsing is afhankelijk van dit item: %1</translation>
+        </message>
     </context>
     <context>
         <name>SortingRulesDialog</name>
