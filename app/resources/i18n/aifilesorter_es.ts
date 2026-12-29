@@ -3612,8 +3612,8 @@ Actualiza para continuar. Si eliges salir, la aplicación se cerrará.</translat
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="166"></location>
-            <source>Undo selected</source>
-            <translation>Deshacer lo seleccionado</translation>
+            <source>Preview undo…</source>
+            <translation>Vista previa de la reversión…</translation>
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="169"></location>

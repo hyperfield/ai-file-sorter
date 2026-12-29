@@ -3610,8 +3610,8 @@ Päivitä jatkaaksesi. Jos päätät lopettaa, sovellus sulkeutuu.</translation>
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="166"></location>
-            <source>Undo selected</source>
-            <translation>Kumoa valitut</translation>
+            <source>Preview undo…</source>
+            <translation>Kumoamisen esikatselu…</translation>
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="169"></location>

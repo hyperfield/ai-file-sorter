@@ -3612,8 +3612,8 @@ Please update to continue. If you choose to quit, the application will close.</s
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="166"></location>
-            <source>Undo selected</source>
-            <translation>선택 항목 되돌리기</translation>
+            <source>Preview undo…</source>
+            <translation>실행 취소 미리 보기…</translation>
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="169"></location>

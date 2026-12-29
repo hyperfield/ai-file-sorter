@@ -132,6 +132,7 @@ void ReviewHistoryDialog::setup_ui()
     button_row->setSpacing(8);
     button_row->addStretch(1);
     undo_button_ = new QPushButton(this);
+    undo_button_->setObjectName(QStringLiteral("reviewHistoryPreviewUndo"));
     undo_button_->setEnabled(false);
     close_button_ = new QPushButton(this);
     button_row->addWidget(undo_button_);
@@ -179,7 +180,7 @@ void ReviewHistoryDialog::retranslate_ui()
         });
     }
     if (undo_button_) {
-        undo_button_->setText(tr("Undo selected"));
+        undo_button_->setText(tr("Preview undo…"));
     }
     if (close_button_) {
         close_button_->setText(tr("Close"));

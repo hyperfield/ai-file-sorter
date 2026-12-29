@@ -3612,8 +3612,8 @@ Please update to continue. If you choose to quit, the application will close.</s
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="166"></location>
-            <source>Undo selected</source>
-            <translation>चयनित को पूर्ववत करें</translation>
+            <source>Preview undo…</source>
+            <translation>पूर्ववत करने का पूर्वावलोकन…</translation>
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="169"></location>

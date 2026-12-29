@@ -3610,8 +3610,8 @@ Opdater venligst for at fortsætte. Hvis du vælger at afslutte, lukkes applikat
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="166"></location>
-            <source>Undo selected</source>
-            <translation>Fortryd valgte</translation>
+            <source>Preview undo…</source>
+            <translation>Forhåndsvis fortrydelse…</translation>
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="169"></location>

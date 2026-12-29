@@ -3612,8 +3612,8 @@ Werk bij om door te gaan. Als u ervoor kiest af te sluiten, wordt de toepassing 
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="166"></location>
-            <source>Undo selected</source>
-            <translation>Geselecteerde ongedaan maken</translation>
+            <source>Preview undo…</source>
+            <translation>Ongedaan maken bekijken…</translation>
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="169"></location>

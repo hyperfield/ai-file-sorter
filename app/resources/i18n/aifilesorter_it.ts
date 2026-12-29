@@ -3612,8 +3612,8 @@ Aggiorna per continuare. Se scegli di uscire, l'applicazione verrà chiusa.</tra
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="166"></location>
-            <source>Undo selected</source>
-            <translation>Annulla selezionati</translation>
+            <source>Preview undo…</source>
+            <translation>Anteprima dell'annullamento…</translation>
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="169"></location>

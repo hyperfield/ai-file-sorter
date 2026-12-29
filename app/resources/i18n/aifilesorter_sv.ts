@@ -3610,8 +3610,8 @@ Uppdatera för att fortsätta. Om du väljer att avsluta stängs applikationen.<
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="166"></location>
-            <source>Undo selected</source>
-            <translation>Ångra markerade</translation>
+            <source>Preview undo…</source>
+            <translation>Förhandsgranska ångring…</translation>
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="169"></location>

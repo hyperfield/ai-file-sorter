@@ -3612,8 +3612,8 @@ Veuillez mettre à jour pour continuer. Si vous choisissez de quitter, l'applica
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="166"></location>
-            <source>Undo selected</source>
-            <translation>Annuler la sélection</translation>
+            <source>Preview undo…</source>
+            <translation>Aperçu de l'annulation…</translation>
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="169"></location>

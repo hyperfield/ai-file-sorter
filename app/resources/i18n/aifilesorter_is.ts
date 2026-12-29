@@ -3610,8 +3610,8 @@ Vinsamlegast uppfærðu til að halda áfram. Ef þú velur að hætta mun forri
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="166"></location>
-            <source>Undo selected</source>
-            <translation>Afturkalla valið</translation>
+            <source>Preview undo…</source>
+            <translation>Forskoða afturköllun…</translation>
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="169"></location>

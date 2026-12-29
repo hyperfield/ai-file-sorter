@@ -26,6 +26,7 @@
 #include <QDialogButtonBox>
 #include <QEvent>
 #include <QLineEdit>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QTableView>
 #include <QTimer>
@@ -389,6 +390,22 @@ TEST_CASE("CategorizationDialog keeps blocked rows available after partial undo"
     CHECK(table->selectionModel()->selectedRows().size() == 1);
 
     REQUIRE(std::filesystem::remove(source));
+    auto* preview = history.findChild<QPushButton*>(QStringLiteral("reviewHistoryPreviewUndo"));
+    REQUIRE(preview);
+    REQUIRE(preview->isEnabled());
+    CHECK(preview->text() == QCoreApplication::translate("ReviewHistoryDialog", "Preview undo…"));
+    bool preview_opened = false;
+    QTimer::singleShot(0, &history, [&]() {
+        if (auto* box = qobject_cast<QMessageBox*>(QApplication::activeModalWidget())) {
+            preview_opened = box->detailedText().contains(QString::fromStdString(file_name));
+            box->reject();
+        }
+    });
+    preview->click();
+    CHECK(preview_opened);
+    CHECK_FALSE(std::filesystem::exists(source));
+    CHECK(std::filesystem::exists(sorted / file_name));
+
     dialog.test_trigger_undo();
     CHECK_FALSE(dialog.test_undo_enabled());
     CHECK(std::ifstream(source).get() == 'x');

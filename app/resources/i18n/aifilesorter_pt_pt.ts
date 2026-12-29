@@ -3612,8 +3612,8 @@ Por favor atualize para continuar. Se escolher sair, a aplicação será encerra
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="166"></location>
-            <source>Undo selected</source>
-            <translation>Desfazer selecionados</translation>
+            <source>Preview undo…</source>
+            <translation>Pré-visualizar a reversão…</translation>
         </message>
         <message>
             <location filename="../../lib/ReviewHistoryDialog.cpp" line="169"></location>
