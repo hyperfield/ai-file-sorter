@@ -85,7 +85,7 @@ the organized library.
 
 If you are trying AI File Sorter for the first time, start with a small test folder instead of a full archive or drive. Copy 20-50 files from `Downloads`, screenshots, photos, or documents into a temporary folder, run the analysis, and inspect the review table before applying anything.
 
-For a local-only analysis, choose local models for the analysis options you enable and leave **Add photo date and place to filename (if available)** off. Review the suggestions and choose which files to move or rename. To reverse an applied sort, use **Edit -> Undo last run**.
+For a local-only analysis, choose local models for the analysis options you enable and leave **Add photo date and place to filename (if available)** off. Review the suggestions and choose which files to move or rename. To reverse the latest sort, choose **Edit → Undo last run**. You can also [preview changes from an earlier run](#using-dry-run-and-undo) and choose which files to put back.
 
 ---
 
@@ -203,10 +203,10 @@ See [what's new in 2.1.2](CHANGELOG.md#212---2026-12-07) or browse the
 - **Cache maintenance tools**: Use **Settings → Clear cache…** to inspect and clear categorization cache, image location cache, and logs, or **Settings → Reset learned behavior…** to remove the separate learned-review database.
 - **Sorting Preview**: See how files will be organized before confirming changes.
 - **Dry run** / preview-only mode to inspect planned moves without touching files.
-- **Persistent Undo** ("Undo last run") even after closing the sort dialog.
+- **Undo by run**: Reverse the last sort or [preview an earlier run](#using-dry-run-and-undo) and restore selected files, even after closing the review dialog.
 - **Project-folder protection**: Recursive scans skip recognized structured project roots such as Unity, Unreal, Godot, Blender project folders, Git repositories, and common source-code projects so files that depend on project-relative paths are not moved independently.
 - **Bring your own remote credentials**: Store your OpenAI key, Gemini key, or custom OpenAI-compatible endpoint details locally for reuse in later runs.
-- **Update Notifications**: Get notified about updates - with optional or required update flows.
+- **Update notifications**: Get notified when an update is available. If the connection drops during an in-app update, retry the same download. The app can pick up where it stopped if the server supports it.
 - **Synced cloud folders**: Use Cloud Folder Tools to sort locally synced Dropbox files on Windows, macOS, and Linux, or OneDrive files on Windows and macOS. See [Synced cloud folders](#synced-cloud-folders).
 - **In-app help**: Open the localized **Help → Quick Start Guide** for a guided walkthrough or **Help → FAQ** for troubleshooting and common questions.
 
@@ -334,6 +334,8 @@ Both files are required for a local visual backend. API visual backends use the 
 Download sections show file size, status, and actions. Expand **See details** for the file's download URL, local path, and model information.
 
 The same dialog also includes **Model storage**, which changes where built-in local text and visual model downloads are stored. Leave it empty to use the platform default.
+
+You can preview and analyze TIFF and BigTIFF images (`.tif` and `.tiff`) directly. For a multipage scan, the app uses the first full-size page for picture analysis and keeps all pages in the original file.
 
 ### Main window options
 
@@ -1524,11 +1526,26 @@ For a guided walkthrough in the app, open **Help -> Quick Start Guide**.
 
 ### Using dry run and undo
 
-- In the review dialog, enable **Dry run (preview only, do not move files)** and click **Dry run preview** to see the planned moves and renames.
-- Use **Edit -> Undo last run** to reverse the latest pending run. If an original name is occupied, the app keeps that operation available for retry. Files already restored are skipped on retry.
-- For an earlier run, open **Edit -> Rename and categorization history**, use the **All runs** selector to pick a run by date and folder, and review the selected rows. You can narrow the selection before choosing **Preview undo…**. Expand the confirmation details to review the proposed moves.
-- Historical undo supports independently verifiable local files and renames recorded with this version. It checks file identity, size and modification time and blocks conflicts with later moves. Folders, items without verification data and unsupported providers stay in place. Undo restores file placement and naming. Learned categorization preferences are kept.
-- **Settings -> Verify file contents for undo (slow)** is off by default. Enable it before sorting to also record a SHA-256 digest for each local file. With the option enabled, preview and restore each read the full file when a saved content digest is available. Runs recorded with the option off keep using the lightweight checks. Those checks can miss edits that preserve both file size and modification time.
+**Preview a sort.** In the review dialog, enable **Dry run (preview only, do not move files)** and click **Dry run preview** to see the planned moves and renames.
+
+**Undo the last run.** Choose **Edit → Undo last run**. If another file now has the original name, the app leaves both files in place. Once the name is free, try again. The app skips files it already restored.
+
+**Undo an earlier run**
+
+1. Open **Edit → Rename and categorization history…** and choose a run by date and folder from **All runs**.
+2. The app selects the pending items in that run. To restore just a few files, select the rows you want. You can also search by filename or folder.
+3. Click **Preview undo…** to see how many items are **Ready** or **Blocked**. Expand the details to see where each file would go and what's blocking the others.
+4. Choose **OK** to restore the ready files or **Cancel** to leave everything in place. The app checks each file again before moving it.
+
+For example, if you sorted photos on Monday and invoices on Tuesday, you can undo Monday's photo moves and leave Tuesday's invoices in place. If you moved one of those photos again on Tuesday, undo that later move first.
+
+You can undo moves and renames of individual local files when the app saved enough information to verify them. Whole folders, older entries without that information and files on unsupported storage services stay in place. Undo restores filenames and locations. The app keeps what it learned from your earlier choices.
+
+**How Undo checks your files**
+
+By default, the app checks local file identity, size and modification time without reading the contents. These checks can miss an edit that preserves both size and modification time.
+
+For an extra check, turn on **Settings → Verify file contents for undo (slow)** before sorting. The app reads each local file in full to save a fingerprint. Leave the option on to compare the contents during undo. Previewing reads each eligible file once, and confirming reads it again before restoring it. Files sorted while the option was off still use the default checks.
 
 ---
 

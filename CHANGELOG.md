@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+- Undo an earlier sort from **Edit → Rename and categorization history…**. Pick a run, select the files you want to put back and choose **Preview undo…** to see which moves are ready and what's blocking the others. This works for individual local files and renames recorded with this update.
+- Retry a partial undo after freeing an occupied filename. The app remembers which files it already restored, even after a restart.
+- Undo now checks file identity, size and modification time by default, so it can skip reading the full contents of local files. For extra protection, turn on **Settings → Verify file contents for undo (slow)** before sorting.
+- Sort scanned PDFs and get filename suggestions with **Analyze document files by content**. The app automatically reads scanned pages with local text recognition and uses embedded text where available.
+- Preview and analyze TIFF and BigTIFF images directly. For multipage files, picture analysis uses the first full-size page and preserves all pages.
+- If an update download is interrupted, retry it in the app. The download can resume where it stopped if the server supports it.
+- Fixed a problem where a rename could go ahead after another file took the suggested name. The app now skips that rename and keeps both files.
+
 ## [2.1.2] - 2026-12-07
 
 - Find and manage all plugins from **Plugins → Manage plugins**, with separate tabs for folder structure and storage plugins.
