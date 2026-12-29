@@ -12,11 +12,12 @@ namespace ReviewUndo {
 enum class Scope { Recent, Historical };
 
 /**
- * @brief Record local file identity, content and the resolved parent paths.
- * @param entry Successful move with provider and both paths populated.
+ * @brief Record local file identity and paths with an optional content hash.
+ * @param entry Successful move with provider and paths populated.
+ * @param verify_contents Read the whole file to record a content digest.
  * @return Verification evidence, empty when unavailable.
  */
-[[nodiscard]] std::string fingerprint(const ReviewHistoryStore::Entry& entry);
+[[nodiscard]] std::string fingerprint(const ReviewHistoryStore::Entry& entry, bool verify_contents = false);
 
 /**
  * @brief Preview an undo without reserving a row or moving an item.

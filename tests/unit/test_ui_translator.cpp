@@ -106,6 +106,7 @@ struct UiTranslatorTestHarness {
     QAction* windows_explorer_extension_settings_action = new QAction(&window);
     QAction* windows_explorer_extension_activity_action = new QAction(&window);
     QAction* manage_whitelists_action = new QAction(&window);
+    QAction* verify_undo_contents_action = new QAction(&window);
     QAction* reset_learning_action = new QAction(&window);
     QAction* clear_cache_action = new QAction(&window);
     QAction* development_prompt_logging_action = new QAction(&window);
@@ -318,6 +319,7 @@ struct UiTranslatorTestHarness {
                 windows_explorer_extension_settings_action,
                 windows_explorer_extension_activity_action,
                 manage_whitelists_action,
+                verify_undo_contents_action,
                 reset_learning_action,
                 clear_cache_action,
                 development_prompt_logging_action,
@@ -465,6 +467,7 @@ void verify_menus_and_actions(const UiTranslatorTestHarness& h)
             QStringLiteral("Install Windows Explorer Extension..."));
     REQUIRE(h.windows_explorer_extension_settings_action->text() == QStringLiteral("Settings..."));
     REQUIRE(h.windows_explorer_extension_activity_action->text() == QStringLiteral("Activity Window"));
+    REQUIRE(h.verify_undo_contents_action->text() == QStringLiteral("Verify file contents for undo (slow)"));
     REQUIRE(h.reset_learning_action->text() == QStringLiteral("Reset learned behavior…"));
     REQUIRE(h.clear_cache_action->text() == QStringLiteral("Clear cache…"));
     REQUIRE(h.category_language_action(CategoryLanguage::Hindi)->text() == QStringLiteral("Hindi"));

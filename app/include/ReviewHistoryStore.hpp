@@ -52,9 +52,10 @@ public:
 
     /**
      * @brief Opens or creates the review history database below the config directory.
+     * @param verify_contents Whether local undo should record and compare file contents.
      * @param config_dir Directory where app-owned persistent data is stored.
      */
-    explicit ReviewHistoryStore(std::string config_dir);
+    explicit ReviewHistoryStore(std::string config_dir, bool verify_contents = false);
     /**
      * @brief Closes the database connection.
      */
@@ -68,6 +69,15 @@ public:
      * @return True when the store can be used.
      */
     bool is_open() const;
+
+    /** @brief Return whether this history uses full content verification. */
+    bool verify_contents() const { return verify_contents_; }
+
+    /**
+     * @brief Apply a change to the undo verification preference.
+     * @param enabled True to enable content hashing.
+     */
+    void set_verify_contents(bool enabled) { verify_contents_ = enabled; }
     /**
      * @brief Records a successfully applied review operation.
      * @param entry Entry to persist. The id and timestamps are assigned by the store.
@@ -131,6 +141,7 @@ private:
      */
     bool initialize_schema(std::string* error);
 
+    bool verify_contents_{false};
     sqlite3* db_{nullptr};
     std::string config_dir_;
     std::string db_file_;

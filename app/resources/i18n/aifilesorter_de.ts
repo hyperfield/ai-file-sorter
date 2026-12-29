@@ -4672,6 +4672,10 @@ Bitte aktualisieren Sie, um fortzufahren. Wenn Sie Beenden wählen, wird die Anw
             <source>&amp;Ukrainian</source>
             <translation>&amp;Ukrainisch</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>Dateiinhalte zum Rückgängigmachen prüfen (langsam)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

@@ -4671,6 +4671,10 @@ Opdater venligst for at fortsætte. Hvis du vælger at afslutte, lukkes applikat
             <source>&amp;Ukrainian</source>
             <translation>&amp;Ukrainsk</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>Kontrollér filindhold ved fortrydelse (langsomt)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

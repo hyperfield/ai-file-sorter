@@ -4671,6 +4671,10 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>Choose the language for category folder names and suggested filenames. Existing folders keep their names.</source>
             <translation>Выберите язык для названий папок категорий и предлагаемых имён файлов. Существующие папки сохранят свои имена.</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>Проверять содержимое файлов для отмены (медленно)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

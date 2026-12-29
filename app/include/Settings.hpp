@@ -411,6 +411,13 @@ public:
      * @param value True to keep the document options group expanded.
      */
     void set_document_options_expanded(bool value);
+    /** @brief Return whether undo records and compares full local file contents. */
+    bool get_verify_undo_contents() const;
+    /**
+     * @brief Configure optional content hashing for undo.
+     * @param value True to read local files for full verification.
+     */
+    void set_verify_undo_contents(bool value);
     /**
      * @brief Returns whether document files are treated as rename-only.
      * @return True when document files are in rename-only mode.
@@ -766,6 +773,7 @@ private:
     bool offer_rename_documents{false};
     int document_filename_words{kDefaultFilenameWords};
     bool document_options_expanded{false};
+    bool verify_undo_contents{false};
     bool rename_documents_only{false};
     bool process_documents_only{false};
     bool add_document_date_to_category{false};

@@ -4671,6 +4671,10 @@ Päivitä jatkaaksesi. Jos päätät lopettaa, sovellus sulkeutuu.</translation>
             <source>&amp;Ukrainian</source>
             <translation>&amp;ukraina</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>Tarkista tiedostojen sisältö kumoamista varten (hidas)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

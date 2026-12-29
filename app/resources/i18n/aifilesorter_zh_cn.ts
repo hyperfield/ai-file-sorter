@@ -4671,6 +4671,10 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>&amp;Ukrainian</source>
             <translation>&amp;乌克兰语</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>为撤销操作验证文件内容（较慢）</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

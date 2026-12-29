@@ -4671,6 +4671,10 @@ Zaktualizuj, aby kontynuować. Jeśli wybierzesz zakończenie, aplikacja zostani
             <source>Choose the language for category folder names and suggested filenames. Existing folders keep their names.</source>
             <translation>Wybierz język nazw folderów kategorii i sugerowanych nazw plików. Istniejące foldery zachowają swoje nazwy.</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>Sprawdzaj zawartość plików na potrzeby cofania (wolne)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

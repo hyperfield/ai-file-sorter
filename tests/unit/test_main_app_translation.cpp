@@ -10,7 +10,9 @@
 #include "Logger.hpp"
 #include <app_version.hpp>
 
+#include <QMenu>
 #include <QAction>
+#include <algorithm>
 #include <QActionGroup>
 #include <QCoreApplication>
 #include <QEvent>
@@ -51,6 +53,33 @@ void check_button_caption_space(const QPushButton& button)
     CHECK(button.maximumWidth() == QWIDGETSIZE_MAX);
 }
 } // namespace
+
+TEST_CASE("Settings menu reflects and toggles undo verification", "[undo-runs]")
+{
+    QtAppContext qt;
+    TempDir config, source;
+    EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", config.path().string());
+    Settings settings;
+    settings.set_language(Language::English);
+    settings.set_sort_folder(source.path().string());
+    settings.set_destination_folder(source.path().string());
+    settings.set_verify_undo_contents(true);
+    REQUIRE(settings.save());
+    MainApp window(settings, false, true);
+    auto* menu = MainAppTestAccess::settings_menu(window);
+    REQUIRE(menu);
+    const auto actions = menu->actions();
+    const auto option = std::find_if(actions.begin(), actions.end(), [](const QAction* action) {
+        return action->text() == QStringLiteral("Verify file contents for undo (slow)");
+    });
+    REQUIRE(option != actions.end());
+    REQUIRE((*option)->isCheckable());
+    CHECK((*option)->isChecked());
+    (*option)->trigger();
+    CHECK_FALSE(settings.get_verify_undo_contents());
+    (*option)->trigger();
+    CHECK(settings.get_verify_undo_contents());
+}
 
 TEST_CASE("Main window actions retain space around translated captions", "[translated-sizing]")
 {

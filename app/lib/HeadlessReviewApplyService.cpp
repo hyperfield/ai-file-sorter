@@ -731,7 +731,7 @@ bool HeadlessReviewApplyService::persist_undo_plan(const Options& options,
             record.history_id});
     }
 
-    UndoManager manager(options.undo_dir);
+    UndoManager manager(options.undo_dir, nullptr, history_store_);
     return manager.save_plan(options.base_dir,
                              storage_provider_.id(),
                              entries,
@@ -769,7 +769,7 @@ long long HeadlessReviewApplyService::record_history_entry(const std::string& se
     history_entry.revision_token = metadata.revision_token;
     history_entry.created_directories = created_directories;
     history_entry.session_id = session_id;
-    history_entry.file_proof = ReviewUndo::fingerprint(history_entry);
+    history_entry.file_proof = ReviewUndo::fingerprint(history_entry, history_store_->verify_contents());
 
     std::string error;
     const auto id = history_store_->record_entry(history_entry, &error);

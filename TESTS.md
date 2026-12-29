@@ -1727,6 +1727,9 @@ Expected outcome: The target still exists on disk, but the reported reclaimable 
 Run: `./build-tests/ai_file_sorter_tests "CacheMaintenanceService reports zero size for an empty categorization database"`
 
 ### `tests/unit/test_review_history_store.cpp`
+
+- `Undo reads file contents only when recorded and requested` covers size and timestamp conflicts, content-only changes, setting changes and legacy fingerprints. Run `./build-tests/ai_file_sorter_tests "[undo-runs]"`.
+
 Run `./build-tests/ai_file_sorter_tests "[undo-runs]"` with an isolated SQLite history and temporary local files.
 
 - `Historical undo verifies independent operations after restart` tests independent sessions, replacement files, same-size edits, later path reuse, weak records, unavailable providers and interrupted reservations.
@@ -2375,6 +2378,9 @@ Expected outcome: Resolution fails and reports the preferred model artifact as m
 Run: `./build-tests/ai_file_sorter_tests "VisualLlmRuntime rejects invalid preferred GGUF artifacts"`
 
 ### `tests/unit/test_settings_image_options.cpp`
+
+- `Settings defaults undo content verification off and persists both choices` checks the default, opt-in and opt-out after reload. Run `./build-tests/ai_file_sorter_tests "[undo-runs]"`.
+
 
 #### Test case: Settings defaults image analysis off even when visual LLM files exist
 Purpose: Verify that image analysis defaults remain off when no settings file exists, even if model files are present.
@@ -3978,6 +3984,9 @@ Expected outcome: The returned path is under the destination root rather than th
 Run: `./build-tests/ai_file_sorter_tests "ReviewFileNaming uses the destination root for generated category folders"`
 
 ### `tests/unit/test_main_app_translation.cpp`
+
+- `Settings menu reflects and toggles undo verification` checks the restored checkbox and both toggle directions in the Settings menu. Run `./build-tests/ai_file_sorter_tests "[undo-runs]"`.
+
 
 #### Test case: Bundled network and Explorer translations preserve Unicode
 Purpose: Catch replacement question marks and missing text in the compiled UI catalogs, including completely damaged non-Latin translations.

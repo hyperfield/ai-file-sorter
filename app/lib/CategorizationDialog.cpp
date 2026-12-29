@@ -2357,7 +2357,7 @@ long long CategorizationDialog::record_review_history(int row,
 
     std::string error;
     entry.session_id = undo_session_id_;
-    entry.file_proof = ReviewUndo::fingerprint(entry);
+    entry.file_proof = ReviewUndo::fingerprint(entry, history_store_->verify_contents());
     const auto id = history_store_->record_entry(entry, &error);
     if (!id) {
         if (core_logger) {
@@ -3195,7 +3195,7 @@ void CategorizationDialog::persist_move_plan()
             rec.history_id});
     }
 
-    UndoManager manager(undo_dir_);
+    UndoManager manager(undo_dir_, nullptr, history_store_);
     manager.save_plan(base_dir_,
                       storage_provider_ ? storage_provider_->id() : std::string("local_fs"),
                       entries,

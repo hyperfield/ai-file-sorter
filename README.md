@@ -1527,7 +1527,8 @@ For a guided walkthrough in the app, open **Help -> Quick Start Guide**.
 - In the review dialog, enable **Dry run (preview only, do not move files)** and click **Dry run preview** to see the planned moves and renames.
 - Use **Edit -> Undo last run** to reverse the latest pending run. If an original name is occupied, the app keeps that operation available for retry. Files already restored are skipped on retry.
 - For an earlier run, open **Edit -> Rename and categorization history**, use the **All runs** selector to pick a run by date and folder, and review the selected rows. You can narrow the selection before choosing **Preview undo…**. Expand the confirmation details to review the proposed moves.
-- Historical undo supports independently verifiable local files and renames recorded with this version. It checks file identity and contents and blocks conflicts with later moves. Folders, items without verification data and unsupported providers stay in place. Undo restores file placement and naming. Learned categorization preferences are kept.
+- Historical undo supports independently verifiable local files and renames recorded with this version. It checks file identity, size and modification time and blocks conflicts with later moves. Folders, items without verification data and unsupported providers stay in place. Undo restores file placement and naming. Learned categorization preferences are kept.
+- **Settings -> Verify file contents for undo (slow)** is off by default. Enable it before sorting to also record a SHA-256 digest for each local file. With the option enabled, preview and restore each read the full file when a saved content digest is available. Runs recorded with the option off keep using the lightweight checks. Those checks can miss edits that preserve both file size and modification time.
 
 ---
 

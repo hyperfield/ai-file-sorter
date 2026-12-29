@@ -232,8 +232,8 @@ std::vector<ReviewHistoryStore::Entry> collect_entries(sqlite3* db,
 
 } // namespace
 
-ReviewHistoryStore::ReviewHistoryStore(std::string config_dir)
-    : config_dir_(std::move(config_dir))
+ReviewHistoryStore::ReviewHistoryStore(std::string config_dir, bool verify_contents)
+    : verify_contents_(verify_contents), config_dir_(std::move(config_dir))
 {
     if (config_dir_.empty()) {
         return;

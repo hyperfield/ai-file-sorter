@@ -4673,6 +4673,10 @@ Veuillez mettre à jour pour continuer. Si vous choisissez de quitter, l'applica
             <source>&amp;Ukrainian</source>
             <translation>&amp;Ukrainien</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>Vérifier le contenu des fichiers pour l'annulation (lent)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

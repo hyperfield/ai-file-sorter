@@ -4673,6 +4673,10 @@ Please update to continue. If you choose to quit, the application will close.</s
             <source>&amp;Ukrainian</source>
             <translation>&amp;यूक्रेनी</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>पूर्ववत करने के लिए फ़ाइलों की सामग्री जाँचें (धीमा)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

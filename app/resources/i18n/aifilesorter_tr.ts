@@ -4673,6 +4673,10 @@ Devam etmek için lütfen güncelleyin. Çıkmayı seçerseniz uygulama kapanaca
             <source>&amp;Ukrainian</source>
             <translation>&amp;Ukraynaca</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>Geri almak için dosya içeriğini doğrula (yavaş)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

@@ -645,7 +645,7 @@ int run_review_apply_plan(const HeadlessAnalysisCommand::Options& options,
     Settings settings;
     settings.load();
     DatabaseManager db_manager(settings.get_config_dir());
-    ReviewHistoryStore history_store(settings.get_config_dir());
+    ReviewHistoryStore history_store(settings.get_config_dir(), settings.get_verify_undo_contents());
     LocalFsProvider storage_provider;
     HeadlessReviewApplyService apply_service(&db_manager,
                                              storage_provider,
@@ -966,7 +966,7 @@ int HeadlessAnalysisCommand::run_validated(const Options& options,
     if (result.status == AnalysisRunStatus::Completed) {
         Settings history_settings;
         history_settings.load();
-        ReviewHistoryStore history_store(history_settings.get_config_dir());
+        ReviewHistoryStore history_store(history_settings.get_config_dir(), history_settings.get_verify_undo_contents());
         HeadlessReviewApplyService::Options apply_options;
         apply_options.base_dir = host.destination_folder();
         apply_options.undo_dir = host.undo_dir();

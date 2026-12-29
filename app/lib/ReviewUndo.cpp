@@ -7,6 +7,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <string_view>
 
 #ifdef _WIN32
 #include <io.h>
@@ -131,9 +132,18 @@ QString location_error(const Entry& entry, const IStorageProvider& provider)
                                QString::fromStdString(entry.revision_token));
 }
 
-} // namespace
+// Legacy proofs combined the file identity, paths and contents in one SHA-256 digest.
+// New records keep the metadata digest usable even after slow verification is switched off.
+constexpr auto proof_prefix = "v2:";
+constexpr auto sha256_hex_length = 64;
 
-std::string fingerprint(const Entry& entry)
+bool is_digest(std::string_view value)
+{
+    return value.size() == sha256_hex_length &&
+           value.find_first_not_of("0123456789abcdef") == std::string_view::npos;
+}
+
+std::string local_proof(const Entry& entry, bool contents, bool legacy)
 {
     if (entry.provider_id != "local_fs") {
         return {};
@@ -149,15 +159,54 @@ std::string fingerprint(const Entry& entry)
         return {};
     }
     const auto identity = file_identity(file);
+    if (identity.isEmpty()) {
+        return {};
+    }
     QCryptographicHash hash(QCryptographicHash::Sha256);
     hash.addData(identity);
     hash.addData(parent.toUtf8());
     hash.addData(QByteArray(1, '\0'));
     hash.addData(destination.canonicalFilePath().toUtf8());
-    if (identity.isEmpty() || !hash.addData(&file) || file.error() != QFile::NoError) {
+    const auto metadata = proof_prefix + hash.result().toHex().toStdString();
+    if (!contents) {
+        return metadata;
+    }
+    if (!hash.addData(&file) || file.error() != QFile::NoError) {
         return {};
     }
-    return hash.result().toHex().toStdString();
+    const auto full = hash.result().toHex().toStdString();
+    return legacy ? full : metadata + ":" + full;
+}
+
+bool proof_matches(const Entry& entry, bool verify_contents)
+{
+    const std::string_view saved(entry.file_proof);
+    if (is_digest(saved)) {
+        // Old runs have no separate identity digest. The provider metadata was checked above.
+        return !verify_contents || local_proof(entry, true, true) == saved;
+    }
+    if (!saved.starts_with(proof_prefix)) {
+        return false;
+    }
+    const auto evidence = saved.substr(std::string_view(proof_prefix).size());
+    const auto delimiter = evidence.find(':');
+    if (!is_digest(evidence.substr(0, delimiter))) {
+        return false;
+    }
+    if (delimiter == std::string_view::npos) {
+        return local_proof(entry, false, false) == saved;
+    }
+    if (!is_digest(evidence.substr(delimiter + 1))) {
+        return false;
+    }
+    return local_proof(entry, verify_contents, false) == (verify_contents ? saved : saved.substr(0, saved.rfind(':')));
+}
+
+} // namespace
+
+std::string fingerprint(const Entry& entry, bool verify_contents)
+{
+    return local_proof(entry, verify_contents, false);
 }
 
 QString check(const Entry& entry, const IStorageProvider* provider, const ReviewHistoryStore* store, Scope scope)
@@ -183,7 +232,7 @@ QString check(const Entry& entry, const IStorageProvider* provider, const Review
     if (!reason.isEmpty()) {
         return reason;
     }
-    if (!entry.file_proof.empty() && fingerprint(entry) != entry.file_proof) {
+    if (!entry.file_proof.empty() && !proof_matches(entry, store && store->verify_contents())) {
         return tr("Identity mismatch: %1").arg(path);
     }
     return {};

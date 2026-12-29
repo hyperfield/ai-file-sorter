@@ -4671,6 +4671,10 @@ Vinsamlegast uppfærðu til að halda áfram. Ef þú velur að hætta mun forri
             <source>&amp;Ukrainian</source>
             <translation>&amp;Úkraínska</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>Staðfesta innihald skráa fyrir afturköllun (hægt)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

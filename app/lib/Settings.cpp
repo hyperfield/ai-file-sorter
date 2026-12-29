@@ -508,6 +508,7 @@ Settings::Settings()
     add_image_date_to_category = false;
     analyze_documents_by_content = false;
     offer_rename_documents = false;
+    verify_undo_contents = false;
     rename_documents_only = false;
     process_documents_only = false;
     add_document_date_to_category = false;
@@ -560,6 +561,7 @@ void Settings::load_basic_settings(const std::function<bool(const char*, bool)>&
     analyze_documents_by_content = load_bool("AnalyzeDocumentsByContent", false);
     offer_rename_documents = load_bool("OfferRenameDocuments", false);
     set_document_filename_words(load_int("DocumentFilenameWords", kDefaultFilenameWords, kMinimumFilenameWords));
+    verify_undo_contents = load_bool("VerifyUndoContents", false);
     rename_documents_only = load_bool("RenameDocumentsOnly", false);
     process_documents_only = load_bool("ProcessDocumentsOnly", false);
     add_document_date_to_category = load_bool("AddDocumentDateToCategory", false);
@@ -734,6 +736,7 @@ void Settings::save_core_settings()
     set_bool_setting(config, settings_section, "OfferRenameDocuments", offer_rename_documents);
     config.setValue(settings_section, "DocumentFilenameWords", std::to_string(document_filename_words));
     set_bool_setting(config, settings_section, "DocumentOptionsExpanded", document_options_expanded);
+    set_bool_setting(config, settings_section, "VerifyUndoContents", verify_undo_contents);
     set_bool_setting(config, settings_section, "RenameDocumentsOnly", rename_documents_only);
     set_bool_setting(config, settings_section, "ProcessDocumentsOnly", process_documents_only);
     set_bool_setting(config, settings_section, "AddDocumentDateToCategory", add_document_date_to_category);
@@ -1352,6 +1355,16 @@ bool Settings::get_document_options_expanded() const
 void Settings::set_document_options_expanded(bool value)
 {
     document_options_expanded = value;
+}
+
+bool Settings::get_verify_undo_contents() const
+{
+    return verify_undo_contents;
+}
+
+void Settings::set_verify_undo_contents(bool value)
+{
+    verify_undo_contents = value;
 }
 
 bool Settings::get_rename_documents_only() const

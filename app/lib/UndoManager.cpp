@@ -152,7 +152,8 @@ bool UndoManager::save_plan(const std::string& run_base_dir,
         obj["created_directories"] = created_directories;
         obj["history_id"] = static_cast<qint64>(entry.history_id);
         if (!entry.history_id) {
-            obj["file_proof"] = QString::fromStdString(ReviewUndo::fingerprint(read_operation(obj, provider_id)));
+            obj["file_proof"] = QString::fromStdString(ReviewUndo::fingerprint(
+                read_operation(obj, provider_id), history_ && history_->verify_contents()));
         }
         arr.push_back(obj);
     }

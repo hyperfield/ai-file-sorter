@@ -4671,6 +4671,10 @@ Oppdater for å fortsette. Hvis du velger å avslutte, lukkes applikasjonen.</tr
             <source>&amp;Ukrainian</source>
             <translation>&amp;Ukrainsk</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>Kontroller filinnhold for angring (tregt)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

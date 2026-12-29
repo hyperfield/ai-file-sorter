@@ -672,6 +672,7 @@ UiTranslator::Dependencies MainAppUiBuilder::build_translator_dependencies(MainA
             app.windows_explorer_extension_settings_action,
             app.windows_explorer_extension_activity_action,
             app.manage_whitelists_action,
+            app.verify_undo_contents_action,
             app.reset_learning_action,
             app.clear_cache_action,
             app.development_prompt_logging_action,
@@ -964,6 +965,17 @@ void MainAppUiBuilder::build_settings_menu(MainApp& app) {
         }
         const CategoryLanguage chosen = static_cast<CategoryLanguage>(action->data().toInt());
         app.on_category_language_selected(chosen);
+    });
+
+    app.settings_menu->addSeparator();
+    app.verify_undo_contents_action = app.settings_menu->addAction(QString());
+    app.verify_undo_contents_action->setCheckable(true);
+    QObject::connect(app.verify_undo_contents_action, &QAction::triggered, &app, [&app](bool checked) {
+        app.settings.set_verify_undo_contents(checked);
+        app.review_history_store_.set_verify_contents(checked);
+        if (!app.test_mode_) {
+            app.settings.save();
+        }
     });
 
     app.settings_menu->addSeparator();

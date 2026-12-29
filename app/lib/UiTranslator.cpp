@@ -422,6 +422,7 @@ void UiTranslator::translate_menus_and_actions() const
         {deps_.actions.windows_explorer_extension_settings_action, kActionWindowsExplorerExtensionSettings},
         {deps_.actions.windows_explorer_extension_activity_action, kActionWindowsExplorerExtensionActivity},
         {deps_.actions.manage_whitelists_action, kActionManageCategoryWhitelists},
+        {deps_.actions.verify_undo_contents_action, QT_TRANSLATE_NOOP("UiTranslator", "Verify file contents for undo (slow)")},
         {deps_.actions.reset_learning_action, kActionResetLearnedBehavior},
         {deps_.actions.clear_cache_action, kActionClearCache},
         {deps_.actions.development_prompt_logging_action, kActionPromptLogging},

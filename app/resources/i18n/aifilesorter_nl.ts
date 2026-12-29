@@ -4673,6 +4673,10 @@ Werk bij om door te gaan. Als u ervoor kiest af te sluiten, wordt de toepassing 
             <source>&amp;Ukrainian</source>
             <translation>&amp;Oekraïens</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>Bestandsinhoud controleren voor ongedaan maken (traag)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

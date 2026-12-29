@@ -1177,6 +1177,8 @@ void MainApp::save_settings()
 void MainApp::sync_settings_to_ui()
 {
     main_window_state_binder_->sync_settings_to_ui();
+    verify_undo_contents_action->setChecked(settings.get_verify_undo_contents());
+    review_history_store_.set_verify_contents(settings.get_verify_undo_contents());
 
     refresh_category_language_menu();
 }

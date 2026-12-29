@@ -4673,6 +4673,10 @@ Por favor atualize para continuar. Se escolher sair, a aplicação será encerra
             <source>Choose the language for category folder names and suggested filenames. Existing folders keep their names.</source>
             <translation>Escolha a língua para os nomes das pastas de categoria e dos nomes de ficheiro sugeridos. As pastas existentes mantêm os seus nomes.</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>Verificar o conteúdo dos ficheiros para desfazer (lento)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

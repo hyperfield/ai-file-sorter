@@ -4673,6 +4673,10 @@ Actualiza para continuar. Si eliges salir, la aplicación se cerrará.</translat
             <source>&amp;Ukrainian</source>
             <translation>&amp;Ucraniano</translation>
         </message>
+        <message>
+            <source>Verify file contents for undo (slow)</source>
+            <translation>Verificar el contenido de los archivos para deshacer (lento)</translation>
+        </message>
     </context>
     <context>
         <name>VisualModelCatalog</name>

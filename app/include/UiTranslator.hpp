@@ -115,6 +115,7 @@ public:
         QAction*& windows_explorer_extension_settings_action;
         QAction*& windows_explorer_extension_activity_action;
         QAction*& manage_whitelists_action;
+        QAction*& verify_undo_contents_action;
         QAction*& reset_learning_action;
         QAction*& clear_cache_action;
         QAction*& development_prompt_logging_action;

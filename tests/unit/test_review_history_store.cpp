@@ -5,6 +5,7 @@
 #include "LocalFsProvider.hpp"
 #include "UndoManager.hpp"
 
+#include <chrono>
 #include <fstream>
 #include "TestHelpers.hpp"
 
@@ -85,7 +86,7 @@ ReviewHistoryStore::Entry applied_move(ReviewHistoryStore& store,
     entry.mtime = result.metadata.mtime;
     entry.stable_identity = result.metadata.stable_identity;
     entry.revision_token = result.metadata.revision_token;
-    entry.file_proof = ReviewUndo::fingerprint(entry);
+    entry.file_proof = ReviewUndo::fingerprint(entry, store.verify_contents());
     const auto id = store.record_entry(entry);
     REQUIRE(id);
     entry.id = *id;
@@ -110,7 +111,7 @@ TEST_CASE("Historical undo verifies independent operations after restart", "[und
     std::ofstream(source) << "old";
     long long id = 0;
     {
-        ReviewHistoryStore store(base.string());
+        ReviewHistoryStore store(base.string(), true);
         const auto first = applied_move(store, source, target, "first");
         REQUIRE_FALSE(first.file_proof.empty());
         id = first.id;
@@ -118,7 +119,7 @@ TEST_CASE("Historical undo verifies independent operations after restart", "[und
         applied_move(store, base / "other.txt", base / "later.txt", "second");
     }
 
-    ReviewHistoryStore store(base.string());
+    ReviewHistoryStore store(base.string(), true);
     const auto entry = store.entry_by_id(id);
     REQUIRE(entry);
     REQUIRE(entry->session_id == "first");
@@ -233,4 +234,56 @@ TEST_CASE("Historical undo leaves whole folders untouched", "[undo-runs]")
     QString detail;
     CHECK_FALSE(ReviewUndo::restore(moved, &provider, &store, ReviewUndo::Scope::Historical, detail));
     CHECK(std::filesystem::exists(base / "sorted" / "added"));
+}
+
+TEST_CASE("Undo reads file contents only when recorded and requested", "[undo-runs]")
+{
+    TempDir temp;
+    const auto base = temp.path();
+    ReviewHistoryStore history(base.string());
+    LocalFsProvider provider;
+    const auto original = base / "original.txt";
+    const auto sorted = base / "sorted.txt";
+    std::ofstream(original) << "abc";
+    REQUIRE_FALSE(history.verify_contents());
+    const auto move = applied_move(history, original, sorted, "run");
+    const auto metadata = move.file_proof;
+    REQUIRE_FALSE(metadata.empty());
+    const auto full = ReviewUndo::fingerprint(move, true);
+    REQUIRE(full.size() > metadata.size());
+    const auto scope = ReviewUndo::Scope::Historical;
+    auto recorded = move;
+
+    SECTION("the default ignores content-only edits but still checks identity") {
+        const auto timestamp = std::filesystem::last_write_time(sorted);
+        std::ofstream(sorted) << "xyz";
+        std::filesystem::last_write_time(sorted, timestamp);
+        CHECK(ReviewUndo::fingerprint(move) == metadata);
+        CHECK(ReviewUndo::fingerprint(move, true) != full);
+        CHECK(ReviewUndo::check(move, &provider, &history, scope).isEmpty());
+        recorded.file_proof = full;
+        CHECK(ReviewUndo::check(recorded, &provider, &history, scope).isEmpty());
+        history.set_verify_contents(true);
+        CHECK_FALSE(ReviewUndo::check(recorded, &provider, &history, scope).isEmpty());
+        CHECK(ReviewUndo::check(move, &provider, &history, scope).isEmpty());
+    }
+    SECTION("a size change blocks the default check") {
+        std::ofstream(sorted) << "longer";
+        CHECK_FALSE(ReviewUndo::check(move, &provider, &history, scope).isEmpty());
+    }
+    SECTION("a timestamp change blocks the default check") {
+        constexpr auto edit_interval = std::chrono::minutes(1);
+        std::filesystem::last_write_time(sorted, std::filesystem::last_write_time(sorted) + edit_interval);
+        CHECK_FALSE(ReviewUndo::check(move, &provider, &history, scope).isEmpty());
+    }
+    SECTION("previous combined fingerprints remain usable") {
+        recorded.file_proof = full.substr(full.rfind(':') + 1);
+        CHECK(ReviewUndo::check(recorded, &provider, &history, scope).isEmpty());
+        history.set_verify_contents(true);
+        REQUIRE(ReviewUndo::check(recorded, &provider, &history, scope).isEmpty());
+        const auto timestamp = std::filesystem::last_write_time(sorted);
+        std::ofstream(sorted) << "xyz";
+        std::filesystem::last_write_time(sorted, timestamp);
+        CHECK_FALSE(ReviewUndo::check(recorded, &provider, &history, scope).isEmpty());
+    }
 }

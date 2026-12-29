@@ -645,6 +645,7 @@ private:
     QAction* windows_explorer_extension_settings_action{nullptr};
     QAction* windows_explorer_extension_activity_action{nullptr};
     QAction* manage_whitelists_action{nullptr};
+    QAction* verify_undo_contents_action{nullptr};
     QAction* reset_learning_action{nullptr};
     QAction* clear_cache_action{nullptr};
     QAction* development_prompt_logging_action{nullptr};

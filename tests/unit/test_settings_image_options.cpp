@@ -112,6 +112,27 @@ TEST_CASE("Settings defaults use subcategories on when config key is missing") {
     REQUIRE(reloaded.get_use_subcategories());
 }
 
+TEST_CASE("Settings defaults undo content verification off and persists both choices", "[undo-runs]") {
+    TempDir temp;
+    EnvVarGuard home_guard("HOME", temp.path().string());
+#ifdef _WIN32
+    EnvVarGuard appdata_guard("APPDATA", temp.path().string());
+#endif
+    EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", temp.path().string());
+
+    Settings settings;
+    CHECK_FALSE(settings.get_verify_undo_contents());
+    settings.set_verify_undo_contents(true);
+    REQUIRE(settings.save());
+    Settings reloaded;
+    REQUIRE(reloaded.load());
+    CHECK(reloaded.get_verify_undo_contents());
+    reloaded.set_verify_undo_contents(false);
+    REQUIRE(reloaded.save());
+    REQUIRE(settings.load());
+    CHECK_FALSE(settings.get_verify_undo_contents());
+}
+
 TEST_CASE("Settings persists existing folder-tree sorting mode") {
     TempDir temp;
     EnvVarGuard home_guard("HOME", temp.path().string());
