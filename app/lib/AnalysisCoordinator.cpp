@@ -74,23 +74,44 @@ std::size_t local_visual_model_bytes(const VisualLlmRuntime::Backend& backend)
     return static_cast<std::size_t>(model_size + mmproj_size);
 }
 
+std::optional<std::size_t> parse_worker_count_env(const char* env_name) {
+    const char* raw = std::getenv(env_name);
+    if (!raw || *raw == '\0') {
+        return std::nullopt;
+    }
+    errno = 0;
+    char* end_ptr = nullptr;
+    const long parsed = std::strtol(raw, &end_ptr, 10);
+    const int parse_errno = errno;
+    if (end_ptr == raw || !end_ptr || *end_ptr != '\0') {
+        return std::nullopt;
+    }
+    if (parse_errno == ERANGE) {
+        return parsed > 0 ? std::optional<std::size_t>{8} : std::optional<std::size_t>{1};
+    }
+    if (parsed >= 1) {
+        return static_cast<std::size_t>(std::clamp<long>(parsed, 1, 8));
+    }
+    return std::nullopt;
+}
+
+bool has_dual_visual_gpu_headroom(const VisualLlmRuntime::Backend& backend, bool use_gpu) {
+    if (!use_gpu || !Utils::is_cuda_available()) {
+        return false;
+    }
+    const auto mem = Utils::query_cuda_memory();
+    if (!mem || mem->free_bytes < 12 * kBytesPerGiB) {
+        return false;
+    }
+    const std::size_t total_model_bytes = local_visual_model_bytes(backend);
+    return total_model_bytes > 0 && total_model_bytes <= (mem->free_bytes - 4 * kBytesPerGiB) / 2;
+}
+
 std::size_t resolve_visual_worker_count(const Settings& settings,
                                         const VisualLlmRuntime::Backend& backend,
-                                        bool use_gpu)
-{
-    if (const char* raw = std::getenv("AI_FILE_SORTER_VISUAL_WORKERS"); raw && *raw != '\0') {
-        errno = 0;
-        char* end_ptr = nullptr;
-        const long parsed = std::strtol(raw, &end_ptr, 10);
-        const int parse_errno = errno;
-        if (end_ptr != raw && end_ptr && *end_ptr == '\0') {
-            if (parse_errno == ERANGE) {
-                return parsed > 0 ? 8 : 1;
-            }
-            if (parsed >= 1) {
-                return static_cast<std::size_t>(std::clamp<long>(parsed, 1, 8));
-            }
-        }
+                                        bool use_gpu) {
+    if (const auto env_workers = parse_worker_count_env("AI_FILE_SORTER_VISUAL_WORKERS")) {
+        return *env_workers;
     }
     const int configured = settings.get_visual_concurrent_workers();
     if (configured > 0) {
@@ -100,16 +121,7 @@ std::size_t resolve_visual_worker_count(const Settings& settings,
         backend.descriptor->architecture == VisualModelArchitecture::HttpChatCompletion) {
         return 4;
     }
-    if (use_gpu && Utils::is_cuda_available()) {
-        if (const auto mem = Utils::query_cuda_memory(); mem && mem->free_bytes >= 12 * kBytesPerGiB) {
-            const std::size_t total_model_bytes = local_visual_model_bytes(backend);
-            if (total_model_bytes > 0 &&
-                total_model_bytes <= (mem->free_bytes - 4 * kBytesPerGiB) / 2) {
-                return 2;
-            }
-        }
-    }
-    return 1;
+    return has_dual_visual_gpu_headroom(backend, use_gpu) ? 2 : 1;
 }
 
 class AnalysisCancelled : public std::runtime_error {
