@@ -95,6 +95,22 @@ public:
      */
     void set_remote_requests_per_minute(int value);
     /**
+     * @brief Returns configured parallel workers for visual analysis (0 = Auto, 1..8).
+     */
+    int get_visual_concurrent_workers() const;
+    /**
+     * @brief Sets parallel workers for visual analysis (0 = Auto, clamped 0..8).
+     */
+    void set_visual_concurrent_workers(int value);
+    /**
+     * @brief Returns configured parallel workers for categorization (0 = Auto, 1..8).
+     */
+    int get_llm_concurrent_requests() const;
+    /**
+     * @brief Sets parallel workers for categorization (0 = Auto, clamped 0..8).
+     */
+    void set_llm_concurrent_requests(int value);
+    /**
      * @brief Returns whether the LLM download UI section should remain expanded.
      * @return True when the downloads section is expanded.
      */
@@ -744,6 +760,8 @@ private:
     std::string gemini_api_key;
     std::string gemini_model{ "gemini-2.5-flash-lite" };
     int remote_requests_per_minute{0};
+    int visual_concurrent_workers{0};
+    int llm_concurrent_requests{0};
     bool llm_downloads_expanded{true};
     std::string llm_storage_dir;
     std::string visual_model_id;

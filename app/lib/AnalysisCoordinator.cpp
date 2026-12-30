@@ -5,6 +5,7 @@
 
 #include "AnalysisEntryRouter.hpp"
 #include "AnalysisProgress.hpp"
+#include "BoundedWorkExecutor.hpp"
 #include "CategoryDateSuffix.hpp"
 #include "CategorizationService.hpp"
 #include "DatabaseManager.hpp"
@@ -31,14 +32,17 @@
 #include <spdlog/logger.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <atomic>
 #include <cctype>
 #include <cstdlib>
 #include <filesystem>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <thread>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
@@ -47,6 +51,78 @@
 namespace {
 
 constexpr int kDefaultDocumentOutputTokens = 256;
+constexpr std::size_t kBytesPerGiB = 1024ull * 1024ull * 1024ull;
+
+std::size_t local_visual_model_bytes(const VisualLlmRuntime::Backend& backend)
+{
+    const auto model_path = backend.path_for(VisualModelArtifactKind::Model);
+    const auto mmproj_path = backend.path_for(VisualModelArtifactKind::Mmproj);
+    if (!model_path || !mmproj_path) {
+        return 0;
+    }
+    std::error_code model_ec;
+    std::error_code mmproj_ec;
+    const auto model_size = std::filesystem::file_size(*model_path, model_ec);
+    const auto mmproj_size = std::filesystem::file_size(*mmproj_path, mmproj_ec);
+    if (model_ec || mmproj_ec || model_size == 0) {
+        return 0;
+    }
+    constexpr auto max_bytes = static_cast<std::uintmax_t>(std::numeric_limits<std::size_t>::max());
+    if (model_size > max_bytes || mmproj_size > max_bytes - model_size) {
+        return std::numeric_limits<std::size_t>::max();
+    }
+    return static_cast<std::size_t>(model_size + mmproj_size);
+}
+
+std::optional<std::size_t> parse_worker_count_env(const char* env_name) {
+    const char* raw = std::getenv(env_name);
+    if (!raw || *raw == '\0') {
+        return std::nullopt;
+    }
+    errno = 0;
+    char* end_ptr = nullptr;
+    const long parsed = std::strtol(raw, &end_ptr, 10);
+    const int parse_errno = errno;
+    if (end_ptr == raw || !end_ptr || *end_ptr != '\0') {
+        return std::nullopt;
+    }
+    if (parse_errno == ERANGE) {
+        return parsed > 0 ? std::optional<std::size_t>{8} : std::optional<std::size_t>{1};
+    }
+    if (parsed >= 1) {
+        return static_cast<std::size_t>(std::clamp<long>(parsed, 1, 8));
+    }
+    return std::nullopt;
+}
+
+bool has_dual_visual_gpu_headroom(const VisualLlmRuntime::Backend& backend, bool use_gpu) {
+    if (!use_gpu || !Utils::is_cuda_available()) {
+        return false;
+    }
+    const auto mem = Utils::query_cuda_memory();
+    if (!mem || mem->free_bytes < 12 * kBytesPerGiB) {
+        return false;
+    }
+    const std::size_t total_model_bytes = local_visual_model_bytes(backend);
+    return total_model_bytes > 0 && total_model_bytes <= (mem->free_bytes - 4 * kBytesPerGiB) / 2;
+}
+
+std::size_t resolve_visual_worker_count(const Settings& settings,
+                                        const VisualLlmRuntime::Backend& backend,
+                                        bool use_gpu) {
+    if (const auto env_workers = parse_worker_count_env("AI_FILE_SORTER_VISUAL_WORKERS")) {
+        return *env_workers;
+    }
+    const int configured = settings.get_visual_concurrent_workers();
+    if (configured > 0) {
+        return static_cast<std::size_t>(std::clamp(configured, 1, 8));
+    }
+    if (backend.descriptor &&
+        backend.descriptor->architecture == VisualModelArchitecture::HttpChatCompletion) {
+        return 4;
+    }
+    return has_dual_visual_gpu_headroom(backend, use_gpu) ? 2 : 1;
+}
 
 class AnalysisCancelled : public std::runtime_error {
 public:
@@ -1429,6 +1505,14 @@ AnalysisRunResult AnalysisCoordinator::execute()
                 throw AnalysisCancelled("Visual analysis continuation without image understanding declined.");
             };
 
+            const std::size_t requested_workers =
+                resolve_visual_worker_count(app_.settings, *visual_backend, vision_settings.use_gpu);
+            const bool can_parallelize_images =
+                requested_workers > 1 && image_entries.size() > 1;
+            const std::size_t hw_threads = std::max(1u, std::thread::hardware_concurrency());
+            const int32_t per_worker_threads = static_cast<int32_t>(
+                std::max<std::size_t>(2, hw_threads / requested_workers));
+
             auto create_analyzer = [&]() -> std::unique_ptr<ImageAnalyzer> {
                 return ImageAnalyzerFactory::create(*visual_backend, vision_settings);
             };
@@ -1437,7 +1521,11 @@ AnalysisRunResult AnalysisCoordinator::execute()
             bool skip_visual_analysis = false;
             std::string skip_visual_reason;
             try {
-                analyzer = create_analyzer();
+                auto worker0_settings = vision_settings;
+                if (can_parallelize_images) {
+                    worker0_settings.n_threads = per_worker_threads;
+                }
+                analyzer = ImageAnalyzerFactory::create(*visual_backend, std::move(worker0_settings));
             } catch (const std::exception& ex) {
                 const bool retry_on_cpu = should_retry_on_cpu(ex);
                 if (app_.core_logger) {
@@ -1518,33 +1606,146 @@ AnalysisRunResult AnalysisCoordinator::execute()
                     app_.mark_progress_stage_item_skipped(ProgressStageId::ImageAnalysis, entry);
                 }
             } else {
-                bool stop_visual_analysis = false;
-                for (size_t index = 0; index < image_entries.size(); ++index) {
-                    const auto& entry = image_entries[index];
-                    if (update_stop()) {
-                        break;
-                    }
-                    const bool already_renamed = renamed_files.contains(entry_key(entry));
-                    if (already_renamed && rename_images_only) {
-                        continue;
-                    }
-                    const bool visual_only = cached_visual_indices.contains(entry_key(entry));
-                    const auto evidence_key = ContentAnalysisCache::make_key(
-                        Utils::utf8_to_path(entry.full_path),
-                        content_analyzer_id(app_.settings, true));
-                    analyzed_image_entries.push_back(entry);
-                    cache_image_date(entry);
-                    app_.mark_progress_stage_item_in_progress(ProgressStageId::ImageAnalysis, entry);
-
-                    while (true) {
+                std::vector<std::unique_ptr<ImageAnalyzer>> analyzers;
+                if (can_parallelize_images && !visual_cpu_fallback_active && analyzer) {
+                    analyzer->set_concurrent_mode(true);
+                    analyzers.push_back(std::move(analyzer));
+                    for (std::size_t w = 1; w < requested_workers; ++w) {
+                        if (update_stop()) {
+                            break;
+                        }
                         try {
+                            auto worker_settings = vision_settings;
+                            worker_settings.concurrent_mode = true;
+                            worker_settings.n_threads = per_worker_threads;
+                            worker_settings.batch_progress = nullptr;
+                            analyzers.push_back(
+                                ImageAnalyzerFactory::create(*visual_backend, std::move(worker_settings)));
+                        } catch (const std::exception& ex) {
+                            if (app_.core_logger) {
+                                app_.core_logger->warn(
+                                    "Could not initialize visual worker #{}; continuing with {} worker(s): {}",
+                                    w + 1, analyzers.size(), ex.what());
+                            }
+                            break;
+                        }
+                    }
+                    if (analyzers.size() == 1) {
+                        analyzer = std::move(analyzers.front());
+                        analyzers.clear();
+                        analyzer->set_concurrent_mode(false);
+                    } else if (analyzers.size() > 1) {
+                        if (app_.core_logger) {
+                            app_.core_logger->info(
+                                "Running visual analysis with {} parallel worker(s) (requested {}).",
+                                analyzers.size(), requested_workers);
+                        }
+                        app_.append_progress(to_utf8(
+                            app_.tr("[VISION] Running with %1 parallel workers.")
+                                .arg(static_cast<int>(analyzers.size()))));
+                    }
+                }
+
+                const bool ran_parallel = analyzers.size() > 1;
+                bool fallback_to_sequential = false;
+                std::vector<FileEntry> sequential_image_entries;
+                if (ran_parallel) {
+                    std::vector<FileEntry> active_entries;
+                    active_entries.reserve(image_entries.size());
+                    for (const auto& entry : image_entries) {
+                        const bool already_renamed = renamed_files.contains(entry_key(entry));
+                        if (already_renamed && rename_images_only) {
+                            continue;
+                        }
+                        active_entries.push_back(entry);
+                    }
+
+                    const std::size_t chunk_size = analyzers.size() * 4;
+                    for (std::size_t offset = 0; offset < active_entries.size(); offset += chunk_size) {
+                        if (update_stop()) {
+                            break;
+                        }
+                        const std::size_t count = std::min(chunk_size, active_entries.size() - offset);
+                        std::vector<FileEntry> chunk(
+                            active_entries.begin() + static_cast<std::ptrdiff_t>(offset),
+                            active_entries.begin() + static_cast<std::ptrdiff_t>(offset + count));
+                        app_.append_progress(to_utf8(
+                            app_.tr("[VISION] Analyzing %1 image(s) with %2 parallel workers...")
+                                .arg(static_cast<int>(chunk.size()))
+                                .arg(static_cast<int>(analyzers.size()))));
+
+                        auto outcomes = BoundedWorkExecutor::run_batch(
+                            chunk,
+                            analyzers,
+                            app_.stop_analysis,
+                            [&](std::unique_ptr<ImageAnalyzer>& worker, std::size_t, const FileEntry& entry) {
+                                auto result = worker->analyze(Utils::utf8_to_path(entry.full_path));
+                                if (result.suggested_name.empty() || result.description.empty()) {
+                                    throw std::runtime_error("Incomplete image content analysis.");
+                                }
+                                return result;
+                            });
+
+                        for (std::size_t i = 0; i < chunk.size(); ++i) {
+                            if (!outcomes[i].attempted()) {
+                                continue;
+                            }
+                            const auto& entry = chunk[i];
+                            const bool already_renamed = renamed_files.contains(entry_key(entry));
+                            const bool visual_only = cached_visual_indices.contains(entry_key(entry));
+                            const auto evidence_key = ContentAnalysisCache::make_key(
+                                Utils::utf8_to_path(entry.full_path),
+                                content_analyzer_id(app_.settings, true));
+                            if (outcomes[i].error) {
+                                try {
+                                    std::rethrow_exception(outcomes[i].error);
+                                } catch (const ChatCompletionCancelled& ex) {
+                                    throw AnalysisCancelled(ex.what());
+                                } catch (const std::exception& ex) {
+                                    if (!app_.stop_analysis.load() &&
+                                        !visual_cpu_fallback_active &&
+                                        allow_visual_cpu_fallback &&
+                                        should_retry_on_cpu(ex)) {
+                                        if (app_.core_logger) {
+                                            app_.core_logger->warn(
+                                                "Visual analysis failed for '{}' with retryable GPU error "
+                                                "in parallel mode; falling back to sequential mode: {}",
+                                                entry.file_name, ex.what());
+                                        }
+                                        analyzer = std::move(analyzers.front());
+                                        analyzers.clear();
+                                        analyzer->set_concurrent_mode(false);
+                                        sequential_image_entries.assign(
+                                            active_entries.begin() + static_cast<std::ptrdiff_t>(offset + i),
+                                            active_entries.end());
+                                        fallback_to_sequential = true;
+                                        break;
+                                    }
+                                    analyzed_image_entries.push_back(entry);
+                                    cache_image_date(entry);
+                                    app_.mark_progress_stage_item_in_progress(ProgressStageId::ImageAnalysis, entry);
+                                    if (evidence_key &&
+                                        dynamic_cast<const ContentAnalysisUnavailable*>(&ex) &&
+                                        !app_.stop_analysis.load() && !update_stop()) {
+                                        app_.db_manager.content_analysis_cache().store_unavailable(
+                                            *evidence_key, ex.what());
+                                    }
+                                    if (app_.core_logger) {
+                                        app_.core_logger->warn("Visual analysis failed for '{}': {}",
+                                                               entry.file_name, ex.what());
+                                    }
+                                    handle_visual_failure(entry, ex.what(), already_renamed, true, visual_only);
+                                    app_.mark_progress_stage_item_skipped(ProgressStageId::ImageAnalysis, entry);
+                                }
+                                continue;
+                            }
+                            analyzed_image_entries.push_back(entry);
+                            cache_image_date(entry);
+                            app_.mark_progress_stage_item_in_progress(ProgressStageId::ImageAnalysis, entry);
                             app_.append_progress(to_utf8(
                                 app_.tr("[VISION] Analyzing %1")
                                     .arg(QString::fromStdString(entry.file_name))));
-                            const auto analysis = analyzer->analyze(Utils::utf8_to_path(entry.full_path));
-                            if (analysis.suggested_name.empty() || analysis.description.empty()) {
-                                throw std::runtime_error("Incomplete image content analysis.");
-                            }
+                            const auto& analysis = *outcomes[i].value;
                             emit_visual_diagnostics(entry, analysis);
                             if (evidence_key) {
                                 app_.db_manager.content_analysis_cache().store(
@@ -1555,7 +1756,6 @@ AnalysisRunResult AnalysisCoordinator::execute()
                             const auto prompt_path = build_image_prompt_path(entry.full_path,
                                                                              prompt_name,
                                                                              analysis.description);
-
                             const std::string suggested_name =
                                 already_renamed ? std::string() : enriched_name;
                             const bool refreshed = complete_content_refresh(entry, rename_images_only);
@@ -1575,122 +1775,204 @@ AnalysisRunResult AnalysisCoordinator::execute()
                             if (visual_only && !refreshed) {
                                 update_cached_image_suggestion(entry, suggested_name);
                             }
-
                             if (!rename_images_only && (!visual_only || refreshed)) {
                                 image_entries_for_llm.push_back(entry);
                             }
                             app_.mark_progress_stage_item_completed(ProgressStageId::ImageAnalysis, entry);
-                            break;
-                        } catch (const std::exception& ex) {
-                            if (dynamic_cast<const ChatCompletionCancelled*>(&ex)) {
-                                throw AnalysisCancelled(ex.what());
-                            }
-                            if (evidence_key && dynamic_cast<const ContentAnalysisUnavailable*>(&ex) &&
-                                !app_.stop_analysis.load() && !update_stop()) {
-                                app_.db_manager.content_analysis_cache().store_unavailable(*evidence_key, ex.what());
-                            }
-                            const bool retry_on_cpu = should_retry_on_cpu(ex);
-                            if (!visual_cpu_fallback_active &&
-                                allow_visual_cpu_fallback &&
-                                retry_on_cpu) {
-                                if (app_.core_logger) {
-                                    app_.core_logger->warn(
-                                        "Visual analysis failed for '{}' with retryable GPU error: {}",
-                                        entry.file_name,
-                                        ex.what());
-                                }
-                                if (!visual_cpu_fallback_choice.has_value()) {
-                                    visual_cpu_fallback_choice = app_.prompt_visual_cpu_fallback(ex.what());
-                                }
-                                if (visual_cpu_fallback_choice.value()) {
-                                    app_.append_progress(to_utf8(
-                                        app_.tr("[VISION] GPU memory issue detected. Switching to CPU.")));
-                                    vision_settings.use_gpu = false;
-                                    visual_cpu_fallback_active = true;
-                                    if (app_.core_logger) {
-                                        app_.core_logger->warn(
-                                            "Retrying visual analysis on CPU for '{}'.",
-                                            entry.file_name);
-                                    }
-                                    try {
-                                        analyzer = create_analyzer();
-                                        if (app_.core_logger) {
-                                            app_.core_logger->info(
-                                                "Visual analyzer CPU fallback initialized successfully; retrying '{}'.",
-                                                entry.file_name);
-                                        }
-                                    } catch (const std::exception& init_ex) {
-                                        if (app_.core_logger) {
-                                            app_.core_logger->error(
-                                                "Visual analyzer CPU fallback initialization failed for '{}': {}",
-                                                entry.file_name,
-                                                init_ex.what());
-                                        }
-                                        handle_visual_failure(entry,
-                                                              init_ex.what(),
-                                                              already_renamed,
-                                                              true,
-                                                              visual_only);
-                                        app_.mark_progress_stage_item_skipped(
-                                            ProgressStageId::ImageAnalysis,
-                                            entry);
-                                        confirm_visual_filename_fallback(init_ex.what());
-                                        app_.append_progress(to_utf8(app_.tr(
-                                            "[VISION] Visual analysis disabled for remaining images.")));
-                                        stop_visual_analysis = true;
-                                    }
-                                    if (!stop_visual_analysis) {
-                                        continue;
-                                    }
-                                } else {
-                                    throw AnalysisCancelled("Visual CPU fallback declined.");
-                                }
-                            } else {
-                                if (app_.core_logger) {
-                                    app_.core_logger->warn("Visual analysis failed for '{}': {}",
-                                                           entry.file_name,
-                                                           ex.what());
-                                }
-                                handle_visual_failure(entry, ex.what(), already_renamed, true, visual_only);
-                            }
-                            app_.mark_progress_stage_item_skipped(ProgressStageId::ImageAnalysis, entry);
+                        }
+                        if (fallback_to_sequential) {
                             break;
                         }
                     }
 
-                    if (stop_visual_analysis) {
-                        for (size_t remaining = index + 1; remaining < image_entries.size(); ++remaining) {
-                            if (update_stop()) {
-                                break;
-                            }
-                            const auto& pending = image_entries[remaining];
-                            const bool pending_renamed = renamed_files.contains(entry_key(pending));
-                            if (pending_renamed && rename_images_only) {
-                                continue;
-                            }
-                            const bool pending_visual_only =
-                                cached_visual_indices.contains(entry_key(pending));
-                            analyzed_image_entries.push_back(pending);
-                            cache_image_date(pending);
-                            app_.mark_progress_stage_item_in_progress(ProgressStageId::ImageAnalysis,
-                                                                      pending);
-                            handle_visual_failure(pending,
-                                                  std::string(),
-                                                  pending_renamed,
-                                                  false,
-                                                  pending_visual_only);
-                            app_.mark_progress_stage_item_skipped(ProgressStageId::ImageAnalysis,
-                                                                  pending);
+                    if (!fallback_to_sequential) {
+                        if (app_.core_logger) {
+                            app_.core_logger->info(
+                                "Releasing {} visual analyzer(s) before downstream LLM stages to free resources.",
+                                analyzers.size());
                         }
-                        break;
+                        analyzers.clear();
                     }
                 }
-                if (analyzer) {
-                    if (app_.core_logger) {
-                        app_.core_logger->info(
-                            "Releasing visual analyzer before downstream LLM stages to free resources.");
+
+                if (!ran_parallel || fallback_to_sequential) {
+                    const auto& loop_entries = fallback_to_sequential
+                        ? sequential_image_entries
+                        : image_entries;
+                    bool stop_visual_analysis = false;
+                    for (std::size_t index = 0; index < loop_entries.size(); ++index) {
+                        const auto& entry = loop_entries[index];
+                        if (update_stop()) {
+                            break;
+                        }
+                        const bool already_renamed = renamed_files.contains(entry_key(entry));
+                        if (already_renamed && rename_images_only) {
+                            continue;
+                        }
+                        const bool visual_only = cached_visual_indices.contains(entry_key(entry));
+                        const auto evidence_key = ContentAnalysisCache::make_key(
+                            Utils::utf8_to_path(entry.full_path),
+                            content_analyzer_id(app_.settings, true));
+                        analyzed_image_entries.push_back(entry);
+                        cache_image_date(entry);
+                        app_.mark_progress_stage_item_in_progress(ProgressStageId::ImageAnalysis, entry);
+
+                        while (true) {
+                            try {
+                                app_.append_progress(to_utf8(
+                                    app_.tr("[VISION] Analyzing %1")
+                                        .arg(QString::fromStdString(entry.file_name))));
+                                const auto analysis = analyzer->analyze(Utils::utf8_to_path(entry.full_path));
+                                if (analysis.suggested_name.empty() || analysis.description.empty()) {
+                                    throw std::runtime_error("Incomplete image content analysis.");
+                                }
+                                emit_visual_diagnostics(entry, analysis);
+                                if (evidence_key) {
+                                    app_.db_manager.content_analysis_cache().store(
+                                        *evidence_key, {analysis.suggested_name, analysis.description});
+                                }
+                                const std::string prompt_name = analysis.suggested_name;
+                                const std::string enriched_name = enrich_image_suggestion(entry, prompt_name);
+                                const auto prompt_path = build_image_prompt_path(entry.full_path,
+                                                                                 prompt_name,
+                                                                                 analysis.description);
+
+                                const std::string suggested_name =
+                                    already_renamed ? std::string() : enriched_name;
+                                const bool refreshed = complete_content_refresh(entry, rename_images_only);
+                                if (!rename_images_only) {
+                                    persist_llm_suggestion_progress(entry, suggested_name);
+                                }
+                                image_info.emplace(entry_key(entry),
+                                                   ImageAnalysisInfo{
+                                                       suggested_name,
+                                                       std::nullopt,
+                                                       prompt_name,
+                                                       prompt_path,
+                                                       !suggested_name.empty()});
+                                if (rename_images_only) {
+                                    persist_rename_only_progress(entry, suggested_name);
+                                }
+                                if (visual_only && !refreshed) {
+                                    update_cached_image_suggestion(entry, suggested_name);
+                                }
+
+                                if (!rename_images_only && (!visual_only || refreshed)) {
+                                    image_entries_for_llm.push_back(entry);
+                                }
+                                app_.mark_progress_stage_item_completed(ProgressStageId::ImageAnalysis, entry);
+                                break;
+                            } catch (const std::exception& ex) {
+                                if (dynamic_cast<const ChatCompletionCancelled*>(&ex)) {
+                                    throw AnalysisCancelled(ex.what());
+                                }
+                                if (evidence_key && dynamic_cast<const ContentAnalysisUnavailable*>(&ex) &&
+                                    !app_.stop_analysis.load() && !update_stop()) {
+                                    app_.db_manager.content_analysis_cache().store_unavailable(*evidence_key, ex.what());
+                                }
+                                const bool retry_on_cpu = should_retry_on_cpu(ex);
+                                if (!visual_cpu_fallback_active &&
+                                    allow_visual_cpu_fallback &&
+                                    retry_on_cpu) {
+                                    if (app_.core_logger) {
+                                        app_.core_logger->warn(
+                                            "Visual analysis failed for '{}' with retryable GPU error: {}",
+                                            entry.file_name,
+                                            ex.what());
+                                    }
+                                    if (!visual_cpu_fallback_choice.has_value()) {
+                                        visual_cpu_fallback_choice = app_.prompt_visual_cpu_fallback(ex.what());
+                                    }
+                                    if (visual_cpu_fallback_choice.value()) {
+                                        app_.append_progress(to_utf8(
+                                            app_.tr("[VISION] GPU memory issue detected. Switching to CPU.")));
+                                        vision_settings.use_gpu = false;
+                                        visual_cpu_fallback_active = true;
+                                        if (app_.core_logger) {
+                                            app_.core_logger->warn(
+                                                "Retrying visual analysis on CPU for '{}'.",
+                                                entry.file_name);
+                                        }
+                                        try {
+                                            analyzer = create_analyzer();
+                                            if (app_.core_logger) {
+                                                app_.core_logger->info(
+                                                    "Visual analyzer CPU fallback initialized successfully; retrying '{}'.",
+                                                    entry.file_name);
+                                            }
+                                        } catch (const std::exception& init_ex) {
+                                            if (app_.core_logger) {
+                                                app_.core_logger->error(
+                                                    "Visual analyzer CPU fallback initialization failed for '{}': {}",
+                                                    entry.file_name,
+                                                    init_ex.what());
+                                            }
+                                            handle_visual_failure(entry,
+                                                                  init_ex.what(),
+                                                                  already_renamed,
+                                                                  true,
+                                                                  visual_only);
+                                            app_.mark_progress_stage_item_skipped(
+                                                ProgressStageId::ImageAnalysis,
+                                                entry);
+                                            confirm_visual_filename_fallback(init_ex.what());
+                                            app_.append_progress(to_utf8(app_.tr(
+                                                "[VISION] Visual analysis disabled for remaining images.")));
+                                            stop_visual_analysis = true;
+                                        }
+                                        if (!stop_visual_analysis) {
+                                            continue;
+                                        }
+                                    } else {
+                                        throw AnalysisCancelled("Visual CPU fallback declined.");
+                                    }
+                                } else {
+                                    if (app_.core_logger) {
+                                        app_.core_logger->warn("Visual analysis failed for '{}': {}",
+                                                               entry.file_name,
+                                                               ex.what());
+                                    }
+                                    handle_visual_failure(entry, ex.what(), already_renamed, true, visual_only);
+                                }
+                                app_.mark_progress_stage_item_skipped(ProgressStageId::ImageAnalysis, entry);
+                                break;
+                            }
+                        }
+
+                        if (stop_visual_analysis) {
+                            for (std::size_t remaining = index + 1; remaining < loop_entries.size(); ++remaining) {
+                                if (update_stop()) {
+                                    break;
+                                }
+                                const auto& pending = loop_entries[remaining];
+                                const bool pending_renamed = renamed_files.contains(entry_key(pending));
+                                if (pending_renamed && rename_images_only) {
+                                    continue;
+                                }
+                                const bool pending_visual_only =
+                                    cached_visual_indices.contains(entry_key(pending));
+                                analyzed_image_entries.push_back(pending);
+                                cache_image_date(pending);
+                                app_.mark_progress_stage_item_in_progress(ProgressStageId::ImageAnalysis,
+                                                                          pending);
+                                handle_visual_failure(pending,
+                                                      std::string(),
+                                                      pending_renamed,
+                                                      false,
+                                                      pending_visual_only);
+                                app_.mark_progress_stage_item_skipped(ProgressStageId::ImageAnalysis,
+                                                                      pending);
+                            }
+                            break;
+                        }
                     }
-                    analyzer.reset();
+                    if (analyzer) {
+                        if (app_.core_logger) {
+                            app_.core_logger->info(
+                                "Releasing visual analyzer before downstream LLM stages to free resources.");
+                        }
+                        analyzer.reset();
+                    }
                 }
             }
         }

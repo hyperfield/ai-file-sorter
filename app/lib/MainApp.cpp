@@ -1742,7 +1742,10 @@ void MainApp::on_analyze_clicked()
     }
 
     stop_analysis = false;
-    text_cpu_fallback_choice_.reset();
+    {
+        std::lock_guard<std::mutex> lock(text_cpu_fallback_mutex_);
+        text_cpu_fallback_choice_.reset();
+    }
     visual_cpu_fallback_choice_.reset();
     continue_without_visual_analysis_choice_.reset();
     if (core_logger) {
@@ -3517,7 +3520,10 @@ void MainApp::run_consistency_pass()
         return;
     }
 
-    text_cpu_fallback_choice_.reset();
+    {
+        std::lock_guard<std::mutex> lock(text_cpu_fallback_mutex_);
+        text_cpu_fallback_choice_.reset();
+    }
 
     auto progress_sink = [this](const std::string& message) { append_progress(message); };
 
@@ -3641,6 +3647,7 @@ void MainApp::request_stop_analysis()
 
 bool MainApp::prompt_text_cpu_fallback(const std::string& reason)
 {
+    std::lock_guard<std::mutex> lock(text_cpu_fallback_mutex_);
     if (text_cpu_fallback_choice_.has_value()) {
         return text_cpu_fallback_choice_.value();
     }
@@ -3812,6 +3819,8 @@ void MainApp::show_llm_selection_dialog()
             settings.set_llm_downloads_expanded(dialog->get_llm_downloads_expanded());
             settings.set_llm_storage_dir(dialog->get_llm_storage_dir());
             settings.set_visual_model_id(dialog->get_selected_visual_model_id());
+            settings.set_visual_concurrent_workers(dialog->get_visual_concurrent_workers());
+            settings.set_llm_concurrent_requests(dialog->get_llm_concurrent_requests());
             if (dialog->get_selected_llm_choice() == LLMChoice::Custom) {
                 settings.set_active_custom_llm_id(dialog->get_selected_custom_llm_id());
             } else {

@@ -130,6 +130,49 @@ TEST_CASE("Visual model dialog opens with missing artifacts in Unicode storage",
     CHECK(path_label->text().contains(QString::fromStdString(Utils::path_to_utf8(storage))));
 }
 
+TEST_CASE("LLM selection dialog keeps concurrency controls visible when downloads are collapsed",
+          "[llm-selection-concurrency]")
+{
+    QtAppContext qt;
+    TempDir config;
+    EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", config.path().string());
+
+    Settings settings;
+    settings.set_llm_downloads_expanded(false);
+    settings.set_visual_concurrent_workers(2);
+    settings.set_llm_concurrent_requests(4);
+
+    LLMSelectionDialog dialog(settings);
+    dialog.show();
+    QCoreApplication::processEvents();
+
+    auto* downloads_toggle = dialog.findChild<QToolButton*>(QStringLiteral("modelDownloadsToggle"));
+    auto* concurrency_section = dialog.findChild<QGroupBox*>(QStringLiteral("concurrencySection"));
+    auto* visual_combo = dialog.findChild<QComboBox*>(QStringLiteral("visualWorkersCombo"));
+    auto* llm_combo = dialog.findChild<QComboBox*>(QStringLiteral("llmWorkersCombo"));
+    REQUIRE(downloads_toggle != nullptr);
+    REQUIRE(concurrency_section != nullptr);
+    REQUIRE(visual_combo != nullptr);
+    REQUIRE(llm_combo != nullptr);
+
+    downloads_toggle->setChecked(false);
+    QCoreApplication::processEvents();
+
+    CHECK_FALSE(concurrency_section->isHidden());
+    CHECK_FALSE(visual_combo->isHidden());
+    CHECK_FALSE(llm_combo->isHidden());
+    CHECK(concurrency_section->isVisibleTo(&dialog));
+    CHECK(visual_combo->isVisibleTo(&dialog));
+    CHECK(llm_combo->isVisibleTo(&dialog));
+    CHECK(dialog.get_visual_concurrent_workers() == 2);
+    CHECK(dialog.get_llm_concurrent_requests() == 4);
+
+    visual_combo->setCurrentIndex(visual_combo->findData(4));
+    llm_combo->setCurrentIndex(llm_combo->findData(8));
+    CHECK(dialog.get_visual_concurrent_workers() == 4);
+    CHECK(dialog.get_llm_concurrent_requests() == 8);
+}
+
 #ifndef _WIN32
 namespace {
 

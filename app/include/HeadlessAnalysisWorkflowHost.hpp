@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <functional>
 #include <memory>
+#include <mutex>
 #include <optional>
 #include <string>
 #include <vector>
@@ -332,6 +333,7 @@ private:
     std::vector<FileEntry> files_to_categorize_;
     std::vector<CategorizedFile> new_files_to_sort_;
     std::atomic<bool> stop_analysis_{false};
+    std::mutex text_cpu_fallback_mutex_;
     std::optional<bool> text_cpu_fallback_choice_;
     std::optional<bool> visual_cpu_fallback_choice_;
     std::optional<bool> continue_without_visual_analysis_choice_;

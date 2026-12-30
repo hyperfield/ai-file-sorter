@@ -781,6 +781,7 @@ bool HeadlessAnalysisWorkflowHost::should_stop()
 
 bool HeadlessAnalysisWorkflowHost::prompt_text_cpu_fallback(const std::string& reason)
 {
+    std::lock_guard<std::mutex> lock(text_cpu_fallback_mutex_);
     if (text_cpu_fallback_choice_.has_value()) {
         return text_cpu_fallback_choice_.value();
     }

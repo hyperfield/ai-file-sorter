@@ -2,6 +2,7 @@
 #include "CategorizationService.hpp"
 
 #include "ArtifactCategoryPolicy.hpp"
+#include "BoundedWorkExecutor.hpp"
 #include "CategorizationResponseParser.hpp"
 #include "FileCategoryPolicy.hpp"
 #include "FolderStructurePattern.hpp"
@@ -24,9 +25,12 @@
 #include <spdlog/spdlog.h>
 
 #include <algorithm>
+#include <cerrno>
 #include <cctype>
 #include <chrono>
 #include <cstdlib>
+#include <exception>
+#include <limits>
 #include <memory>
 #include <sstream>
 #include <thread>
@@ -600,6 +604,194 @@ std::string to_lower_copy_str(std::string value) {
     return value;
 }
 
+bool wait_for_backoff(int wait_seconds,
+                      const std::string& display_name,
+                      const std::atomic<bool>& stop_flag,
+                      const CategorizationService::ProgressCallback& progress_callback,
+                      const std::shared_ptr<spdlog::logger>& core_logger)
+{
+    const int effective_wait = wait_seconds > 0 ? wait_seconds : 60;
+    if (progress_callback) {
+        progress_callback(fmt::format(
+            "[REMOTE] Rate limit hit. Waiting {}s before retrying {}...",
+            effective_wait,
+            display_name));
+    }
+    if (core_logger) {
+        core_logger->warn("Rate limit hit for '{}'; retrying in {}s", display_name, effective_wait);
+    }
+    for (int remaining = effective_wait; remaining > 0; --remaining) {
+        if (stop_flag.load()) {
+            return false;
+        }
+        if (progress_callback && (remaining % 10 == 0 || remaining <= 3)) {
+            progress_callback(fmt::format("[REMOTE] Retrying {} in {}s...", display_name, remaining));
+        }
+        sleep_for_categorization(std::chrono::seconds(1));
+    }
+    return !stop_flag.load();
+}
+
+struct LlmResponseValidationContext {
+    const std::string& display_name;
+    const std::string& prompt_name;
+    FileType file_type;
+    const Settings& settings;
+    DatabaseManager& db_manager;
+    const std::shared_ptr<spdlog::logger>& core_logger;
+    const CategorizationService::ProgressCallback& progress_callback;
+    const std::function<DatabaseManager::ResolvedCategory(
+        const DatabaseManager::ResolvedCategory&)>& apply_learned_preference;
+};
+
+void log_category_normalization(const std::shared_ptr<spdlog::logger>& logger,
+                                const char* kind,
+                                const std::string& display_name,
+                                const std::pair<std::string, std::string>& before,
+                                const std::pair<std::string, std::string>& after) {
+    if (logger && before != after) {
+        logger->info("Normalized {} category for '{}' from '{}'/'{}' to '{}'/'{}'",
+                     kind, display_name, before.first, before.second, after.first, after.second);
+    }
+}
+
+void apply_category_normalizations(const LlmResponseValidationContext& ctx,
+                                   std::string& category,
+                                   std::string& subcategory) {
+    const auto allowed_subcategories_by_category = ctx.settings.get_allowed_subcategories_by_category();
+    const auto effective_allowed_categories =
+        allowed_categories_for_whitelist(ctx.settings.get_allowed_categories(),
+                                         allowed_subcategories_by_category);
+    const bool prefer_stable = ctx.settings.get_use_consistency_hints();
+    const bool whitelist = ctx.settings.get_effective_use_whitelist();
+
+    auto before = std::make_pair(category, subcategory);
+    std::tie(category, subcategory) = normalize_image_category_labels(
+        ctx.prompt_name, ctx.file_type, category, subcategory,
+        whitelist, effective_allowed_categories, prefer_stable);
+    log_category_normalization(ctx.core_logger, "image", ctx.display_name, before, {category, subcategory});
+
+    before = {category, subcategory};
+    std::tie(category, subcategory) = normalize_document_category_labels(
+        ctx.prompt_name, ctx.file_type, category, subcategory, whitelist, prefer_stable);
+    log_category_normalization(ctx.core_logger, "document", ctx.display_name, before, {category, subcategory});
+
+    before = {category, subcategory};
+    std::tie(category, subcategory) = normalize_artifact_category_labels(
+        ctx.prompt_name, ctx.file_type, category, subcategory, whitelist);
+    log_category_normalization(ctx.core_logger, "artifact", ctx.display_name, before, {category, subcategory});
+}
+
+DatabaseManager::ResolvedCategory resolve_and_validate_labels(
+    const LlmResponseValidationContext& ctx,
+    std::string& category,
+    std::string& subcategory) {
+    if (!match_whitelist_labels(category, subcategory, ctx.settings)) {
+        if (ctx.progress_callback) {
+            ctx.progress_callback(fmt::format(
+                "[LLM-ERROR] {} (answer outside the active whitelist; left unassigned)",
+                ctx.display_name));
+        }
+        return DatabaseManager::ResolvedCategory{-1, "", ""};
+    }
+
+    auto resolved = ctx.settings.get_effective_use_whitelist()
+        ? ctx.db_manager.resolve_literal_category(category, subcategory)
+        : ctx.db_manager.resolve_category(category, subcategory);
+    if (ctx.apply_learned_preference) {
+        resolved = ctx.apply_learned_preference(resolved);
+    }
+    const auto validation = CategorizationResponseParser::validate_labels(
+        resolved.category, resolved.subcategory);
+    if (!validation.valid) {
+        if (ctx.progress_callback) {
+            ctx.progress_callback(fmt::format("[LLM-ERROR] {} (invalid category/subcategory: {})",
+                                              ctx.display_name, validation.error));
+        }
+        if (ctx.core_logger) {
+            ctx.core_logger->warn("Invalid LLM output for '{}': {} (cat='{}', sub='{}')",
+                                  ctx.display_name, validation.error,
+                                  resolved.category, resolved.subcategory);
+        }
+        return DatabaseManager::ResolvedCategory{-1, "", ""};
+    }
+    if (resolved.category.empty()) {
+        resolved.category = "Uncategorized";
+    }
+    return resolved;
+}
+
+DatabaseManager::ResolvedCategory normalize_and_validate_llm_response(
+    const LlmResponseValidationContext& ctx,
+    const std::string& raw_response) {
+    if (CategorizationResponseParser::is_category_abstention(raw_response)) {
+        if (ctx.progress_callback) {
+            ctx.progress_callback(fmt::format(
+                "[LLM-ERROR] {} (no suitable permitted category; left unassigned)",
+                ctx.display_name));
+        }
+        return DatabaseManager::ResolvedCategory{-1, "", ""};
+    }
+    auto [category, subcategory] =
+        CategorizationResponseParser::split_category_subcategory(raw_response);
+    if (CategorizationResponseParser::is_category_abstention(category)) {
+        return DatabaseManager::ResolvedCategory{-1, "", ""};
+    }
+    apply_category_normalizations(ctx, category, subcategory);
+    return resolve_and_validate_labels(ctx, category, subcategory);
+}
+
+struct FolderTreeProposalContext {
+    const std::string& destination_root;
+    const FolderTreeCatalog::Catalog& planning_catalog;
+    const FolderTreeCatalog::Catalog& catalog;
+    const FolderStructurePattern::Profile& structure_profile;
+    const FolderTreeRoutingPlan& routing_plan;
+    bool allow_new;
+    const std::shared_ptr<spdlog::logger>& core_logger;
+    const std::string& display_name;
+};
+
+std::optional<FolderTreeCatalog::Selection> validate_folder_tree_proposal(
+    const FolderTreeProposalContext& ctx,
+    FolderTreeCatalog::Selection selection) {
+    if (!selection.suggested_new) {
+        return selection;
+    }
+    if (const auto equivalent = ctx.routing_plan.find_equivalent_proposal(
+            ctx.destination_root, selection.relative_path,
+            ctx.structure_profile.has_recognized_conventions)) {
+        if (const auto reused = FolderTreeCatalog::resolve_target_path(*equivalent, ctx.catalog, true)) {
+            if (reused->relative_path != selection.relative_path &&
+                ctx.core_logger && !ctx.display_name.empty()) {
+                ctx.core_logger->info("Reusing proposed folder '{}' instead of '{}' for '{}'",
+                                      reused->relative_path, selection.relative_path, ctx.display_name);
+            }
+            selection = *reused;
+        }
+    }
+    // Resolve equivalent proposals before allocation, including exhausted numeric ranges.
+    std::optional<FolderTreeCatalog::Catalog> physical_siblings;
+    const auto inventory = [&](std::string_view parent)
+        -> std::optional<std::vector<FolderTreeCatalog::Entry>> {
+        std::string error;
+        physical_siblings = FolderTreeCatalog::scan_direct_children(
+            Utils::utf8_to_path(ctx.destination_root), parent, &error);
+        if (!physical_siblings) {
+            if (ctx.core_logger) {
+                ctx.core_logger->warn("Cannot inspect allocation siblings in '{}': {}", parent, error);
+            }
+            return std::nullopt;
+        }
+        return physical_siblings->entries();
+    };
+    const auto allocated = FolderStructurePattern::allocate_proposed_path(
+        ctx.planning_catalog, selection.relative_path, inventory);
+    return allocated && physical_siblings
+        ? FolderTreeCatalog::resolve_target_path(*allocated, *physical_siblings, ctx.allow_new)
+        : std::nullopt;
+}
+
 }
 
 CategorizationService::CategorizationService(Settings& settings,
@@ -700,6 +892,620 @@ std::vector<CategorizedFile> CategorizationService::categorize_entries(
     FolderTreeRoutingPlan local_routing_plan;
     auto& reservations = routing_plan ? *routing_plan : local_routing_plan;
     const int remote_requests_per_minute = is_local_llm ? 0 : resolve_remote_requests_per_minute();
+
+    auto resolve_llm_worker_count = [&]() -> std::size_t {
+        if (remote_requests_per_minute > 0 || files.size() <= 1) {
+            return 1;
+        }
+        if (const char* raw = std::getenv("AI_FILE_SORTER_LLM_WORKERS"); raw && *raw != '\0') {
+            errno = 0;
+            char* end_ptr = nullptr;
+            const long parsed = std::strtol(raw, &end_ptr, 10);
+            const int parse_errno = errno;
+            if (end_ptr != raw && end_ptr && *end_ptr == '\0') {
+                if (parse_errno == ERANGE) {
+                    return parsed > 0 ? 8 : 1;
+                }
+                if (parsed >= 1) {
+                    return static_cast<std::size_t>(std::clamp<long>(parsed, 1, 8));
+                }
+            }
+        }
+        const int configured = settings.get_llm_concurrent_requests();
+        if (configured > 0) {
+            return static_cast<std::size_t>(std::clamp(configured, 1, 8));
+        }
+        if (!is_local_llm) {
+            const auto choice = settings.get_llm_choice();
+            if (choice == LLMChoice::Remote_OpenAI || choice == LLMChoice::Remote_Custom) {
+                return 4;
+            }
+            // Remote_Gemini defaults to 1 because free/default Gemini tiers enforce tighter rate
+            // limits; users can still override via Settings or AI_FILE_SORTER_LLM_WORKERS.
+            return 1;
+        }
+        // Local LLM Auto stays at 1 because active model file size is not available here
+        // to prove safe VRAM headroom for a second instance (unlike visual analysis). Users
+        // can opt into higher concurrency via Settings or AI_FILE_SORTER_LLM_WORKERS.
+        return 1;
+    };
+
+    const std::size_t requested_workers = resolve_llm_worker_count();
+    if (requested_workers > 1 && llm_factory) {
+        std::vector<std::unique_ptr<ILLMClient>> clients;
+        clients.reserve(requested_workers);
+        clients.push_back(std::move(llm));
+        for (std::size_t w = 1; w < requested_workers; ++w) {
+            if (stop_flag.load()) {
+                break;
+            }
+            try {
+                auto extra = llm_factory();
+                if (!extra) {
+                    break;
+                }
+                clients.push_back(std::move(extra));
+            } catch (const std::exception& ex) {
+                if (core_logger) {
+                    core_logger->warn(
+                        "Could not initialize LLM worker #{}; continuing with {} worker(s): {}",
+                        w + 1, clients.size(), ex.what());
+                }
+                break;
+            }
+        }
+
+        if (clients.size() > 1) {
+            if (core_logger) {
+                core_logger->info("Running categorization with {} parallel worker(s) (requested {}).",
+                                  clients.size(), requested_workers);
+            }
+            if (progress_callback) {
+                progress_callback(fmt::format("[LLM] Running with {} parallel workers.", clients.size()));
+            }
+
+            const bool folder_tree_sorting = settings.get_sorting_mode() == SortingMode::ExistingFolderTree;
+            const bool allow_new_folders = settings.get_suggest_new_folders();
+            const bool use_consistency_hints = settings.get_use_consistency_hints();
+
+            struct PreparedItem {
+                FileEntry entry;
+                std::string dir_path;
+                std::string display_path;
+                std::string prompt_name;
+                std::string prompt_path;
+                std::string prompt_path_display;
+                std::string suggested_name;
+                std::string combined_context;
+                std::optional<DatabaseManager::ResolvedCategory> resolved;
+                bool needs_llm{false};
+                bool needs_route{false};
+                bool cancelled{false};
+                std::exception_ptr fatal_error_ptr;
+            };
+
+            struct RouteJob {
+                std::size_t item_index{0};
+                std::string prompt_name;
+                std::string prompt_path_display;
+                FileType file_type{FileType::File};
+                std::string category;
+                std::string subcategory;
+                std::string destination_root;
+                std::string fingerprint;
+            };
+
+            auto record_round1_error = [&](PreparedItem& item, std::exception_ptr error_ptr) {
+                item.fatal_error_ptr = error_ptr;
+                try {
+                    std::rethrow_exception(error_ptr);
+                } catch (const std::exception& ex) {
+                    const std::string err_msg =
+                        fmt::format("[LLM-ERROR] {} ({})", item.entry.file_name, ex.what());
+                    if (progress_callback) {
+                        progress_callback(err_msg);
+                    }
+                    if (core_logger) {
+                        core_logger->error("LLM error while categorizing '{}': {}",
+                                           item.entry.file_name, ex.what());
+                    }
+                } catch (...) {
+                    if (core_logger) {
+                        core_logger->error("Unknown LLM error while categorizing '{}'",
+                                           item.entry.file_name);
+                    }
+                }
+            };
+
+            auto apply_round1_response = [&](PreparedItem& item, const std::string& raw) {
+                const auto apply_learned = [&](const DatabaseManager::ResolvedCategory& candidate) {
+                    return prefer_learned_candidate_for_generic_result(
+                        candidate, item.prompt_name, item.prompt_path_display, item.entry.type);
+                };
+                const LlmResponseValidationContext ctx{
+                    item.entry.file_name, item.prompt_name, item.entry.type,
+                    settings, db_manager, core_logger, progress_callback, apply_learned};
+                auto resolved = normalize_and_validate_llm_response(ctx, raw);
+                if (resolved.taxonomy_id == -1) {
+                    item.resolved = std::move(resolved);
+                    return;
+                }
+                const auto display_resolved = localize_resolved_category(*clients.front(), resolved);
+                emit_progress_message(progress_callback, "AI", item.entry.file_name,
+                                      display_resolved, item.display_path, item.prompt_path_display);
+                item.resolved = std::move(resolved);
+                item.needs_route = folder_tree_sorting;
+            };
+
+            const std::size_t chunk_size = clients.size() * 4;
+            for (std::size_t offset = 0; offset < files.size(); offset += chunk_size) {
+                if (stop_flag.load()) {
+                    break;
+                }
+                const std::size_t count = std::min(chunk_size, files.size() - offset);
+                std::vector<PreparedItem> items;
+                items.reserve(count);
+                std::vector<std::size_t> llm_job_indices;
+
+                for (std::size_t i = 0; i < count; ++i) {
+                    const auto& entry = files[offset + i];
+                    if (queue_callback) {
+                        queue_callback(entry);
+                    }
+                    PreparedItem item;
+                    item.entry = entry;
+                    const std::filesystem::path entry_path = Utils::utf8_to_path(entry.full_path);
+                    item.dir_path = Utils::path_to_utf8(entry_path.parent_path());
+                    item.display_path = Utils::abbreviate_user_path(entry.full_path);
+                    item.suggested_name = suggested_name_provider ? suggested_name_provider(entry) : std::string();
+                    const auto override_value = prompt_override ? prompt_override(entry) : std::nullopt;
+                    item.prompt_name = override_value ? override_value->name : entry.file_name;
+                    item.prompt_path = override_value ? override_value->path : entry.full_path;
+                    const auto base_prompt_path = extract_base_prompt_path(item.prompt_path);
+                    item.prompt_path_display = Utils::abbreviate_user_path(base_prompt_path) +
+                                               item.prompt_path.substr(base_prompt_path.size());
+                    const bool rich_image_context = has_image_description_context(item.prompt_path);
+                    const std::string extension = extract_extension(entry.file_name);
+                    const std::string signature = make_file_signature(entry.type, extension);
+                    std::string hint_block;
+                    if (use_consistency_hints && !rich_image_context) {
+                        const auto hints = collect_consistency_hints(signature, session_history, extension, entry.type);
+                        hint_block = format_hint_block(hints);
+                    }
+                    item.combined_context = build_combined_context(
+                        hint_block,
+                        item.prompt_name,
+                        item.prompt_name + "\n" + extract_learning_context_text(item.prompt_path),
+                        entry.type);
+
+                    if (auto cached = try_cached_categorization(item.entry.file_name,
+                                                                item.display_path,
+                                                                item.prompt_path_display,
+                                                                item.dir_path,
+                                                                item.entry.type,
+                                                                progress_callback)) {
+                        const auto display_resolved = localize_resolved_category(*clients.front(), *cached);
+                        emit_progress_message(progress_callback, "CACHE", item.entry.file_name,
+                                              display_resolved, item.display_path, item.prompt_path_display);
+                        item.resolved = *cached;
+                        item.needs_route = folder_tree_sorting;
+                    } else if (!is_local_llm &&
+                               !ensure_remote_credentials_for_request(item.entry.file_name, progress_callback)) {
+                        item.resolved = DatabaseManager::ResolvedCategory{-1, "", ""};
+                    } else {
+                        item.needs_llm = true;
+                        llm_job_indices.push_back(i);
+                    }
+                    items.push_back(std::move(item));
+                }
+
+                // Round 1: parallel semantic categorization
+                if (!llm_job_indices.empty()) {
+                    auto outcomes = BoundedWorkExecutor::run_batch(
+                        llm_job_indices,
+                        clients,
+                        stop_flag,
+                        [&](std::unique_ptr<ILLMClient>& worker, std::size_t, const std::size_t& item_idx) {
+                            const auto& it = items[item_idx];
+                            return run_llm_with_timeout(*worker,
+                                                        it.prompt_name,
+                                                        it.prompt_path_display,
+                                                        it.entry.type,
+                                                        is_local_llm,
+                                                        it.combined_context);
+                        });
+
+                    std::vector<std::size_t> backoff_item_indices;
+                    int max_backoff_seconds = 0;
+                    std::size_t first_fatal_item_index = std::numeric_limits<std::size_t>::max();
+                    for (std::size_t j = 0; j < llm_job_indices.size(); ++j) {
+                        const std::size_t item_idx = llm_job_indices[j];
+                        auto& item = items[item_idx];
+                        if (!outcomes[j].attempted()) {
+                            item.resolved.reset();
+                            item.cancelled = true;
+                            continue;
+                        }
+                        if (outcomes[j].error) {
+                            try {
+                                std::rethrow_exception(outcomes[j].error);
+                            } catch (const BackoffError& backoff) {
+                                const int wait_seconds =
+                                    backoff.retry_after_seconds() > 0 ? backoff.retry_after_seconds() : 60;
+                                max_backoff_seconds = std::max(max_backoff_seconds, wait_seconds);
+                                backoff_item_indices.push_back(item_idx);
+                            } catch (...) {
+                                first_fatal_item_index = std::min(first_fatal_item_index, item_idx);
+                                record_round1_error(item, outcomes[j].error);
+                            }
+                            continue;
+                        }
+                        apply_round1_response(item, *outcomes[j].value);
+                    }
+
+                    // Filter out backoff retries that sit after an earlier fatal error in input order.
+                    backoff_item_indices.erase(
+                        std::remove_if(backoff_item_indices.begin(), backoff_item_indices.end(),
+                                       [&](std::size_t idx) { return idx > first_fatal_item_index; }),
+                        backoff_item_indices.end());
+
+                    if (!backoff_item_indices.empty()) {
+                        const auto& first_item = items[backoff_item_indices.front()];
+                        if (!wait_for_backoff(max_backoff_seconds, first_item.entry.file_name,
+                                              stop_flag, progress_callback, core_logger)) {
+                            for (const std::size_t item_idx : backoff_item_indices) {
+                                items[item_idx].resolved.reset();
+                                items[item_idx].cancelled = true;
+                            }
+                        } else {
+                            for (const std::size_t item_idx : backoff_item_indices) {
+                                auto& item = items[item_idx];
+                                if (stop_flag.load()) {
+                                    item.resolved.reset();
+                                    item.cancelled = true;
+                                    continue;
+                                }
+                                try {
+                                    const std::string raw = run_llm_with_timeout(
+                                        *clients.front(),
+                                        item.prompt_name,
+                                        item.prompt_path_display,
+                                        item.entry.type,
+                                        is_local_llm,
+                                        item.combined_context);
+                                    apply_round1_response(item, raw);
+                                } catch (...) {
+                                    record_round1_error(item, std::current_exception());
+                                    break;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Round 2: parallel folder-tree routing (if ExistingFolderTree mode)
+                const bool has_round1_fatal_error = std::any_of(
+                    items.begin(), items.end(),
+                    [](const PreparedItem& item) { return static_cast<bool>(item.fatal_error_ptr); });
+                if (folder_tree_sorting && !has_round1_fatal_error) {
+                    const auto plugin_profiles = folder_structure_profiles();
+                    std::unordered_map<std::string, FolderTreeCatalog::Catalog> catalogs;
+                    std::unordered_map<std::string, FolderStructurePattern::Profile> structure_profiles;
+                    std::unordered_map<std::string, FolderTreeCatalog::Catalog> planning_snapshots;
+                    std::vector<RouteJob> route_jobs;
+                    std::vector<std::optional<FolderTreeCatalog::Selection>> route_cache_hits(items.size());
+                    std::vector<bool> route_cancelled(items.size(), false);
+
+                    for (std::size_t i = 0; i < items.size(); ++i) {
+                        auto& item = items[i];
+                        if (!item.needs_route || !item.resolved || item.resolved->taxonomy_id == -1 ||
+                            item.resolved->category.empty() || item.fatal_error_ptr) {
+                            continue;
+                        }
+                        const std::string analysis_root =
+                            settings.get_sort_folder().empty() ? item.dir_path : settings.get_sort_folder();
+                        const std::string destination_root =
+                            settings.get_effective_destination_folder(analysis_root);
+                        auto [cat_it, inserted] = catalogs.try_emplace(destination_root);
+                        if (inserted) {
+                            cat_it->second = FolderTreeCatalog::Catalog::scan(Utils::utf8_to_path(destination_root));
+                            structure_profiles.emplace(
+                                destination_root,
+                                FolderStructurePattern::infer_profile(cat_it->second, plugin_profiles));
+                            planning_snapshots.emplace(
+                                destination_root,
+                                allow_new_folders ? reservations.planning_catalog(destination_root, cat_it->second)
+                                                  : cat_it->second);
+                        }
+                        const auto& catalog = cat_it->second;
+                        const auto& planning_cat = planning_snapshots.at(destination_root);
+                        const auto& structure_profile = structure_profiles.at(destination_root);
+                        const std::string fingerprint = catalog.fingerprint();
+                        if (auto cached_route = db_manager.get_folder_tree_routing(
+                                item.entry.file_name, item.entry.type, item.dir_path,
+                                destination_root, fingerprint, allow_new_folders,
+                                item.resolved->category, item.resolved->subcategory)) {
+                            if (auto sel = FolderTreeCatalog::resolve_target_path(
+                                    cached_route->target_folder_relative_path, catalog, allow_new_folders)) {
+                                const FolderTreeProposalContext prop_ctx{
+                                    destination_root, planning_cat, catalog, structure_profile,
+                                    reservations, allow_new_folders, core_logger,
+                                    item.entry.file_name};
+                                if (auto validated = validate_folder_tree_proposal(prop_ctx, *sel)) {
+                                    route_cache_hits[i] = *validated;
+                                    continue;
+                                }
+                            }
+                        }
+                        RouteJob job;
+                        job.item_index = i;
+                        job.prompt_name = item.prompt_name;
+                        job.prompt_path_display = item.prompt_path_display;
+                        job.file_type = item.entry.type;
+                        job.category = item.resolved->category;
+                        job.subcategory = item.resolved->subcategory;
+                        job.destination_root = destination_root;
+                        job.fingerprint = fingerprint;
+                        route_jobs.push_back(std::move(job));
+                    }
+
+                    std::vector<std::optional<FolderTreeCatalog::Selection>> routed_selections(items.size());
+                    for (std::size_t i = 0; i < items.size(); ++i) {
+                        routed_selections[i] = route_cache_hits[i];
+                    }
+
+                    auto run_route_job = [&](ILLMClient& worker, const RouteJob& job)
+                        -> std::optional<FolderTreeCatalog::Selection> {
+                        const auto& planning_cat = planning_snapshots.at(job.destination_root);
+                        const auto& base_cat = catalogs.at(job.destination_root);
+                        const auto& structure_profile = structure_profiles.at(job.destination_root);
+                        return FolderTreeLLMRouter::select(
+                            planning_cat, allow_new_folders,
+                            job.category, job.subcategory, plugin_profiles,
+                            [&](const std::string& context, const LLMResponseConstraint& constraint) {
+                                return run_llm_with_timeout(worker,
+                                                            job.prompt_name,
+                                                            job.prompt_path_display,
+                                                            job.file_type,
+                                                            is_local_llm,
+                                                            context,
+                                                            &constraint);
+                            },
+                            [&](FolderTreeCatalog::Selection candidate)
+                                -> std::optional<FolderTreeCatalog::Selection> {
+                                const auto physical = FolderTreeCatalog::resolve_target_path(
+                                    candidate.relative_path, base_cat, allow_new_folders);
+                                const FolderTreeProposalContext prop_ctx{
+                                    job.destination_root, planning_cat, base_cat, structure_profile,
+                                    reservations, allow_new_folders, core_logger,
+                                    items[job.item_index].entry.file_name};
+                                return physical
+                                    ? validate_folder_tree_proposal(prop_ctx, *physical)
+                                    : std::nullopt;
+                            });
+                    };
+
+                    if (!route_jobs.empty()) {
+                        auto route_outcomes = BoundedWorkExecutor::run_batch(
+                            route_jobs,
+                            clients,
+                            stop_flag,
+                            [&](std::unique_ptr<ILLMClient>& worker, std::size_t, const RouteJob& job) {
+                                return run_route_job(*worker, job);
+                            });
+
+                        std::vector<std::size_t> backoff_route_job_indices;
+                        int max_backoff_seconds = 0;
+                        for (std::size_t j = 0; j < route_jobs.size(); ++j) {
+                            const std::size_t idx = route_jobs[j].item_index;
+                            if (!route_outcomes[j].attempted()) {
+                                route_cancelled[idx] = true;
+                                continue;
+                            }
+                            if (route_outcomes[j].error) {
+                                try {
+                                    std::rethrow_exception(route_outcomes[j].error);
+                                } catch (const BackoffError& backoff) {
+                                    const int wait_seconds =
+                                        backoff.retry_after_seconds() > 0 ? backoff.retry_after_seconds() : 60;
+                                    max_backoff_seconds = std::max(max_backoff_seconds, wait_seconds);
+                                    backoff_route_job_indices.push_back(j);
+                                } catch (const std::exception& ex) {
+                                    if (core_logger) {
+                                        core_logger->warn("Folder-tree routing LLM failed for '{}': {}",
+                                                          items[idx].entry.file_name, ex.what());
+                                    }
+                                } catch (...) {
+                                    items[idx].fatal_error_ptr = route_outcomes[j].error;
+                                }
+                                continue;
+                            }
+                            routed_selections[idx] = *route_outcomes[j].value;
+                        }
+
+                        if (!backoff_route_job_indices.empty()) {
+                            const auto& first_job = route_jobs[backoff_route_job_indices.front()];
+                            if (!wait_for_backoff(max_backoff_seconds,
+                                                  items[first_job.item_index].entry.file_name,
+                                                  stop_flag, progress_callback, core_logger)) {
+                                for (const std::size_t j : backoff_route_job_indices) {
+                                    route_cancelled[route_jobs[j].item_index] = true;
+                                }
+                            } else {
+                                for (const std::size_t j : backoff_route_job_indices) {
+                                    const auto& job = route_jobs[j];
+                                    const std::size_t idx = job.item_index;
+                                    if (stop_flag.load()) {
+                                        route_cancelled[idx] = true;
+                                        continue;
+                                    }
+                                    try {
+                                        routed_selections[idx] = run_route_job(*clients.front(), job);
+                                    } catch (const BackoffError& ex) {
+                                        if (core_logger) {
+                                            core_logger->warn("Folder-tree routing hit rate limit again for '{}': {}",
+                                                              items[idx].entry.file_name, ex.what());
+                                        }
+                                        items[idx].fatal_error_ptr = std::current_exception();
+                                        break;
+                                    } catch (const std::exception& ex) {
+                                        if (core_logger) {
+                                            core_logger->warn("Folder-tree routing LLM failed for '{}': {}",
+                                                              items[idx].entry.file_name, ex.what());
+                                        }
+                                    } catch (...) {
+                                        items[idx].fatal_error_ptr = std::current_exception();
+                                        break;
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    // Commit routing results sequentially on coordinator thread
+                    for (std::size_t i = 0; i < items.size(); ++i) {
+                        auto& item = items[i];
+                        if (!item.needs_route || !item.resolved || item.resolved->taxonomy_id == -1 ||
+                            item.resolved->category.empty() || item.fatal_error_ptr) {
+                            continue;
+                        }
+                        if (route_cancelled[i]) {
+                            item.resolved.reset();
+                            item.cancelled = true;
+                            continue;
+                        }
+                        if (!routed_selections[i]) {
+                            if (progress_callback) {
+                                progress_callback(fmt::format("[LLM-ERROR] {} (no valid target folder)",
+                                                              item.entry.file_name));
+                            }
+                            item.resolved = DatabaseManager::ResolvedCategory{-1, "", ""};
+                            continue;
+                        }
+                        const std::string analysis_root =
+                            settings.get_sort_folder().empty() ? item.dir_path : settings.get_sort_folder();
+                        const std::string destination_root =
+                            settings.get_effective_destination_folder(analysis_root);
+                        const auto& catalog = catalogs.at(destination_root);
+                        const auto& structure_profile = structure_profiles.at(destination_root);
+                        const auto current_planning = allow_new_folders
+                            ? reservations.planning_catalog(destination_root, catalog)
+                            : catalog;
+                        const FolderTreeProposalContext prop_ctx{
+                            destination_root, current_planning, catalog, structure_profile,
+                            reservations, allow_new_folders, core_logger, item.entry.file_name};
+                        const auto validated = validate_folder_tree_proposal(
+                            prop_ctx, *routed_selections[i]);
+                        if (!validated) {
+                            if (progress_callback) {
+                                progress_callback(fmt::format("[LLM-ERROR] {} (no valid target folder)",
+                                                              item.entry.file_name));
+                            }
+                            item.resolved = DatabaseManager::ResolvedCategory{-1, "", ""};
+                            continue;
+                        }
+                        auto selection = *validated;
+                        if (allow_new_folders && selection.suggested_new) {
+                            reservations.reserve(destination_root, selection.relative_path);
+                        }
+                        const auto best_existing = FolderTreeCatalog::best_semantic_match(
+                            catalog, item.resolved->category, item.resolved->subcategory);
+                        DatabaseManager::FolderTreeRoutingRecord record;
+                        record.destination_root = destination_root;
+                        record.tree_fingerprint = catalog.fingerprint();
+                        record.allow_new_folders = allow_new_folders;
+                        record.semantic_category = item.resolved->category;
+                        record.semantic_subcategory = item.resolved->subcategory;
+                        record.semantic_target_folder = FolderTreeCatalog::semantic_target_path(
+                            item.resolved->category, item.resolved->subcategory);
+                        if (best_existing) {
+                            record.best_existing_folder = best_existing->entry.relative_path;
+                            record.best_existing_score = best_existing->score;
+                        }
+                        record.target_folder_relative_path = selection.relative_path;
+                        record.target_folder_suggested_new = selection.suggested_new;
+                        record.target_folder_exists = selection.exists;
+                        db_manager.insert_or_update_folder_tree_routing(
+                            item.entry.file_name, file_type_cache_label(item.entry.type),
+                            item.dir_path, record);
+
+                        auto routed = semantic_for_selected_folder(db_manager, *item.resolved, selection);
+                        routed.target_folder_relative_path = selection.relative_path;
+                        routed.folder_tree_routing_explanation = FolderTreeRoutingExplanation::build({
+                            routed.category, routed.subcategory,
+                            FolderTreeCatalog::semantic_target_path(routed.category, routed.subcategory),
+                            selection, best_existing, structure_profile
+                        });
+                        routed.folder_tree_mode = true;
+                        routed.target_folder_suggested_new = selection.suggested_new;
+                        routed.target_folder_exists = selection.exists;
+                        routed.folder_tree_allow_new_folders = allow_new_folders;
+                        item.resolved = std::move(routed);
+                        emit_progress_message(progress_callback,
+                                              route_cache_hits[i] ? "ROUTE-CACHE" : "ROUTE",
+                                              item.entry.file_name, *item.resolved,
+                                              item.display_path, item.prompt_path_display);
+                    }
+                }
+
+                // Commit storage, callbacks, and results in input order
+                for (auto& item : items) {
+                    if (item.fatal_error_ptr) {
+                        std::rethrow_exception(item.fatal_error_ptr);
+                    }
+                    if (!item.resolved) {
+                        if (!item.cancelled && completion_callback) {
+                            completion_callback(item.entry);
+                        }
+                        continue;
+                    }
+                    const auto& resolved = *item.resolved;
+                    if (auto retry = handle_empty_result(item.entry, item.dir_path, resolved,
+                                                         use_consistency_hints, is_local_llm,
+                                                         recategorization_callback)) {
+                        categorized.push_back(*retry);
+                        if (result_callback) {
+                            result_callback(*retry);
+                        }
+                        if (completion_callback) {
+                            completion_callback(item.entry);
+                        }
+                        continue;
+                    }
+                    if (resolved.taxonomy_id != -1 && !resolved.category.empty() && !resolved.subcategory.empty()) {
+                        update_storage_with_result(item.entry, item.dir_path, resolved,
+                                                   use_consistency_hints, item.suggested_name, session_history);
+                    }
+                    const auto display_resolved =
+                        db_manager.localize_category(resolved, settings.get_category_language());
+                    CategorizedFile result{item.dir_path, item.entry.file_name, item.entry.type,
+                                           display_resolved.category, display_resolved.subcategory,
+                                           resolved.taxonomy_id};
+                    result.used_consistency_hints = use_consistency_hints;
+                    result.suggested_name = item.suggested_name;
+                    result.canonical_category = resolved.category;
+                    result.canonical_subcategory = resolved.subcategory;
+                    result.learning_context = extract_learning_context_text(item.prompt_path);
+                    result.target_folder_relative_path = resolved.target_folder_relative_path;
+                    result.folder_tree_routing_explanation = resolved.folder_tree_routing_explanation;
+                    result.folder_tree_mode = resolved.folder_tree_mode;
+                    result.target_folder_suggested_new = resolved.target_folder_suggested_new;
+                    result.target_folder_exists = resolved.target_folder_exists;
+                    result.folder_tree_allow_new_folders = resolved.folder_tree_allow_new_folders;
+                    categorized.push_back(std::move(result));
+                    if (result_callback) {
+                        result_callback(categorized.back());
+                    }
+                    if (completion_callback) {
+                        completion_callback(item.entry);
+                    }
+                }
+            }
+
+            return categorized;
+        }
+        llm = std::move(clients.front());
+    }
     std::chrono::steady_clock::time_point next_remote_request = std::chrono::steady_clock::now();
     RemoteThrottleCallback remote_throttle_callback;
     if (remote_requests_per_minute > 0) {
@@ -1325,25 +2131,10 @@ DatabaseManager::ResolvedCategory CategorizationService::route_semantic_category
 
     auto validate_proposal = [&](FolderTreeCatalog::Selection selection)
         -> std::optional<FolderTreeCatalog::Selection> {
-        if (!selection.suggested_new) return selection;
-        selection = reuse_pending_proposal(std::move(selection));
-        // Resolve equivalent proposals before allocation, including exhausted numeric ranges.
-        std::optional<FolderTreeCatalog::Catalog> physical_siblings;
-        const auto inventory = [&](std::string_view parent)
-            -> std::optional<std::vector<FolderTreeCatalog::Entry>> {
-            std::string error;
-            physical_siblings = FolderTreeCatalog::scan_direct_children(
-                Utils::utf8_to_path(destination_root), parent, &error);
-            if (!physical_siblings) {
-                if (core_logger) core_logger->warn("Cannot inspect allocation siblings in '{}': {}", parent, error);
-                return std::nullopt;
-            }
-            return physical_siblings->entries();
-        };
-        const auto allocated = FolderStructurePattern::allocate_proposed_path(
-            planning_catalog, selection.relative_path, inventory);
-        return allocated && physical_siblings
-            ? FolderTreeCatalog::resolve_target_path(*allocated, *physical_siblings, allow_new) : std::nullopt;
+        const FolderTreeProposalContext prop_ctx{
+            destination_root, planning_catalog, catalog, structure_profile,
+            routing_plan, allow_new, core_logger, display_name};
+        return validate_folder_tree_proposal(prop_ctx, std::move(selection));
     };
 
     if (auto cached = db_manager.get_folder_tree_routing(display_name,
@@ -1460,101 +2251,16 @@ DatabaseManager::ResolvedCategory CategorizationService::categorize_via_llm(
     try {
         const std::string category_subcategory =
             run_llm_with_timeout(llm, prompt_name, prompt_path, file_type, is_local_llm, consistency_context);
-        if (CategorizationResponseParser::is_category_abstention(category_subcategory)) {
-            if (progress_callback) progress_callback(fmt::format(
-                "[LLM-ERROR] {} (no suitable permitted category; left unassigned)", display_name));
-            return DatabaseManager::ResolvedCategory{-1, "", ""};
-        }
-        auto [category, subcategory] =
-            CategorizationResponseParser::split_category_subcategory(category_subcategory);
-        if (CategorizationResponseParser::is_category_abstention(category)) {
-            return DatabaseManager::ResolvedCategory{-1, "", ""};
-        }
-
-        const auto allowed_categories = settings.get_allowed_categories();
-        const auto allowed_subcategories_by_category = settings.get_allowed_subcategories_by_category();
-        const auto effective_allowed_categories =
-            allowed_categories_for_whitelist(allowed_categories, allowed_subcategories_by_category);
-        const bool prefer_stable_taxonomy = settings.get_use_consistency_hints();
-        const std::string original_category = category;
-        const std::string original_subcategory = subcategory;
-        std::tie(category, subcategory) = normalize_image_category_labels(prompt_name,
-                                                                          file_type,
-                                                                          category,
-                                                                          subcategory,
-                                                                          settings.get_effective_use_whitelist(),
-                                                                          effective_allowed_categories,
-                                                                          prefer_stable_taxonomy);
-        if (core_logger &&
-            (category != original_category || subcategory != original_subcategory)) {
-            core_logger->info("Normalized image category for '{}' from '{}'/'{}' to '{}'/'{}'",
-                              display_name,
-                              original_category,
-                              original_subcategory,
-                              category,
-                              subcategory);
-        }
-        const std::string pre_document_category = category;
-        const std::string pre_document_subcategory = subcategory;
-        std::tie(category, subcategory) = normalize_document_category_labels(prompt_name,
-                                                                             file_type,
-                                                                             category,
-                                                                             subcategory,
-                                                                             settings.get_effective_use_whitelist(),
-                                                                             prefer_stable_taxonomy);
-        if (core_logger &&
-            (category != pre_document_category || subcategory != pre_document_subcategory)) {
-            core_logger->info("Normalized document category for '{}' from '{}'/'{}' to '{}'/'{}'",
-                              display_name,
-                              pre_document_category,
-                              pre_document_subcategory,
-                              category,
-                              subcategory);
-        }
-        const std::string pre_artifact_category = category;
-        const std::string pre_artifact_subcategory = subcategory;
-        std::tie(category, subcategory) = normalize_artifact_category_labels(prompt_name,
-                                                                             file_type,
-                                                                             category,
-                                                                             subcategory,
-                                                                             settings.get_effective_use_whitelist());
-        if (core_logger &&
-            (category != pre_artifact_category || subcategory != pre_artifact_subcategory)) {
-            core_logger->info("Normalized artifact category for '{}' from '{}'/'{}' to '{}'/'{}'",
-                              display_name,
-                              pre_artifact_category,
-                              pre_artifact_subcategory,
-                              category,
-                              subcategory);
-        }
-        if (!match_whitelist_labels(category, subcategory, settings)) {
-            if (progress_callback) progress_callback(fmt::format(
-                "[LLM-ERROR] {} (answer outside the active whitelist; left unassigned)", display_name));
-            return DatabaseManager::ResolvedCategory{-1, "", ""};
-        }
-        auto resolved = settings.get_effective_use_whitelist()
-            ? db_manager.resolve_literal_category(category, subcategory)
-            : db_manager.resolve_category(category, subcategory);
-        resolved = prefer_learned_candidate_for_generic_result(resolved, prompt_name, prompt_path, file_type);
-        const auto validation = CategorizationResponseParser::validate_labels(resolved.category,
-                                                                              resolved.subcategory);
-        if (!validation.valid) {
-            if (progress_callback) {
-                progress_callback(fmt::format("[LLM-ERROR] {} (invalid category/subcategory: {})",
-                                              display_name,
-                                              validation.error));
-            }
-            if (core_logger) {
-                core_logger->warn("Invalid LLM output for '{}': {} (cat='{}', sub='{}')",
-                                  display_name,
-                                  validation.error,
-                                  resolved.category,
-                                  resolved.subcategory);
-            }
-            return DatabaseManager::ResolvedCategory{-1, "", ""};
-        }
-        if (resolved.category.empty()) {
-            resolved.category = "Uncategorized";
+        const auto apply_learned = [&](const DatabaseManager::ResolvedCategory& candidate) {
+            return prefer_learned_candidate_for_generic_result(
+                candidate, prompt_name, prompt_path, file_type);
+        };
+        const LlmResponseValidationContext ctx{
+            display_name, prompt_name, file_type,
+            settings, db_manager, core_logger, progress_callback, apply_learned};
+        auto resolved = normalize_and_validate_llm_response(ctx, category_subcategory);
+        if (resolved.taxonomy_id == -1) {
+            return resolved;
         }
         const auto display_resolved = localize_resolved_category(llm, resolved);
         emit_progress_message(progress_callback, "AI", display_name, display_resolved, display_path, prompt_path);
@@ -1741,24 +2447,9 @@ std::optional<CategorizedFile> CategorizationService::categorize_single_entry(
                                                       routing_plan);
             break;
         } catch (const BackoffError& backoff) {
-            const int wait_seconds = backoff.retry_after_seconds() > 0 ? backoff.retry_after_seconds() : 60;
-            if (progress_callback) {
-                progress_callback(fmt::format(
-                    "[REMOTE] Rate limit hit. Waiting {}s before retrying {}...",
-                    wait_seconds,
-                    entry.file_name));
-            }
-            if (core_logger) {
-                core_logger->warn("Rate limit hit for '{}'; retrying in {}s", entry.file_name, wait_seconds);
-            }
-            for (int remaining = wait_seconds; remaining > 0; --remaining) {
-                if (stop_flag.load()) {
-                    return std::nullopt;
-                }
-                if (progress_callback && (remaining % 10 == 0 || remaining <= 3)) {
-                    progress_callback(fmt::format("[REMOTE] Retrying {} in {}s...", entry.file_name, remaining));
-                }
-                sleep_for_categorization(std::chrono::seconds(1));
+            if (!wait_for_backoff(backoff.retry_after_seconds(), entry.file_name,
+                                  stop_flag, progress_callback, core_logger)) {
+                return std::nullopt;
             }
             if (retried_after_backoff) {
                 throw;

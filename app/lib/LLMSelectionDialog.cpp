@@ -574,6 +574,38 @@ void LLMSelectionDialog::setup_ui()
     layout->addWidget(downloads_container);
     downloads_container->setVisible(false);
 
+    auto* concurrency_group = new QGroupBox(tr("Concurrency"), content);
+    concurrency_group->setObjectName(QStringLiteral("concurrencySection"));
+    auto* workers_layout = new QHBoxLayout(concurrency_group);
+    workers_layout->setSpacing(8);
+    auto* visual_workers_label = new QLabel(tr("Parallel visual workers"), concurrency_group);
+    visual_workers_combo = new QComboBox(concurrency_group);
+    visual_workers_combo->setObjectName(QStringLiteral("visualWorkersCombo"));
+    visual_workers_combo->addItem(tr("Auto"), 0);
+    for (int n : {1, 2, 3, 4, 5, 6, 7, 8}) {
+        visual_workers_combo->addItem(QString::number(n), n);
+    }
+    const int saved_visual_workers_idx =
+        visual_workers_combo->findData(settings.get_visual_concurrent_workers());
+    visual_workers_combo->setCurrentIndex(saved_visual_workers_idx >= 0 ? saved_visual_workers_idx : 0);
+    auto* llm_workers_label = new QLabel(tr("Parallel categorization workers"), concurrency_group);
+    llm_workers_combo = new QComboBox(concurrency_group);
+    llm_workers_combo->setObjectName(QStringLiteral("llmWorkersCombo"));
+    llm_workers_combo->addItem(tr("Auto"), 0);
+    for (int n : {1, 2, 3, 4, 5, 6, 7, 8}) {
+        llm_workers_combo->addItem(QString::number(n), n);
+    }
+    const int saved_llm_workers_idx =
+        llm_workers_combo->findData(settings.get_llm_concurrent_requests());
+    llm_workers_combo->setCurrentIndex(saved_llm_workers_idx >= 0 ? saved_llm_workers_idx : 0);
+    workers_layout->addWidget(visual_workers_label);
+    workers_layout->addWidget(visual_workers_combo);
+    workers_layout->addSpacing(12);
+    workers_layout->addWidget(llm_workers_label);
+    workers_layout->addWidget(llm_workers_combo);
+    workers_layout->addStretch(1);
+    layout->addWidget(concurrency_group);
+
     button_box = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, this);
     ok_button = button_box->button(QDialogButtonBox::Ok);
 
@@ -858,6 +890,18 @@ std::string LLMSelectionDialog::get_selected_visual_model_id() const
         return std::string(descriptor->id);
     }
     return std::string();
+}
+
+int LLMSelectionDialog::get_visual_concurrent_workers() const
+{
+    return visual_workers_combo ? visual_workers_combo->currentData().toInt()
+                                : settings.get_visual_concurrent_workers();
+}
+
+int LLMSelectionDialog::get_llm_concurrent_requests() const
+{
+    return llm_workers_combo ? llm_workers_combo->currentData().toInt()
+                             : settings.get_llm_concurrent_requests();
 }
 
 

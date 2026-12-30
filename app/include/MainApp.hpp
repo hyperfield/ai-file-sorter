@@ -28,6 +28,7 @@
 #include <QMenu>
 #include <QAction>
 #include <QActionGroup>
+#include <mutex>
 
 #include "Language.hpp"
 
@@ -732,6 +733,7 @@ private:
     std::string last_storage_provider_notice_key_;
     std::optional<std::string> backend_status_probe_backend_key_;
     std::optional<std::string> backend_status_probe_cpu_backend_label_;
+    std::mutex text_cpu_fallback_mutex_;
     std::optional<bool> text_cpu_fallback_choice_;
     std::optional<bool> visual_cpu_fallback_choice_;
     std::optional<bool> continue_without_visual_analysis_choice_;
