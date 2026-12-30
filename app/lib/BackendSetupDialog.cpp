@@ -395,7 +395,8 @@ void BackendSetupDialog::prepare_native_archive(const std::filesystem::path& arc
                 std::error_code cleanup_error;
                 std::filesystem::remove_all(destination, cleanup_error);
             }
-            post([message = QString::fromUtf8(error.what())](auto& dialog) {
+            const QString message = QString::fromUtf8(error.what());
+            post([message](BackendSetupDialog& dialog) {
                 dialog.installing_ = false;
                 dialog.show_failure(message);
             });
@@ -440,7 +441,8 @@ void BackendSetupDialog::installer_finished(int exit_code)
                     .schedule_install(backend, staging_directory_);
                 post([](auto& dialog) { dialog.finish_installation(); });
             } catch (const std::exception& error) {
-                post([message = QString::fromUtf8(error.what())](auto& dialog) {
+                const QString message = QString::fromUtf8(error.what());
+                post([message](BackendSetupDialog& dialog) {
                     dialog.installing_ = false;
                     dialog.show_failure(message);
                 });

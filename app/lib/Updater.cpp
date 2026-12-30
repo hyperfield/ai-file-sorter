@@ -263,7 +263,8 @@ void Updater::begin()
                 }, Qt::QueuedConnection);
             }
         } catch (const std::exception &e) {
-            QMetaObject::invokeMethod(QApplication::instance(), [msg = std::string(e.what())]() {
+            const std::string msg(e.what());
+            QMetaObject::invokeMethod(QApplication::instance(), [msg]() {
                 updater_log(spdlog::level::err, "Updater encountered an error: {}", msg);
             }, Qt::QueuedConnection);
         }
