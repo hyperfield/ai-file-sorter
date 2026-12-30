@@ -216,88 +216,82 @@ TEST_CASE("LlavaImageAnalyzer downscale_image_to_max_edge preserves native size 
     CHECK(decoded.height() == 150);
 }
 
-TEST_CASE("LlavaImageAnalyzer packs RGB888 rows tightly for aligned and non-packed images") {
-    SECTION("Odd-width 13x7 RGB888 with Qt row padding") {
-        QImage img(13, 7, QImage::Format_RGB888);
-        REQUIRE(img.bytesPerLine() != img.width() * 3);
-        for (int y = 0; y < img.height(); ++y) {
-            for (int x = 0; x < img.width(); ++x) {
-                img.setPixelColor(x, y, QColor((x * 17) % 256, (y * 31) % 256, (x + y * 13) % 256));
-            }
+TEST_CASE("LlavaImageAnalyzer packs odd-width padded RGB888 rows tightly") {
+    QImage img(13, 7, QImage::Format_RGB888);
+    REQUIRE(img.bytesPerLine() != img.width() * 3);
+    for (int y = 0; y < img.height(); ++y) {
+        for (int x = 0; x < img.width(); ++x) {
+            img.setPixelColor(x, y, QColor((x * 17) % 256, (y * 31) % 256, (x + y * 13) % 256));
         }
-        int width = 0;
-        int height = 0;
-        const auto packed = LlavaImageAnalyzerTestAccess::pack_rgb888_pixels(img, width, height);
-        REQUIRE(width == 13);
-        REQUIRE(height == 7);
-        REQUIRE(packed.size() == 13u * 7u * 3u);
-        for (int y = 0; y < height; ++y) {
-            for (int x = 0; x < width; ++x) {
-                const std::size_t idx = (static_cast<std::size_t>(y) * 13u + static_cast<std::size_t>(x)) * 3u;
-                const QColor c = img.pixelColor(x, y);
-                CHECK(packed[idx + 0] == static_cast<unsigned char>(c.red()));
-                CHECK(packed[idx + 1] == static_cast<unsigned char>(c.green()));
-                CHECK(packed[idx + 2] == static_cast<unsigned char>(c.blue()));
-            }
+    }
+    int width = 0;
+    int height = 0;
+    const auto packed = LlavaImageAnalyzerTestAccess::pack_rgb888_pixels(img, width, height);
+    REQUIRE(width == 13);
+    REQUIRE(height == 7);
+    REQUIRE(packed.size() == 13u * 7u * 3u);
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            const std::size_t idx = (static_cast<std::size_t>(y) * 13u + static_cast<std::size_t>(x)) * 3u;
+            const QColor c = img.pixelColor(x, y);
+            CHECK(packed[idx + 0] == static_cast<unsigned char>(c.red()));
+            CHECK(packed[idx + 1] == static_cast<unsigned char>(c.green()));
+            CHECK(packed[idx + 2] == static_cast<unsigned char>(c.blue()));
         }
+    }
 #ifdef AI_FILE_SORTER_HAS_MTMD
-        int bm_w = 0;
-        int bm_h = 0;
-        const auto round_tripped =
-            LlavaImageAnalyzerTestAccess::round_trip_mtmd_bitmap_rgb888(img, bm_w, bm_h);
-        CHECK(bm_w == 13);
-        CHECK(bm_h == 7);
-        CHECK(round_tripped == packed);
+    int bm_w = 0;
+    int bm_h = 0;
+    const auto round_tripped =
+        LlavaImageAnalyzerTestAccess::round_trip_mtmd_bitmap_rgb888(img, bm_w, bm_h);
+    CHECK(bm_w == 13);
+    CHECK(bm_h == 7);
+    CHECK(round_tripped == packed);
 #endif
-    }
+}
 
-    SECTION("Tightly packed 4x4 RGB888") {
-        QImage img(4, 4, QImage::Format_RGB888);
-        REQUIRE(img.bytesPerLine() == img.width() * 3);
-        for (int y = 0; y < 4; ++y) {
-            for (int x = 0; x < 4; ++x) {
-                img.setPixelColor(x, y, QColor(10 + x * 40, 20 + y * 50, 200));
-            }
+TEST_CASE("LlavaImageAnalyzer preserves tightly packed 4x4 RGB888 rows") {
+    QImage img(4, 4, QImage::Format_RGB888);
+    REQUIRE(img.bytesPerLine() == img.width() * 3);
+    for (int y = 0; y < 4; ++y) {
+        for (int x = 0; x < 4; ++x) {
+            img.setPixelColor(x, y, QColor(10 + x * 40, 20 + y * 50, 200));
         }
-        int width = 0;
-        int height = 0;
-        const auto packed = LlavaImageAnalyzerTestAccess::pack_rgb888_pixels(img, width, height);
-        REQUIRE(width == 4);
-        REQUIRE(height == 4);
-        REQUIRE(packed.size() == 4u * 4u * 3u);
-        CHECK(packed[0] == 10);
-        CHECK(packed[1] == 20);
-        CHECK(packed[2] == 200);
+    }
+    int width = 0;
+    int height = 0;
+    const auto packed = LlavaImageAnalyzerTestAccess::pack_rgb888_pixels(img, width, height);
+    REQUIRE(width == 4);
+    REQUIRE(height == 4);
+    REQUIRE(packed.size() == 4u * 4u * 3u);
+    CHECK(packed[0] == 10);
+    CHECK(packed[1] == 20);
+    CHECK(packed[2] == 200);
 #ifdef AI_FILE_SORTER_HAS_MTMD
-        int bm_w = 0;
-        int bm_h = 0;
-        const auto round_tripped =
-            LlavaImageAnalyzerTestAccess::round_trip_mtmd_bitmap_rgb888(img, bm_w, bm_h);
-        CHECK(bm_w == 4);
-        CHECK(bm_h == 4);
-        CHECK(round_tripped == packed);
+    int bm_w = 0;
+    int bm_h = 0;
+    const auto round_tripped =
+        LlavaImageAnalyzerTestAccess::round_trip_mtmd_bitmap_rgb888(img, bm_w, bm_h);
+    CHECK(bm_w == 4);
+    CHECK(bm_h == 4);
+    CHECK(round_tripped == packed);
 #endif
-    }
+}
 
-    SECTION("ARGB32 with alpha converts to RGB888") {
-        QImage img(5, 3, QImage::Format_ARGB32);
-        img.fill(QColor(12, 34, 56, 128));
-        int width = 0;
-        int height = 0;
-        const auto packed = LlavaImageAnalyzerTestAccess::pack_rgb888_pixels(img, width, height);
-        REQUIRE(width == 5);
-        REQUIRE(height == 3);
-        REQUIRE(packed.size() == 5u * 3u * 3u);
-        CHECK(packed[0] == 12);
-        CHECK(packed[1] == 34);
-        CHECK(packed[2] == 56);
-    }
+TEST_CASE("LlavaImageAnalyzer converts ARGB32 to RGB888 and rejects null images") {
+    QImage img(5, 3, QImage::Format_ARGB32);
+    img.fill(QColor(12, 34, 56, 128));
+    int width = 0;
+    int height = 0;
+    const auto packed = LlavaImageAnalyzerTestAccess::pack_rgb888_pixels(img, width, height);
+    REQUIRE(width == 5);
+    REQUIRE(height == 3);
+    REQUIRE(packed.size() == 5u * 3u * 3u);
+    CHECK(packed[0] == 12);
+    CHECK(packed[1] == 34);
+    CHECK(packed[2] == 56);
 
-    SECTION("Null image throws") {
-        int width = 0;
-        int height = 0;
-        CHECK_THROWS(LlavaImageAnalyzerTestAccess::pack_rgb888_pixels(QImage(), width, height));
-    }
+    CHECK_THROWS(LlavaImageAnalyzerTestAccess::pack_rgb888_pixels(QImage(), width, height));
 }
 
 #ifndef GGML_USE_METAL
