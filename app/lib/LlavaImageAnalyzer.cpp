@@ -79,6 +79,9 @@ namespace {
 constexpr int32_t kDefaultVisualCpuBatchSize = 512;
 constexpr int32_t kDefaultVisualGpuBatchSize = 512;
 constexpr int32_t kDefaultMetalVisualBatchSize = 1024;
+constexpr int32_t kDefaultVisualMaxEdge = 0;
+constexpr int32_t kMinVisualMaxEdge = 256;
+constexpr int32_t kMaxVisualMaxEdge = 4096;
 constexpr int32_t kVisualBatchRetrySize = 256;
 constexpr int32_t kVisualBatchEmergencySize = 128;
 constexpr int32_t kVisualReducedContextTokens = 2048;
@@ -846,6 +849,89 @@ std::optional<int32_t> extract_visual_block_count(const std::string& model_path)
     return extract_visual_block_count_from_scan(model_path);
 }
 
+int32_t resolve_visual_max_edge_impl() {
+    if (const char* raw = std::getenv("AI_FILE_SORTER_VISUAL_MAX_EDGE"); raw && *raw != '\0') {
+        while (std::isspace(static_cast<unsigned char>(*raw))) {
+            ++raw;
+        }
+        if (*raw == '\0') {
+            return kDefaultVisualMaxEdge;
+        }
+        errno = 0;
+        char* end_ptr = nullptr;
+        const long parsed = std::strtol(raw, &end_ptr, 10);
+        const int parse_errno = errno;
+        if (end_ptr != raw) {
+            while (end_ptr && std::isspace(static_cast<unsigned char>(*end_ptr))) {
+                ++end_ptr;
+            }
+            if (end_ptr && *end_ptr == '\0') {
+                if (parse_errno == ERANGE) {
+                    return parsed < 0 ? 0 : kMaxVisualMaxEdge;
+                }
+                if (parsed <= 0) {
+                    return 0;
+                }
+                if (parsed > kMaxVisualMaxEdge) {
+                    return kMaxVisualMaxEdge;
+                }
+                return std::clamp(static_cast<int32_t>(parsed), kMinVisualMaxEdge, kMaxVisualMaxEdge);
+            }
+        }
+    }
+    return kDefaultVisualMaxEdge;
+}
+
+QImage downscale_image_to_max_edge_impl(const QImage& image, int32_t max_edge) {
+    if (image.isNull() || max_edge <= 0) {
+        return image;
+    }
+    if (image.width() <= max_edge && image.height() <= max_edge) {
+        return image;
+    }
+    return image.scaled(max_edge, max_edge, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+}
+
+QImage to_rgb888_image(const QImage& image) {
+    if (image.isNull()) {
+        throw std::runtime_error("Cannot convert empty image to visual bitmap");
+    }
+    const QImage rgb = (image.format() == QImage::Format_RGB888)
+                           ? image
+                           : image.convertToFormat(QImage::Format_RGB888);
+    constexpr int kRgbChannels = 3;
+    if (rgb.isNull() || rgb.width() <= 0 || rgb.height() <= 0 ||
+        rgb.width() > INT_MAX / kRgbChannels || rgb.height() > INT_MAX) {
+        throw std::runtime_error("Could not convert image to RGB888 for visual analysis");
+    }
+    return rgb;
+}
+
+std::vector<unsigned char> pack_rgb888_rows(const QImage& rgb) {
+    const int width = rgb.width();
+    const int height = rgb.height();
+    const int row_bytes = width * 3;
+    std::vector<unsigned char> packed(static_cast<std::size_t>(row_bytes) *
+                                      static_cast<std::size_t>(height));
+    if (rgb.bytesPerLine() == row_bytes) {
+        std::memcpy(packed.data(), rgb.constBits(), packed.size());
+    } else {
+        for (int y = 0; y < height; ++y) {
+            std::memcpy(packed.data() + static_cast<std::size_t>(y) * static_cast<std::size_t>(row_bytes),
+                        rgb.constScanLine(y),
+                        static_cast<std::size_t>(row_bytes));
+        }
+    }
+    return packed;
+}
+
+std::vector<unsigned char> pack_rgb888_pixels_impl(const QImage& image, int& width, int& height) {
+    const QImage rgb = to_rgb888_image(image);
+    width = rgb.width();
+    height = rgb.height();
+    return pack_rgb888_rows(rgb);
+}
+
 struct VisualLayerMetrics {
     int32_t total_layers = 0;
     double bytes_per_layer = 0.0;
@@ -1130,19 +1216,26 @@ struct PreparedVisualInput {
     ChunkPtr chunks;
 };
 
-BitmapPtr bitmap_from_image(mtmd_context* vision_ctx, const QImage& image)
-{
-    QByteArray bytes;
-    if (!ImageDecodeUtils::encode_image_as_png_bytes(image, bytes)) {
-        throw std::runtime_error("Could not encode resized visual input");
+BitmapPtr bitmap_from_image(const QImage& image) {
+    const QImage rgb = to_rgb888_image(image);
+    const int width = rgb.width();
+    const int height = rgb.height();
+    const int row_bytes = width * 3;
+    mtmd_bitmap* raw_bitmap = nullptr;
+    if (rgb.bytesPerLine() == row_bytes) {
+        raw_bitmap = mtmd_bitmap_init(static_cast<uint32_t>(width),
+                                      static_cast<uint32_t>(height),
+                                      rgb.constBits());
+    } else {
+        const std::vector<unsigned char> packed = pack_rgb888_rows(rgb);
+        raw_bitmap = mtmd_bitmap_init(static_cast<uint32_t>(width),
+                                      static_cast<uint32_t>(height),
+                                      packed.data());
     }
-    auto wrapper = mtmd_helper_bitmap_init_from_buf(vision_ctx,
-        reinterpret_cast<const unsigned char*>(bytes.constData()),
-        static_cast<std::size_t>(bytes.size()), false, mtmd_helper_init_opt_default());
-    if (!wrapper.bitmap) {
-        throw std::runtime_error("Could not load resized visual input");
+    if (!raw_bitmap) {
+        throw std::runtime_error("Could not initialize mtmd_bitmap from RGB888 pixels");
     }
-    return BitmapPtr(wrapper.bitmap);
+    return BitmapPtr(raw_bitmap);
 }
 
 QImage bitmap_image_view(const mtmd_bitmap* bitmap)
@@ -1189,7 +1282,7 @@ PreparedVisualInput prepare_visual_input(mtmd_context* vision_ctx, mtmd_bitmap* 
     const auto original = bitmap_image_view(bitmap);
     const auto fitted = VisualInputBudget::fit(original, initial_tokens, output_tokens, context_tokens,
         [&](const QImage& candidate) {
-            auto resized = bitmap_from_image(vision_ctx, candidate);
+            auto resized = bitmap_from_image(candidate);
             const auto tokens = tokenize(resized.get());
             prepared.resized_bitmap = std::move(resized);
             return tokens;
@@ -1203,8 +1296,7 @@ PreparedVisualInput prepare_visual_input(mtmd_context* vision_ctx, mtmd_bitmap* 
 }
 
 
-BitmapPtr load_webp_bitmap_as_supported_image(mtmd_context* vision_ctx,
-                                              const std::string& image_path_utf8) {
+BitmapPtr load_webp_bitmap_as_supported_image(const std::string& image_path_utf8) {
     std::string decode_error;
     const QImage image = ImageDecodeUtils::decode_image_with_webp_fallback(
         QString::fromUtf8(image_path_utf8.c_str()),
@@ -1219,30 +1311,35 @@ BitmapPtr load_webp_bitmap_as_supported_image(mtmd_context* vision_ctx,
         throw ContentAnalysisUnavailable(message);
     }
 
-    QByteArray png_bytes;
-    if (!ImageDecodeUtils::encode_image_as_png_bytes(image, png_bytes)) {
-        throw std::runtime_error("Failed to transcode WebP image for visual analysis: " +
-                                 image_path_utf8);
-    }
-
-    auto loaded_bitmap = mtmd_helper_bitmap_init_from_buf(
-        vision_ctx,
-        reinterpret_cast<const unsigned char*>(png_bytes.constData()),
-        static_cast<size_t>(png_bytes.size()),
-        false,
-        mtmd_helper_init_opt_default());
-    return BitmapPtr(loaded_bitmap.bitmap);
+    return bitmap_from_image(image);
 }
 
 BitmapPtr load_visual_bitmap(mtmd_context* vision_ctx,
                              const std::filesystem::path& image_path,
-                             const std::string& image_path_utf8) {
+                             const std::string& image_path_utf8,
+                             int32_t max_edge) {
+    if (max_edge > 0) {
+        std::string decode_error;
+        QImage image = ImageDecodeUtils::decode_image_with_webp_fallback(
+            QString::fromUtf8(image_path_utf8.c_str()),
+            QSize(max_edge, max_edge),
+            &decode_error);
+        if (!image.isNull()) {
+            image = downscale_image_to_max_edge_impl(image, max_edge);
+            return bitmap_from_image(image);
+        }
+        if (auto logger = Logger::get_logger("core_logger")) {
+            logger->warn("Qt pre-scaled decode failed for '{}' ({}); falling back to native loader.",
+                         image_path_utf8, decode_error);
+        }
+    }
+
     if (path_extension_lower(image_path) == kWebpExtension) {
         if (auto logger = Logger::get_logger("core_logger")) {
-            logger->info("Transcoding WebP image '{}' to PNG bytes for visual analysis.",
+            logger->info("Loading WebP image '{}' directly as RGB888 bitmap for visual analysis.",
                          image_path_utf8);
         }
-        return load_webp_bitmap_as_supported_image(vision_ctx, image_path_utf8);
+        return load_webp_bitmap_as_supported_image(image_path_utf8);
     }
 
     auto loaded_bitmap =
@@ -1344,6 +1441,32 @@ bool can_transcode_webp_for_visual_analysis(const std::filesystem::path& path) {
     QByteArray png_bytes;
     return ImageDecodeUtils::encode_image_as_png_bytes(image, png_bytes) && !png_bytes.isEmpty();
 }
+
+int32_t resolve_visual_max_edge() {
+    return resolve_visual_max_edge_impl();
+}
+
+QImage downscale_image_to_max_edge(const QImage& image, int32_t max_edge) {
+    return downscale_image_to_max_edge_impl(image, max_edge);
+}
+
+std::vector<unsigned char> pack_rgb888_pixels(const QImage& image, int& width, int& height) {
+    return pack_rgb888_pixels_impl(image, width, height);
+}
+
+#ifdef AI_FILE_SORTER_HAS_MTMD
+std::vector<unsigned char> round_trip_mtmd_bitmap_rgb888(const QImage& image,
+                                                         int& width,
+                                                         int& height) {
+    BitmapPtr bitmap = bitmap_from_image(image);
+    width = static_cast<int>(mtmd_bitmap_get_nx(bitmap.get()));
+    height = static_cast<int>(mtmd_bitmap_get_ny(bitmap.get()));
+    const unsigned char* data = mtmd_bitmap_get_data(bitmap.get());
+    const std::size_t byte_count =
+        static_cast<std::size_t>(width) * static_cast<std::size_t>(height) * 3u;
+    return std::vector<unsigned char>(data, data + byte_count);
+}
+#endif
 }
 #endif
 
@@ -1665,7 +1788,8 @@ ImageAnalysisResult LlavaImageAnalyzer::analyze(const std::filesystem::path& ima
     const auto analysis_started = std::chrono::steady_clock::now();
     const std::string image_path_utf8 = Utils::path_to_utf8(image_path);
     const auto bitmap_started = std::chrono::steady_clock::now();
-    BitmapPtr bitmap = load_visual_bitmap(vision_ctx_, image_path, image_path_utf8);
+    const int32_t max_edge = resolve_visual_max_edge_impl();
+    BitmapPtr bitmap = load_visual_bitmap(vision_ctx_, image_path, image_path_utf8, max_edge);
     if (!bitmap) {
         throw ContentAnalysisUnavailable("Failed to load image for visual analysis: " + image_path_utf8);
     }
