@@ -1,8 +1,12 @@
 #include <catch2/catch_test_macros.hpp>
 
 #include "LlavaImageAnalyzer.hpp"
+#include "ImageDecodeUtils.hpp"
 #include "TestHelpers.hpp"
 #include "TestHooks.hpp"
+
+#include <QColor>
+#include <QImage>
 
 #include <array>
 #include <cstddef>
@@ -130,6 +134,170 @@ TEST_CASE("LlavaImageAnalyzer decodes WebP through runtime fallback for visual a
     out.close();
 
     CHECK(LlavaImageAnalyzerTestAccess::can_transcode_webp_for_visual_analysis(webp_path));
+}
+
+TEST_CASE("LlavaImageAnalyzer resolve_visual_max_edge defaults to 0 and clamps opt-in overrides") {
+    {
+        EnvVarGuard env("AI_FILE_SORTER_VISUAL_MAX_EDGE", std::nullopt);
+        CHECK(LlavaImageAnalyzerTestAccess::resolve_visual_max_edge() == 0);
+    }
+    {
+        EnvVarGuard env("AI_FILE_SORTER_VISUAL_MAX_EDGE", "0");
+        CHECK(LlavaImageAnalyzerTestAccess::resolve_visual_max_edge() == 0);
+    }
+    {
+        EnvVarGuard env("AI_FILE_SORTER_VISUAL_MAX_EDGE", "-512");
+        CHECK(LlavaImageAnalyzerTestAccess::resolve_visual_max_edge() == 0);
+    }
+    {
+        EnvVarGuard env("AI_FILE_SORTER_VISUAL_MAX_EDGE", "128");
+        CHECK(LlavaImageAnalyzerTestAccess::resolve_visual_max_edge() == 256);
+    }
+    {
+        EnvVarGuard env("AI_FILE_SORTER_VISUAL_MAX_EDGE", "1024");
+        CHECK(LlavaImageAnalyzerTestAccess::resolve_visual_max_edge() == 1024);
+    }
+    {
+        EnvVarGuard env("AI_FILE_SORTER_VISUAL_MAX_EDGE", "8192");
+        CHECK(LlavaImageAnalyzerTestAccess::resolve_visual_max_edge() == 4096);
+    }
+    {
+        EnvVarGuard env("AI_FILE_SORTER_VISUAL_MAX_EDGE", "99999999999999999999");
+        CHECK(LlavaImageAnalyzerTestAccess::resolve_visual_max_edge() == 4096);
+    }
+    {
+        EnvVarGuard env("AI_FILE_SORTER_VISUAL_MAX_EDGE", "-99999999999999999999");
+        CHECK(LlavaImageAnalyzerTestAccess::resolve_visual_max_edge() == 0);
+    }
+    {
+        EnvVarGuard env("AI_FILE_SORTER_VISUAL_MAX_EDGE", "   ");
+        CHECK(LlavaImageAnalyzerTestAccess::resolve_visual_max_edge() == 0);
+    }
+    {
+        EnvVarGuard env("AI_FILE_SORTER_VISUAL_MAX_EDGE", "not-a-number");
+        CHECK(LlavaImageAnalyzerTestAccess::resolve_visual_max_edge() == 0);
+    }
+    {
+        EnvVarGuard env("AI_FILE_SORTER_VISUAL_MAX_EDGE", "1024px");
+        CHECK(LlavaImageAnalyzerTestAccess::resolve_visual_max_edge() == 0);
+    }
+    {
+        EnvVarGuard env("AI_FILE_SORTER_VISUAL_MAX_EDGE", " 768 ");
+        CHECK(LlavaImageAnalyzerTestAccess::resolve_visual_max_edge() == 768);
+    }
+}
+
+TEST_CASE("LlavaImageAnalyzer downscale_image_to_max_edge preserves native size when disabled or fitting") {
+    const QImage wide(1600, 800, QImage::Format_RGB888);
+
+    const QImage disabled = LlavaImageAnalyzerTestAccess::downscale_image_to_max_edge(wide, 0);
+    CHECK(disabled.width() == 1600);
+    CHECK(disabled.height() == 800);
+
+    const QImage fitting = LlavaImageAnalyzerTestAccess::downscale_image_to_max_edge(wide, 2000);
+    CHECK(fitting.width() == 1600);
+    CHECK(fitting.height() == 800);
+
+    const QImage scaled = LlavaImageAnalyzerTestAccess::downscale_image_to_max_edge(wide, 800);
+    CHECK(scaled.width() == 800);
+    CHECK(scaled.height() == 400);
+
+    TempDir temp;
+    const auto small_png = temp.path() / "small.png";
+    QImage small(200, 150, QImage::Format_RGB888);
+    small.fill(QColor(40, 80, 120));
+    REQUIRE(small.save(QString::fromStdString(Utils::path_to_utf8(small_png)), "PNG"));
+
+    std::string decode_error;
+    const QImage decoded = ImageDecodeUtils::decode_image_with_webp_fallback(
+        QString::fromStdString(Utils::path_to_utf8(small_png)), QSize(1024, 1024), &decode_error);
+    REQUIRE_FALSE(decoded.isNull());
+    CHECK(decoded.width() == 200);
+    CHECK(decoded.height() == 150);
+}
+
+TEST_CASE("LlavaImageAnalyzer packs RGB888 rows tightly for aligned and non-packed images") {
+    SECTION("Odd-width 13x7 RGB888 with Qt row padding") {
+        QImage img(13, 7, QImage::Format_RGB888);
+        REQUIRE(img.bytesPerLine() != img.width() * 3);
+        for (int y = 0; y < img.height(); ++y) {
+            for (int x = 0; x < img.width(); ++x) {
+                img.setPixelColor(x, y, QColor((x * 17) % 256, (y * 31) % 256, (x + y * 13) % 256));
+            }
+        }
+        int width = 0;
+        int height = 0;
+        const auto packed = LlavaImageAnalyzerTestAccess::pack_rgb888_pixels(img, width, height);
+        REQUIRE(width == 13);
+        REQUIRE(height == 7);
+        REQUIRE(packed.size() == 13u * 7u * 3u);
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                const std::size_t idx = (static_cast<std::size_t>(y) * 13u + static_cast<std::size_t>(x)) * 3u;
+                const QColor c = img.pixelColor(x, y);
+                CHECK(packed[idx + 0] == static_cast<unsigned char>(c.red()));
+                CHECK(packed[idx + 1] == static_cast<unsigned char>(c.green()));
+                CHECK(packed[idx + 2] == static_cast<unsigned char>(c.blue()));
+            }
+        }
+#ifdef AI_FILE_SORTER_HAS_MTMD
+        int bm_w = 0;
+        int bm_h = 0;
+        const auto round_tripped =
+            LlavaImageAnalyzerTestAccess::round_trip_mtmd_bitmap_rgb888(img, bm_w, bm_h);
+        CHECK(bm_w == 13);
+        CHECK(bm_h == 7);
+        CHECK(round_tripped == packed);
+#endif
+    }
+
+    SECTION("Tightly packed 4x4 RGB888") {
+        QImage img(4, 4, QImage::Format_RGB888);
+        REQUIRE(img.bytesPerLine() == img.width() * 3);
+        for (int y = 0; y < 4; ++y) {
+            for (int x = 0; x < 4; ++x) {
+                img.setPixelColor(x, y, QColor(10 + x * 40, 20 + y * 50, 200));
+            }
+        }
+        int width = 0;
+        int height = 0;
+        const auto packed = LlavaImageAnalyzerTestAccess::pack_rgb888_pixels(img, width, height);
+        REQUIRE(width == 4);
+        REQUIRE(height == 4);
+        REQUIRE(packed.size() == 4u * 4u * 3u);
+        CHECK(packed[0] == 10);
+        CHECK(packed[1] == 20);
+        CHECK(packed[2] == 200);
+#ifdef AI_FILE_SORTER_HAS_MTMD
+        int bm_w = 0;
+        int bm_h = 0;
+        const auto round_tripped =
+            LlavaImageAnalyzerTestAccess::round_trip_mtmd_bitmap_rgb888(img, bm_w, bm_h);
+        CHECK(bm_w == 4);
+        CHECK(bm_h == 4);
+        CHECK(round_tripped == packed);
+#endif
+    }
+
+    SECTION("ARGB32 with alpha converts to RGB888") {
+        QImage img(5, 3, QImage::Format_ARGB32);
+        img.fill(QColor(12, 34, 56, 128));
+        int width = 0;
+        int height = 0;
+        const auto packed = LlavaImageAnalyzerTestAccess::pack_rgb888_pixels(img, width, height);
+        REQUIRE(width == 5);
+        REQUIRE(height == 3);
+        REQUIRE(packed.size() == 5u * 3u * 3u);
+        CHECK(packed[0] == 12);
+        CHECK(packed[1] == 34);
+        CHECK(packed[2] == 56);
+    }
+
+    SECTION("Null image throws") {
+        int width = 0;
+        int height = 0;
+        CHECK_THROWS(LlavaImageAnalyzerTestAccess::pack_rgb888_pixels(QImage(), width, height));
+    }
 }
 
 #ifndef GGML_USE_METAL

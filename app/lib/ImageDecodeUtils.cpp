@@ -27,6 +27,9 @@ QSize scaled_decode_size(const QSize& original_size, const QSize& max_size)
     if (!original_size.isValid() || !max_size.isValid()) {
         return {};
     }
+    if (original_size.width() <= max_size.width() && original_size.height() <= max_size.height()) {
+        return {};
+    }
 
     return original_size.scaled(max_size, Qt::KeepAspectRatio);
 }

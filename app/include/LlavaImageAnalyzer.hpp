@@ -12,6 +12,8 @@
 #include <string_view>
 #include <vector>
 
+class QImage;
+
 #ifdef AI_FILE_SORTER_HAS_MTMD
 #include "ggml.h"
 
@@ -246,5 +248,35 @@ std::string filename_user_prompt(VisualPromptPolicy policy, std::string_view des
  * @return True when the file can be decoded and encoded as PNG bytes.
  */
 bool can_transcode_webp_for_visual_analysis(const std::filesystem::path& path);
+/**
+ * @brief Resolves the optional pre-downscale max edge from `AI_FILE_SORTER_VISUAL_MAX_EDGE`.
+ * @return `0` by default (preserving native resolution), or clamped value in `[256, 4096]`.
+ */
+int32_t resolve_visual_max_edge();
+/**
+ * @brief Downscales an image only when `max_edge > 0` and either dimension exceeds it.
+ * @param image Source image.
+ * @param max_edge Maximum allowed edge in pixels, or `<= 0` to keep original dimensions.
+ * @return Original image when no scaling is needed, otherwise an aspect-preserving copy.
+ */
+QImage downscale_image_to_max_edge(const QImage& image, int32_t max_edge);
+/**
+ * @brief Converts an image to tightly packed RGB888 bytes (`width * height * 3`).
+ * @param image Source image.
+ * @param width Out parameter set to image width on success.
+ * @param height Out parameter set to image height on success.
+ * @return Packed RGB888 byte buffer.
+ */
+std::vector<unsigned char> pack_rgb888_pixels(const QImage& image, int& width, int& height);
+#ifdef AI_FILE_SORTER_HAS_MTMD
+/**
+ * @brief Initializes an `mtmd_bitmap` directly from a `QImage`'s RGB888 pixels and reads it back.
+ * @param image Source image.
+ * @return Packed RGB888 copy read back from `mtmd_bitmap_get_data` with dimensions filled.
+ */
+std::vector<unsigned char> round_trip_mtmd_bitmap_rgb888(const QImage& image,
+                                                         int& width,
+                                                         int& height);
+#endif
 }
 #endif
