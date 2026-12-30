@@ -395,3 +395,50 @@ TEST_CASE("Settings makes whole-folder sorting nonrecursive") {
     CHECK(legacy.get_categorize_directories());
     CHECK_FALSE(legacy.get_include_subdirectories());
 }
+
+TEST_CASE("Settings clamps and persists parallel concurrency worker counts",
+          "[settings-concurrency]")
+{
+    TempDir temp;
+    EnvVarGuard home_guard("HOME", temp.path().string());
+#ifdef _WIN32
+    EnvVarGuard appdata_guard("APPDATA", temp.path().string());
+#endif
+    EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", temp.path().string());
+
+    Settings defaults;
+    CHECK(defaults.get_visual_concurrent_workers() == 0);
+    CHECK(defaults.get_llm_concurrent_requests() == 0);
+
+    defaults.set_visual_concurrent_workers(-5);
+    defaults.set_llm_concurrent_requests(-2);
+    CHECK(defaults.get_visual_concurrent_workers() == 0);
+    CHECK(defaults.get_llm_concurrent_requests() == 0);
+
+    defaults.set_visual_concurrent_workers(99);
+    defaults.set_llm_concurrent_requests(42);
+    CHECK(defaults.get_visual_concurrent_workers() == 8);
+    CHECK(defaults.get_llm_concurrent_requests() == 8);
+
+    defaults.set_visual_concurrent_workers(3);
+    defaults.set_llm_concurrent_requests(6);
+    REQUIRE(defaults.save());
+
+    Settings reloaded;
+    REQUIRE(reloaded.load());
+    CHECK(reloaded.get_visual_concurrent_workers() == 3);
+    CHECK(reloaded.get_llm_concurrent_requests() == 6);
+
+    const auto path = std::filesystem::path(defaults.get_config_dir()) / "config.ini";
+    QSettings config(QString::fromStdString(Utils::path_to_utf8(path)), QSettings::IniFormat);
+    config.beginGroup("Settings");
+    config.setValue("VisualConcurrentWorkers", 15);
+    config.setValue("LlmConcurrentRequests", -3);
+    config.endGroup();
+    config.sync();
+
+    Settings clamped;
+    REQUIRE(clamped.load());
+    CHECK(clamped.get_visual_concurrent_workers() == 8);
+    CHECK(clamped.get_llm_concurrent_requests() == 0);
+}

@@ -1,3 +1,4 @@
+#include "BoundedWorkExecutor.hpp"
 #include "FolderTreeLLMRouter.hpp"
 #include "FolderStructurePattern.hpp"
 #include "FolderTreeSelectionContract.hpp"
@@ -10,6 +11,10 @@
 #include <sstream>
 #include <iomanip>
 #include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <stdexcept>
+#include <thread>
 
 namespace {
 std::string selected(const std::string& path, bool create = false)
@@ -346,4 +351,99 @@ TEST_CASE("FolderTreeLLMRouter comparison controls allow isolated ablations", "[
         }, {}, {purpose, reconsider});
     CHECK(static_cast<bool>(result) == !reconsider);
     CHECK(calls == (reconsider ? 3 : 2));
+}
+
+TEST_CASE("BoundedWorkExecutor handles empty inputs and contexts", "[bounded-work-executor]")
+{
+    std::atomic<bool> stop{false};
+    std::vector<int> empty_inputs;
+    std::vector<int> contexts{1, 2};
+    const auto no_input_outcomes = BoundedWorkExecutor::run_batch(
+        empty_inputs, contexts, stop, [](int&, std::size_t, const int& v) { return v; });
+    CHECK(no_input_outcomes.empty());
+
+    std::vector<int> inputs{10, 20};
+    std::vector<int> empty_contexts;
+    const auto no_ctx_outcomes = BoundedWorkExecutor::run_batch(
+        inputs, empty_contexts, stop, [](int&, std::size_t, const int& v) { return v; });
+    REQUIRE(no_ctx_outcomes.size() == 2);
+    CHECK_FALSE(no_ctx_outcomes[0].attempted());
+    CHECK_FALSE(no_ctx_outcomes[1].attempted());
+}
+
+TEST_CASE("BoundedWorkExecutor preserves input order and caps concurrency", "[bounded-work-executor]")
+{
+    std::atomic<bool> stop{false};
+    std::atomic<int> active{0};
+    std::atomic<int> max_active{0};
+    const std::vector<int> inputs{0, 1, 2, 3, 4, 5, 6, 7};
+    std::vector<int> contexts{0, 1, 2};
+
+    const auto outcomes = BoundedWorkExecutor::run_batch(
+        inputs, contexts, stop, [&](int&, std::size_t index, const int& value) {
+            const int now = active.fetch_add(1) + 1;
+            int observed = max_active.load();
+            while (now > observed && !max_active.compare_exchange_weak(observed, now)) {
+            }
+            // Earlier inputs finish slower to prove results are indexed by input order.
+            std::this_thread::sleep_for(std::chrono::milliseconds(index == 0 ? 40 : 5));
+            active.fetch_sub(1);
+            return value * 10;
+        });
+
+    REQUIRE(outcomes.size() == inputs.size());
+    CHECK(max_active.load() >= 1);
+    CHECK(max_active.load() <= static_cast<int>(contexts.size()));
+    for (std::size_t i = 0; i < inputs.size(); ++i) {
+        REQUIRE(outcomes[i].attempted());
+        REQUIRE(outcomes[i].value.has_value());
+        CHECK(*outcomes[i].value == inputs[i] * 10);
+    }
+}
+
+TEST_CASE("BoundedWorkExecutor skips unattempted jobs after stop and preserves exception types",
+          "[bounded-work-executor]")
+{
+    struct CustomBatchError : std::runtime_error {
+        int code;
+        CustomBatchError(const char* msg, int c) : std::runtime_error(msg), code(c) {}
+    };
+
+    std::atomic<bool> stop{false};
+    const std::vector<int> inputs{0, 1, 2, 3, 4, 5};
+    std::vector<int> contexts{0};
+    const auto stop_outcomes = BoundedWorkExecutor::run_batch(
+        inputs, contexts, stop, [&](int&, std::size_t index, const int& value) {
+            if (index == 1) {
+                stop.store(true);
+            }
+            return value;
+        });
+    REQUIRE(stop_outcomes.size() == inputs.size());
+    CHECK(stop_outcomes[0].attempted());
+    CHECK(stop_outcomes[1].attempted());
+    for (std::size_t i = 2; i < inputs.size(); ++i) {
+        CHECK_FALSE(stop_outcomes[i].attempted());
+    }
+
+    stop.store(false);
+    std::vector<int> two_contexts{0, 1};
+    const std::vector<int> err_inputs{0, 1, 2};
+    const auto err_outcomes = BoundedWorkExecutor::run_batch(
+        err_inputs, two_contexts, stop, [](int&, std::size_t index, const int& value) -> int {
+            if (index == 1) {
+                throw CustomBatchError("boom", 42);
+            }
+            return value + 1;
+        });
+    REQUIRE(err_outcomes.size() == 3);
+    CHECK(err_outcomes[0].value == 1);
+    CHECK(err_outcomes[2].value == 3);
+    REQUIRE(err_outcomes[1].error != nullptr);
+    try {
+        std::rethrow_exception(err_outcomes[1].error);
+        FAIL("Expected CustomBatchError");
+    } catch (const CustomBatchError& ex) {
+        CHECK(ex.code == 42);
+    }
 }

@@ -95,6 +95,8 @@ struct ImageAnalyzerSettings {
     bool use_gpu = true;
     /** @brief Enable verbose visual model logging. */
     bool log_visual_output = false;
+    /** @brief True when multiple analyzer instances run concurrently on worker threads. */
+    bool concurrent_mode = false;
     /** @brief Optional cancellation probe for in-flight API requests. */
     std::function<bool()> should_cancel;
     /**
@@ -121,4 +123,9 @@ public:
      * @return Analysis result with description and suggested name.
      */
     virtual ImageAnalysisResult analyze(const std::filesystem::path& image_path) = 0;
+
+    /**
+     * @brief Marks this analyzer as running concurrently with other instances.
+     */
+    virtual void set_concurrent_mode(bool) {}
 };

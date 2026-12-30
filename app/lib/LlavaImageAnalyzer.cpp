@@ -1799,8 +1799,9 @@ std::string LlavaImageAnalyzer::infer_text(mtmd_bitmap* bitmap,
 #if defined(AI_FILE_SORTER_MTMD_LOG_CALLBACK)
     struct LogGuard {
         bool active{false};
-        explicit LogGuard(LlavaImageAnalyzer* self)
-            : active(set_mtmd_log_callback(&LlavaImageAnalyzer::mtmd_log_callback, self)) {
+        LogGuard(bool enabled, LlavaImageAnalyzer* self)
+            : active(enabled &&
+                     set_mtmd_log_callback(&LlavaImageAnalyzer::mtmd_log_callback, self)) {
         }
         ~LogGuard() {
             if (!active) {
@@ -1810,7 +1811,7 @@ std::string LlavaImageAnalyzer::infer_text(mtmd_bitmap* bitmap,
         }
     };
 
-    LogGuard log_guard(this);
+    LogGuard log_guard(!settings_.concurrent_mode, this);
 #endif
 
     const auto tokenize_started = std::chrono::steady_clock::now();
@@ -1836,7 +1837,7 @@ std::string LlavaImageAnalyzer::infer_text(mtmd_bitmap* bitmap,
         }
     };
 
-    const bool enable_progress = bitmap && settings_.batch_progress;
+    const bool enable_progress = !settings_.concurrent_mode && bitmap && settings_.batch_progress;
     ProgressGuard progress_guard(enable_progress, this);
 #endif
 

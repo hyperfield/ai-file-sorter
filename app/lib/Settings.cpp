@@ -537,6 +537,8 @@ void Settings::load_basic_settings(const std::function<bool(const char*, bool)>&
     set_gemini_api_key(config.getValue("Settings", "GeminiApiKey", ""));
     set_gemini_model(config.getValue("Settings", "GeminiModel", "gemini-2.5-flash-lite"));
     set_remote_requests_per_minute(load_int("RemoteRequestsPerMinute", 0, 0));
+    set_visual_concurrent_workers(load_int("VisualConcurrentWorkers", 0, 0));
+    set_llm_concurrent_requests(load_int("LlmConcurrentRequests", 0, 0));
     llm_downloads_expanded = load_bool("LLMDownloadsExpanded", true);
     set_llm_storage_dir(config.getValue("Settings", "LlmStorageDir", ""));
     visual_model_id = normalize_visual_model_id(
@@ -705,6 +707,8 @@ void Settings::save_core_settings()
     config.setValue(settings_section, "GeminiApiKey", gemini_api_key);
     config.setValue(settings_section, "GeminiModel", gemini_model.empty() ? "gemini-2.5-flash-lite" : gemini_model);
     config.setValue(settings_section, "RemoteRequestsPerMinute", std::to_string(remote_requests_per_minute));
+    config.setValue(settings_section, "VisualConcurrentWorkers", std::to_string(visual_concurrent_workers));
+    config.setValue(settings_section, "LlmConcurrentRequests", std::to_string(llm_concurrent_requests));
     set_bool_setting(config, settings_section, "LLMDownloadsExpanded", llm_downloads_expanded);
     config.setValue(settings_section, "LlmStorageDir", llm_storage_dir);
     config.setValue(settings_section, "VisualModelId", normalize_visual_model_id(visual_model_id));
@@ -921,6 +925,26 @@ int Settings::get_document_filename_words() const
 void Settings::set_document_filename_words(int words)
 {
     document_filename_words = clamp_filename_words(words);
+}
+
+int Settings::get_visual_concurrent_workers() const
+{
+    return visual_concurrent_workers;
+}
+
+void Settings::set_visual_concurrent_workers(int value)
+{
+    visual_concurrent_workers = std::clamp(value, 0, 8);
+}
+
+int Settings::get_llm_concurrent_requests() const
+{
+    return llm_concurrent_requests;
+}
+
+void Settings::set_llm_concurrent_requests(int value)
+{
+    llm_concurrent_requests = std::clamp(value, 0, 8);
 }
 
 LLMChoice Settings::get_llm_choice() const

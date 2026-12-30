@@ -7,6 +7,7 @@
 #include "ILLMClient.hpp"
 #include "LLMErrors.hpp"
 #include "FolderTreeCatalog.hpp"
+#include "FolderTreeSelectionContract.hpp"
 #include "MainAppTestAccess.hpp"
 #include "CategoryLanguage.hpp"
 #include "LocalLLMTestAccess.hpp"
@@ -24,9 +25,12 @@
 #include <chrono>
 #include <deque>
 #include <filesystem>
+#include <functional>
 #include <memory>
+#include <mutex>
 #include <sstream>
 #include <string>
+#include <thread>
 #include <unordered_map>
 #include <utility>
 #include <vector>
@@ -2900,4 +2904,350 @@ TEST_CASE("Whitelist canonical labels remain literal during display translation"
     CHECK(path->find("preserve proper nouns, acronyms and identifiers") != std::string::npos);
     CHECK(path->find("No English") == std::string::npos);
     CHECK(path->find("do not recategorize") != std::string::npos);
+}
+
+namespace {
+class ParallelCategorizationLLM final : public ILLMClient {
+public:
+    using Round1Fn = std::function<std::string(const std::string&, const std::string&, const std::string&)>;
+    using Round2Fn = std::function<std::string(const std::string&, const std::string&, const std::string&,
+                                               const LLMResponseConstraint&)>;
+
+    ParallelCategorizationLLM(Round1Fn round1, Round2Fn round2)
+        : round1_(std::move(round1)), round2_(std::move(round2)) {}
+
+    std::string categorize_file(const std::string& file_name,
+                                const std::string& file_path,
+                                FileType,
+                                const std::string& consistency_context) override {
+        return round1_(file_name, file_path, consistency_context);
+    }
+
+    std::string categorize_file_constrained(const std::string& file_name,
+                                            const std::string& file_path,
+                                            FileType,
+                                            const std::string& consistency_context,
+                                            const LLMResponseConstraint& constraint) override {
+        return round2_(file_name, file_path, consistency_context, constraint);
+    }
+
+    std::string complete_prompt(const std::string&, int) override { return {}; }
+    void set_prompt_logging_enabled(bool) override {}
+
+private:
+    Round1Fn round1_;
+    Round2Fn round2_;
+};
+} // namespace
+
+TEST_CASE("CategorizationService parallel Round 2 forwards evidence and allocates past >500 folders",
+          "[categorization-parallel]")
+{
+    TempDir base_dir, source_dir, dest_dir;
+    EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", base_dir.path().string());
+    EnvVarGuard workers_guard("AI_FILE_SORTER_LLM_WORKERS", std::nullopt);
+
+    const auto finance_dir = dest_dir.path() / "10-19 Finance";
+    const auto invoices_dir = finance_dir / "11 Invoices";
+    std::filesystem::create_directories(invoices_dir);
+    for (int i = 0; i < 510; ++i) {
+        std::ostringstream sub;
+        sub << "11." << (i < 10 ? "00" : (i < 100 ? "0" : "")) << i << " Item";
+        std::filesystem::create_directories(invoices_dir / sub.str());
+    }
+    std::filesystem::create_directories(finance_dir / "12 Banking");
+    std::filesystem::create_directories(finance_dir / "13 Existing");
+    const auto scanned = FolderTreeCatalog::Catalog::scan(dest_dir.path());
+    REQUIRE(scanned.entries().size() == 500);
+    REQUIRE(scanned.find_existing("10-19 Finance").has_value());
+    REQUIRE_FALSE(scanned.find_existing("10-19 Finance/13 Existing").has_value());
+
+    Settings settings;
+    settings.set_sorting_mode(SortingMode::ExistingFolderTree);
+    settings.set_suggest_new_folders(true);
+    settings.set_sort_folder(source_dir.path().string());
+    settings.set_destination_folder(dest_dir.path().string());
+    settings.set_llm_choice(LLMChoice::Remote_OpenAI);
+    settings.set_openai_api_key("test-key");
+    settings.set_llm_concurrent_requests(2);
+
+    DatabaseManager db(settings.get_config_dir());
+    CategorizationService service(settings, db, nullptr);
+
+    const FileEntry alpha{(source_dir.path() / "alpha.pdf").string(), "alpha.pdf", FileType::File};
+    const FileEntry beta{(source_dir.path() / "beta.pdf").string(), "beta.pdf", FileType::File};
+
+    std::mutex mutex;
+    std::unordered_map<std::string, std::string> round2_contexts;
+    std::atomic<bool> stop_flag{false};
+
+    const auto results = service.categorize_entries(
+        {alpha, beta},
+        false,
+        stop_flag,
+        {},
+        {},
+        {},
+        {},
+        [&]() {
+            return std::make_unique<ParallelCategorizationLLM>(
+                [](const std::string&, const std::string&, const std::string&) {
+                    return "Finance : Forecasts";
+                },
+                [&](const std::string& file_name,
+                    const std::string&,
+                    const std::string& context,
+                    const LLMResponseConstraint&) {
+                    {
+                        std::lock_guard<std::mutex> lock(mutex);
+                        round2_contexts[file_name] += context + "\n---\n";
+                    }
+                    if (context.find(FolderTreeSelectionContract::kProposalMarker) != std::string::npos) {
+                        const std::string proposed = (file_name == "alpha.pdf")
+                            ? "10-19 Finance/12 Forecasts"
+                            : "10-19 Finance/12 Budgets";
+                        return std::string(R"({"targetFolder":")") + proposed + R"(","createFolder":true})";
+                    }
+                    return std::string(R"({"targetFolder":null,"createFolder":false})");
+                });
+        },
+        [](const FileEntry& entry) -> std::optional<CategorizationService::PromptOverride> {
+            const std::string evidence = (entry.file_name == "alpha.pdf")
+                ? "unique-evidence-alpha"
+                : "unique-evidence-beta";
+            return CategorizationService::PromptOverride{
+                entry.file_name,
+                entry.full_path + "\nDocument summary: " + evidence};
+        });
+
+    REQUIRE(results.size() == 2);
+    CHECK(round2_contexts["alpha.pdf"].find("unique-evidence-alpha") != std::string::npos);
+    CHECK(round2_contexts["beta.pdf"].find("unique-evidence-beta") != std::string::npos);
+    CHECK(results[0].target_folder_relative_path == "10-19 Finance/14 Forecasts");
+    CHECK(results[1].target_folder_relative_path == "10-19 Finance/15 Budgets");
+}
+
+TEST_CASE("CategorizationService parallel Round 1 and Round 2 handle BackoffError without slicing",
+          "[categorization-parallel]")
+{
+    CategorizationSleepProbeGuard sleep_guard;
+    std::vector<std::chrono::milliseconds> sleeps;
+    std::mutex sleep_mutex;
+    TestHooks::set_categorization_sleep_probe([&](std::chrono::milliseconds duration) {
+        std::lock_guard<std::mutex> lock(sleep_mutex);
+        sleeps.push_back(duration);
+    });
+
+    SECTION("Round 1 retries transient BackoffError once and succeeds")
+    {
+        TempDir base_dir, data_dir;
+        EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", base_dir.path().string());
+        EnvVarGuard workers_guard("AI_FILE_SORTER_LLM_WORKERS", std::nullopt);
+        Settings settings;
+        settings.set_sorting_mode(SortingMode::GeneratedCategories);
+        settings.set_llm_choice(LLMChoice::Remote_OpenAI);
+        settings.set_openai_api_key("test-key");
+        settings.set_llm_concurrent_requests(2);
+        DatabaseManager db(settings.get_config_dir());
+        CategorizationService service(settings, db, nullptr);
+
+        std::atomic<int> alpha_calls{0};
+        std::atomic<bool> stop_flag{false};
+        const std::vector<FileEntry> files{
+            {(data_dir.path() / "a.txt").string(), "a.txt", FileType::File},
+            {(data_dir.path() / "b.txt").string(), "b.txt", FileType::File}};
+        const auto rows = service.categorize_entries(
+            files, false, stop_flag, {}, {}, {}, {},
+            [&]() {
+                return std::make_unique<ParallelCategorizationLLM>(
+                    [&](const std::string& name, const std::string&, const std::string&) {
+                        if (name == "a.txt" && alpha_calls.fetch_add(1) == 0) {
+                            throw BackoffError("rate limit", 2);
+                        }
+                        return "Documents : Reports";
+                    },
+                    [](const std::string&, const std::string&, const std::string&,
+                       const LLMResponseConstraint&) { return std::string(); });
+            });
+        REQUIRE(rows.size() == 2);
+        CHECK(alpha_calls.load() == 2);
+        CHECK(sleeps.size() == 2);
+    }
+
+    SECTION("Round 1 rethrows repeated BackoffError and non-backoff errors without slicing")
+    {
+        TempDir base_dir, data_dir;
+        EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", base_dir.path().string());
+        EnvVarGuard workers_guard("AI_FILE_SORTER_LLM_WORKERS", std::nullopt);
+        Settings settings;
+        settings.set_sorting_mode(SortingMode::GeneratedCategories);
+        settings.set_llm_choice(LLMChoice::Remote_OpenAI);
+        settings.set_openai_api_key("test-key");
+        settings.set_llm_concurrent_requests(2);
+        DatabaseManager db(settings.get_config_dir());
+        CategorizationService service(settings, db, nullptr);
+
+        std::atomic<bool> stop_flag{false};
+        const std::vector<FileEntry> files{
+            {(data_dir.path() / "a.txt").string(), "a.txt", FileType::File},
+            {(data_dir.path() / "b.txt").string(), "b.txt", FileType::File}};
+        REQUIRE_THROWS_AS(service.categorize_entries(
+            files, false, stop_flag, {}, {}, {}, {},
+            [&]() {
+                return std::make_unique<ParallelCategorizationLLM>(
+                    [](const std::string& name, const std::string&, const std::string&) -> std::string {
+                        if (name == "a.txt") {
+                            throw BackoffError("persistent limit", 1);
+                        }
+                        return "Documents : Reports";
+                    },
+                    [](const std::string&, const std::string&, const std::string&,
+                       const LLMResponseConstraint&) { return std::string(); });
+            }), BackoffError);
+
+        REQUIRE_THROWS_AS(service.categorize_entries(
+            files, false, stop_flag, {}, {}, {}, {},
+            [&]() {
+                return std::make_unique<ParallelCategorizationLLM>(
+                    [](const std::string& name, const std::string&, const std::string&) -> std::string {
+                        if (name == "a.txt") {
+                            throw PromptBudgetError("too large");
+                        }
+                        return "Documents : Reports";
+                    },
+                    [](const std::string&, const std::string&, const std::string&,
+                       const LLMResponseConstraint&) { return std::string(); });
+            }), PromptBudgetError);
+    }
+
+    SECTION("Round 2 retries transient BackoffError once and preserves repeated BackoffError")
+    {
+        TempDir base_dir, source_dir, dest_dir;
+        std::filesystem::create_directories(dest_dir.path() / "Reports");
+        EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", base_dir.path().string());
+        EnvVarGuard workers_guard("AI_FILE_SORTER_LLM_WORKERS", std::nullopt);
+        Settings settings;
+        settings.set_sorting_mode(SortingMode::ExistingFolderTree);
+        settings.set_suggest_new_folders(false);
+        settings.set_sort_folder(source_dir.path().string());
+        settings.set_destination_folder(dest_dir.path().string());
+        settings.set_llm_choice(LLMChoice::Remote_OpenAI);
+        settings.set_openai_api_key("test-key");
+        settings.set_llm_concurrent_requests(2);
+        DatabaseManager db(settings.get_config_dir());
+        CategorizationService service(settings, db, nullptr);
+
+        std::atomic<int> alpha_route_calls{0};
+        std::atomic<bool> stop_flag{false};
+        const std::vector<FileEntry> files{
+            {(source_dir.path() / "a.txt").string(), "a.txt", FileType::File},
+            {(source_dir.path() / "b.txt").string(), "b.txt", FileType::File}};
+        const auto rows = service.categorize_entries(
+            files, false, stop_flag, {}, {}, {}, {},
+            [&]() {
+                return std::make_unique<ParallelCategorizationLLM>(
+                    [](const std::string&, const std::string&, const std::string&) {
+                        return "Documents : Reports";
+                    },
+                    [&](const std::string& name, const std::string&, const std::string&,
+                        const LLMResponseConstraint&) {
+                        if (name == "a.txt" && alpha_route_calls.fetch_add(1) == 0) {
+                            throw BackoffError("route limit", 1);
+                        }
+                        return std::string(R"({"targetFolder":"Reports","createFolder":false})");
+                    });
+            });
+        REQUIRE(rows.size() == 2);
+        CHECK(alpha_route_calls.load() == 2);
+        CHECK(rows[0].target_folder_relative_path == "Reports");
+        CHECK(rows[1].target_folder_relative_path == "Reports");
+
+        const std::vector<FileEntry> files2{
+            {(source_dir.path() / "c.txt").string(), "c.txt", FileType::File},
+            {(source_dir.path() / "d.txt").string(), "d.txt", FileType::File}};
+        REQUIRE_THROWS_AS(service.categorize_entries(
+            files2, false, stop_flag, {}, {}, {}, {},
+            [&]() {
+                return std::make_unique<ParallelCategorizationLLM>(
+                    [](const std::string&, const std::string&, const std::string&) {
+                        return "Documents : Reports";
+                    },
+                    [](const std::string& name, const std::string&, const std::string&,
+                       const LLMResponseConstraint&) -> std::string {
+                        if (name == "c.txt") {
+                            throw BackoffError("route persistent limit", 1);
+                        }
+                        return std::string(R"({"targetFolder":"Reports","createFolder":false})");
+                    });
+            }), BackoffError);
+    }
+}
+
+TEST_CASE("CategorizationService parallel Round 2 skips unattempted items cleanly on stop",
+          "[categorization-parallel]")
+{
+    TempDir base_dir, source_dir, dest_dir;
+    std::filesystem::create_directories(dest_dir.path() / "Reports");
+    EnvVarGuard config_guard("AI_FILE_SORTER_CONFIG_DIR", base_dir.path().string());
+    EnvVarGuard workers_guard("AI_FILE_SORTER_LLM_WORKERS", std::nullopt);
+
+    Settings settings;
+    settings.set_sorting_mode(SortingMode::ExistingFolderTree);
+    settings.set_suggest_new_folders(false);
+    settings.set_sort_folder(source_dir.path().string());
+    settings.set_destination_folder(dest_dir.path().string());
+    settings.set_llm_choice(LLMChoice::Remote_OpenAI);
+    settings.set_openai_api_key("test-key");
+    settings.set_llm_concurrent_requests(2);
+    DatabaseManager db(settings.get_config_dir());
+    CategorizationService service(settings, db, nullptr);
+
+    std::vector<FileEntry> files;
+    for (int i = 0; i < 6; ++i) {
+        const std::string name = "file_" + std::to_string(i) + ".txt";
+        files.push_back({(source_dir.path() / name).string(), name, FileType::File});
+    }
+
+    std::atomic<bool> stop_flag{false};
+    std::atomic<int> route_calls{0};
+    std::mutex log_mutex;
+    std::vector<std::string> progress;
+    std::vector<std::string> recategorized;
+
+    const auto rows = service.categorize_entries(
+        files, false, stop_flag,
+        [&](const std::string& msg) {
+            std::lock_guard<std::mutex> lock(log_mutex);
+            progress.push_back(msg);
+        },
+        {}, {},
+        [&](const CategorizedFile& entry, const std::string&) {
+            std::lock_guard<std::mutex> lock(log_mutex);
+            recategorized.push_back(entry.file_name);
+        },
+        [&]() {
+            return std::make_unique<ParallelCategorizationLLM>(
+                [](const std::string&, const std::string&, const std::string&) {
+                    return "Documents : Reports";
+                },
+                [&](const std::string&, const std::string&, const std::string&,
+                    const LLMResponseConstraint&) {
+                    if (route_calls.fetch_add(1) == 0) {
+                        stop_flag.store(true);
+                    }
+                    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+                    return std::string(R"({"targetFolder":"Reports","createFolder":false})");
+                });
+        });
+
+    CHECK(rows.size() < files.size());
+    CHECK(recategorized.empty());
+    for (const auto& row : rows) {
+        CHECK(row.taxonomy_id != -1);
+        CHECK(row.target_folder_relative_path == "Reports");
+    }
+    for (const auto& msg : progress) {
+        CHECK(msg.find("no valid target folder") == std::string::npos);
+        CHECK(msg.find("[LLM-ERROR]") == std::string::npos);
+    }
 }

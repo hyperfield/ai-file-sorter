@@ -80,6 +80,7 @@ public:
      * @return Analysis result with description and suggested name.
      */
     ImageAnalysisResult analyze(const std::filesystem::path& image_path) override;
+    void set_concurrent_mode(bool enabled) override { settings_.concurrent_mode = enabled; }
 
     /**
      * @brief Returns true if the image path has a supported extension.

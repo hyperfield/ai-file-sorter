@@ -68,6 +68,10 @@ public:
      * @return Stable visual model identifier.
      */
     std::string get_selected_visual_model_id() const;
+    /** @brief Return the selected parallel visual worker count (0 = Auto, 1..8). */
+    int get_visual_concurrent_workers() const;
+    /** @brief Return the selected parallel categorization worker count (0 = Auto, 1..8). */
+    int get_llm_concurrent_requests() const;
     /** @brief Reports whether the caller should persist selection and restart the application. */
     bool restart_requested() const { return restart_requested_; }
 
@@ -263,6 +267,8 @@ private:
     QWidget* download_section{nullptr};
     QWidget* visual_llm_download_section{nullptr};
     QComboBox* visual_backend_combo{nullptr};
+    QComboBox* visual_workers_combo{nullptr};
+    QComboBox* llm_workers_combo{nullptr};
     QWidget* openai_inputs{nullptr};
     QWidget* gemini_inputs{nullptr};
     QLineEdit* openai_api_key_edit{nullptr};

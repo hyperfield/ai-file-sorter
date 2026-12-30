@@ -244,7 +244,7 @@ std::unique_ptr<ImageAnalyzer> ImageAnalyzerFactory::create(const VisualLlmRunti
     validate_visual_artifact_file(mmproj_path, "multimodal projector");
 
 #if defined(_WIN32) || defined(__APPLE__)
-    if (settings.use_gpu && !should_skip_visual_gpu_preflight()) {
+    if (settings.use_gpu && !settings.concurrent_mode && !should_skip_visual_gpu_preflight()) {
         run_visual_gpu_preflight(backend, settings.required_backend);
     }
 #endif
